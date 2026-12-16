@@ -210,3 +210,27 @@ linux('Slurm padded names and clipped queue names are verified against full sche
   assert.equal((await jobs.status(job)).state,'running');
   assert.equal((await jobs.stop(job)).state,'stopped');
 });
+
+linux('Slurm: resolve nested run from job output, keep unknown jobs and reject stale identities',async t=>{
+  const {connect,home,exe}=await slurm(t);
+  const dir=path.join(home,'custom directory','trial 6'),out=path.join(dir,'logs');
+  await fs.mkdir(out,{recursive:true});
+  await fs.writeFile(path.join(dir,'cell.inp'),sample);
+  await fs.writeFile(path.join(out,'main.log'),' CP2K| version\n PROGRAM STARTED AT test\n');
+  await fs.writeFile(path.join(out,'job.id'),'47289\n');
+  const batch=path.join(home,'batch.sh');
+  await fs.writeFile(batch,'echo unsafe > "$HOME/unexpected"\n');
+  await fs.writeFile(path.join(home,'slurm-47289.out'),'Run directory: '+dir+'\n');
+  await exe('scontrol','echo "   StdOut=$HOME/slurm-$3.out"');
+  await fs.writeFile(path.join(home,'queue'),['47289|arbitrary|RUNNING|'+home+'|'+batch+'|2026-01-01T10:00:00|24','47290|unidentified|PENDING|'+home+'/missing|wrapper|later|2','47291|unrelated|RUNNING|'+home+'|'+batch+'|earlier|1'].join('\n')+'\n');
+  const found=await connect().discover();
+  const j=found.find(x=>x.jobId==='47289');
+  assert.equal(j.dir,dir);assert.equal(j.file,path.join(out,'main.log'));assert.equal(j.input,path.join(dir,'cell.inp'));
+  assert.equal(j.verified,true);assert.equal(j.cpus,24);assert.equal(j.managed,false);
+  assert.equal(found.find(x=>x.jobId==='47290').queueState,'PENDING');
+  assert.equal(found.find(x=>x.jobId==='47291').file,null);
+  await fs.writeFile(path.join(out,'job.id'),'older-job\n');
+  assert.equal((await connect().discover()).find(x=>x.jobId==='47289').file,null);
+  await assert.rejects(fs.stat(path.join(home,'unexpected')),{code:'ENOENT'});
+});
+

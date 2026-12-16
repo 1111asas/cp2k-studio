@@ -9,14 +9,14 @@
 如需核对文件，在下载目录打开 PowerShell，运行下列命令，与同一发行页的 `SHA256SUMS.txt` 逐项比较。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\CP2K-Studio-2.0.6-ui-cp2k-Setup.exe
+Get-FileHash -Algorithm SHA256 .\CP2K-Studio-2.0.8-ui-cp2k-Setup.exe
 ```
 
 打开模型、查看已有结果和编辑参数可直接在 Windows 上完成。只打算使用服务器算力的用户可以跳到 [SSH 教程](ssh.md)。
 
 ## 练习一 · 用已有结果熟悉界面
 
-1. 下载并解压 [单水分子回放](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.6/SSH-H2O-Replay.zip)，在左上角选「本机」。
+1. 下载并解压 [单水分子回放](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/SSH-H2O-Replay.zip)，在左上角选「本机」。
 2. 点击「打开 → 识别计算目录」，选择含有 `.inp`、`.out`、`.ener` 和 `-pos-1.xyz` 的 `H2O` 文件夹。先核对文件名，再打开结果。
 3. 打开「分析 → 结构与轨迹」，播放或拖动时间轴。回放包含初始结构和 5 个动力学步，共 6 帧。
 4. 切到「曲线与日志」查看温度。第 5 步为 0.5 fs，末温约 263.20 K。可在右侧单独发送 `@帧 2`，验证视图能跳转。

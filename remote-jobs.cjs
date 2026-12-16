@@ -526,39 +526,100 @@ for p in /proc/[0-9]*; do
 done 2>/dev/null
 `;
     const queue=String.raw`
+_cps_has_log(){
+  [ -f "$1" ] && [ -r "$1" ] && head -c 65536 -- "$1" | grep -Eiq 'CP2K[|]|PROGRAM STARTED AT|SCF WAVEFUNCTION OPTIMIZATION'
+}
+_cps_probe_dir(){
+  local d="$1" f folder first='' found='' inFile='' count=0
+  [ -d "$d" ] && [ "$d" != / ] || return
+  for f in "$d"/*.inp "$d"/*.in "$d"/*.restart; do
+    (( ++count > 40 )) && break
+    [ -f "$f" ] && [ -r "$f" ] || continue
+    head -c 32768 -- "$f" | grep -Eiq '^[[:space:]]*&(GLOBAL|FORCE_EVAL|MOTION)([[:space:]]|$)' || continue
+    if [ -n "$inFile" ]; then inFile=''; break; fi
+    inFile="$f"
+  done
+  if [ -n "$inFile" ]; then
+    first=$(printf '%s' "$inFile" | sed -E 's/\.(inp|in|restart)$/.out/')
+    if _cps_has_log "$first"; then found="$first"; fi
+  fi
+  if [ -z "$found" ]; then
+    count=0
+    for folder in "$d" "$d"/{runtime,output,outputs,log,logs,results,run}; do
+      [ -d "$folder" ] || continue
+      for f in "$folder"/*.out "$folder"/*.log; do
+        case "$f" in *_localLog_p[0-9]*.out|*.launcher.log) continue;; esac
+        (( ++count > 64 )) && return
+        _cps_has_log "$f" || continue
+        if [ -n "$found" ] && [ "$found" != "$f" ]; then return; fi
+        found="$f"
+      done
+    done
+  fi
+  [ -n "$found" ] || return
+  local markerFile
+  for markerFile in "$(dirname -- "$found")/job.id" "$d/job.id"; do
+    if [ -f "$markerFile" ] && [ -r "$markerFile" ]; then
+      [ "$(head -c 96 -- "$markerFile" | tr -d '[:space:]')" = "$jid" ] || return
+      matched=1
+    fi
+  done
+  if [ -n "$output" ] && [ "$found" != "$output" ]; then ambiguous=1; return; fi
+  output="$found"; inp="$inFile"; rundir="$d"
+}
 if [ "$mode" != nohup ] && command -v squeue >/dev/null 2>&1; then
-  queue=$(_cps_queue '%i|%128j|%T|%1024Z|%o') || exit 1
+  queue=$(_cps_queue '%i|%128j|%T|%1024Z|%o|%V|%C') || exit 1
   shopt -s nullglob
-  while IFS='|' read -r jid name status cwd cmd; do
-    [[ "$jid" =~ ^[0-9]+(_[0-9]+)?$ ]] && [[ "$cwd" == /* ]] && [ -d "$cwd" ] || continue
-    case "$status" in RUNNING|PENDING|CONFIGURING|COMPLETING|SUSPENDED|REQUEUED) ;; *) continue;; esac
+  budget=48
+  while IFS='|' read -r jid name status cwd cmd submitted cpus; do
+    if [[ "$jid" =~ ^[0-9]+_\[[0-9,:%+-]+\]$ ]]; then
+      [[ "$cwd" == /* ]] || cwd="$HOME"
+      _cps_emit queue "$jid" "$name" "$status" "$cwd" "" "" "$cwd" "$submitted" "$cpus" 0 "$cmd"
+      continue
+    fi
+    [[ "$jid" =~ ^[0-9]+(_[0-9]+)?$ ]] || continue
+    [ -n "$status" ] || continue
     name=$(_cps_job_name "$jid" "$name")
-    inp=''; output=''
-    if [[ "$name" =~ ^cps-([a-f0-9]{8})[a-f0-9]{16}$ ]]; then
+    [[ "$cwd" == /* ]] || cwd="$HOME"
+    rundir="$cwd"; inp=''; output=''; stdout=''; matched=0; ambiguous=0
+    if [[ "$name" =~ ^cps-([a-f0-9]{8})[a-f0-9]{16}$ ]] && [ -d "$cwd" ]; then
       key=$(printf '%s' "$name" | cut -c5-12)
       set -- "$cwd"/studio-*-"$key".inp
       if [ "$#" -eq 1 ] && [ -f "$1" ]; then
-        inp="$1"; output=$(printf '%s' "$inp" | sed 's/\.inp$/.out/')
+        inp="$1"; output=$(printf '%s' "$inp" | sed 's/\.inp$/.out/'); matched=1
       fi
     fi
-    if [ -z "$inp" ]; then
-      set -- "$cwd"/*.inp
-      if [ "$#" -eq 1 ] && [ -r "$1" ] && head -c 32768 -- "$1" | grep -Eiq '^[[:space:]]*&(GLOBAL|FORCE_EVAL|MOTION)([[:space:]]|$)'; then inp="$1"; fi
-      if [ -z "$inp" ] && [[ ! "$name $cmd" =~ [cC][pP]2[kK] ]] && [[ ! "$name" =~ ^cps-[a-f0-9]{24}$ ]]; then continue; fi
-      if [ -n "$inp" ]; then
-        guess=$(printf '%s' "$inp" | sed 's/\.inp$/.out/')
-        if [ -f "$guess" ]; then output="$guess"; fi
+    if [ -z "$output" ] && (( budget-- > 0 )) && [[ "$status" =~ ^(RUNNING|COMPLETING|SUSPENDED)$ ]]; then
+      if command -v scontrol >/dev/null 2>&1; then
+        stdout=$(scontrol show job "$jid" 2>/dev/null | sed -n 's/^[[:space:]]*StdOut=//p' | head -1)
       fi
-      if [ -z "$output" ]; then
-        set -- "$cwd"/*.out
-        if [ "$#" -eq 1 ] && [ -r "$1" ] && head -c 32768 -- "$1" | grep -Eq 'CP2K\||PROGRAM STARTED AT'; then output="$1"; fi
+      [ -n "$stdout" ] || stdout="$cwd/slurm-$jid.out"
+      if [ -f "$stdout" ] && [ -r "$stdout" ]; then
+        hints=$(head -c 32768 -- "$stdout" | tr -d '\r' | sed -nE 's/^[[:space:]]*(run(ning)?|work(ing)?|output|calculation|project)[ _-]*(directory|dir|path)[[:space:]]*[:=][[:space:]]*(\/.*)/\5/ip' | head -8)
+        while IFS= read -r hint; do
+          [ -n "$hint" ] || continue
+          _cps_probe_dir "$hint"
+        done <<< "$hints"
+        if [ -n "$output" ] && [[ "$stdout" =~ (^|[^0-9])$jid([^0-9]|$) ]]; then matched=1; fi
+        if [ -z "$output" ] && _cps_has_log "$stdout"; then
+          output="$stdout"; rundir=$(dirname -- "$stdout")
+          [[ "$stdout" =~ (^|[^0-9])$jid([^0-9]|$) ]] && matched=1
+          _cps_probe_dir "$rundir"
+        fi
       fi
+      if [ -z "$output" ] && [[ "$cmd" == /* ]] && [ -f "$cmd" ]; then
+        scriptdir=$(dirname -- "$cmd")
+        # Interpret simple literal cd directives as data. Never source a submission script.
+        while IFS= read -r target; do
+          case "$target" in /*) ;; *) target="$cwd/$target";; esac
+          _cps_probe_dir "$target"
+        done < <(head -c 32768 -- "$cmd" | sed -nE 's/^[[:space:]]*cd[[:space:]]+([^[:space:];&|$]+)[[:space:]]*$/\1/p' | head -6)
+        if [ -z "$output" ] && [ "$scriptdir" != "$cwd" ]; then _cps_probe_dir "$scriptdir"; fi
+      fi
+      if [ -z "$output" ]; then _cps_probe_dir "$cwd"; fi
+      if [ "$ambiguous" = 1 ]; then output=''; inp=''; matched=0; rundir="$cwd"; fi
     fi
-    if [ -z "$output" ] && command -v scontrol >/dev/null 2>&1; then
-      output=$(scontrol show job "$jid" 2>/dev/null | sed -n 's/^[[:space:]]*StdOut=//p' | head -1)
-    fi
-    if [ -z "$output" ]; then output="$cwd/slurm-$jid.out"; fi
-    _cps_emit queue "$jid" "$name" "$status" "$cwd" "$inp" "$output"
+    _cps_emit queue "$jid" "$name" "$status" "$rundir" "$inp" "$output" "$cwd" "$submitted" "$cpus" "$matched" "$cmd"
   done <<< "$queue"
 fi
 `;
@@ -583,7 +644,7 @@ fi
         scheduler:slurm?'slurm':'nohup',dir,file:log,input:inp,stderr:null,pids:slurm?[]:[Number(number)],
         name:log?path.basename(log):'',project:inp?path.basename(inp,path.extname(inp)):slurm?a:row[5],
         date:Date.now(),executable:slurm?(profile.executable||'cp2k'):row[5]};
-      if(slurm)Object.assign(job,{jobId:number,jobName:a,queueState:b});
+      if(slurm)Object.assign(job,{jobId:number,jobName:a,queueState:b,submitDir:valid(row[7])||dir,submitted:row[8]||"",cpus:Number(row[9])||null,verified:row[10]==="1",command:row[11]||""});
       else Object.assign(job,{pid:Number(number),startTicks:a,bootId:b});
       known.set(key,job);jobs.push(job);
     }

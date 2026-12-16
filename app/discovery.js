@@ -6,6 +6,9 @@ function paintDetected(){
   const {jobs,warnings}=scanResult;
   status.textContent=jobs.length+' 项  ·  '+scanResult.time;
   warn.textContent=warnings.join('  ');show(warn,!!warnings.length);
+  if(!jobs.length&&StudioRemote.active()&&!warnings.length){
+    list.innerHTML='<p class="task-note">当前账户没有可见的排队或运行中作业。</p>';return;
+  }
   if(!jobs.length){
     list.innerHTML='<p class="task-note">'+(warnings.length?'在可读取的进程中未找到计算。':'未发现正在运行的 CP2K 计算。')+'</p>';
     return;
@@ -13,15 +16,15 @@ function paintDetected(){
   list.innerHTML=jobs.map((job,i)=>{
     const current=job.logs.some(l=>l.file===source?.file)&&!source?.disconnected&&source?.detected?.pidKey===detectedPids(job);
     const label=job.managed?'Studio 启动':'外部计算';
-    const info=[job.exe,job.location,job.pids.length+' 进程',label];
+    const info=job.isSlurm?[job.location,job.queueState,job.cpus&&job.cpus+' CPU',job.logs.length?label:'待关联目录'].filter(Boolean):[job.exe,job.location,job.pids.length+' 进程',label];
     const choices=job.logs.map((l,k)=>`<div class="scan-log">
       <span>${esc(l.reason)}</span><code title="${esc(l.remotePath||l.file)}">${esc(l.remotePath||l.file)}</code>
       <button class="link" data-log="${k}">${current&&l.file===source.file?'查看监控':'接入监控'}${icon('arrow-up-right')}</button></div>`).join('');
     return `<article class="scan-row" data-scan="${i}">
       <div class="row scan-title">${icon('cpu')}<h3 title="${esc(job.title)}">${esc(job.title)}</h3>
         ${current?'<span class="scan-live">监控中</span>':''}
-        <span class="push"></span><button class="link" data-manual>手动选日志</button></div>
-      <div class="scan-info" title="PID ${esc(job.pids.join(', '))}">${info.map(esc).join('<i>·</i>')}</div>
+        <span class="push"></span>${job.canLink?'<button class="link" data-link-folder>关联目录</button>':''}<button class="link" data-manual>手动选日志</button></div>
+      <div class="scan-info" title="${job.isSlurm?'JobID':'PID'} ${esc(job.pids.join(', '))}">${info.map(esc).join('<i>·</i>')}</div>
       ${choices||`<div class="scan-missing">未定位到可读日志${job.output?' · '+esc(job.output):''}。可在输出写入后重新检测，或手动选择文件。</div>`}
       ${job.dir&&!job.logs.length?'<code>'+esc(job.dir)+'</code>':''}
     </article>`;
@@ -171,7 +174,24 @@ function mountDiscovery(){
     if(!button||detecting)return;
     const job=scanResult.jobs[Number(button.closest('[data-scan]').dataset.scan)];
     button.disabled=true;
-    try{await connectDetected(job,job.logs[button.dataset.log]);}
+    try{
+      if(button.hasAttribute('data-link-folder')){
+        const dir=await StudioRemote.browse({mode:'scan',path:job.dir});
+        if(!dir)return;
+        const link=async choice=>{
+          const r=await api.remote('linkFolder',{path:dir.path,scanKey:job.scanKey,file:choice?.file,index:choice?.index});
+          if(r.choices){
+            modal('选择计算日志','<div class="open-choices">'+r.choices.map((o,i)=>'<button data-link-choice="'+i+'"><span><b>'+esc(o.title)+'</b><small>'+esc(o.hint)+'</small></span></button>').join('')+'</div>',[['取消']]);
+            for(const b of all('[data-link-choice]'))b.onclick=wrap(async()=>{$('dialog').close();await link(r.choices[+b.dataset.linkChoice]);});
+            return;
+          }
+          job.logs=[r.log];job.automatic=true;paintDetected();
+          await connectDetected(job,r.log);
+        };
+        return await link();
+      }
+      await connectDetected(job,job.logs[button.dataset.log]);
+    }
     finally{button.disabled=false;}
   });
   for(const button of all('[data-detach]'))button.onclick=()=>{

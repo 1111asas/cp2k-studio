@@ -4,13 +4,13 @@
 
 CP2K Studio is an independent Windows x64 desktop interface for [CP2K](https://github.com/cp2k/cp2k). Its current interface is in Chinese. Use it to prepare inputs, run calculations on a local machine or Linux cluster, monitor convergence, and inspect structures alongside their trajectories.
 
-[Windows installer](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.6/CP2K-Studio-2.0.6-ui-cp2k-Setup.exe) · [Portable ZIP](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.6/CP2K-Studio-2.0.6-ui-cp2k-Portable.zip) · [Demo video](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.6/CP2K-Studio-2.0.6-SSH-1080p.mp4) · [Checksums and source](https://github.com/1111asas/cp2k-studio/releases/latest)
+[Windows installer](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-2.0.8-ui-cp2k-Setup.exe) · [Portable ZIP](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-2.0.8-ui-cp2k-Portable.zip) · [Demo video](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-2.0.6-SSH-1080p.mp4) · [Checksums and source](https://github.com/1111asas/cp2k-studio/releases/latest)
 
 ![Five water molecules in the desktop workspace](workspace.png)
 
 ## Try the viewer without installing a solver
 
-Run Setup or fully extract the portable ZIP and start `CP2K Studio.exe`. Both Windows packages are unsigned. Download and extract the [H₂O replay](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.6/SSH-H2O-Replay.zip). Choose 打开 → 识别计算目录 (Open → Identify calculation directory) and select the H2O folder. In 分析 (Analysis), inspect six frames from a five-step NVE run. The temperature at the last step is about 263.20 K.
+Run Setup or fully extract the portable ZIP and start `CP2K Studio.exe`. Both Windows packages are unsigned. Download and extract the [H₂O replay](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/SSH-H2O-Replay.zip). Choose 打开 → 识别计算目录 (Open → Identify calculation directory) and select the H2O folder. In 分析 (Analysis), inspect six frames from a five-step NVE run. The temperature at the last step is about 263.20 K.
 
 The startup scene is a separate set of 12 QM/MM reference geometries. Select atoms 7 and 10 to inspect the oxygen distance. Use a sufficiently sampled trajectory with a verified cell and periodicity for quantitative RDF analysis.
 
@@ -30,7 +30,7 @@ Use 浏览远程目录 (Browse remote directory) and 识别此目录 (Identify t
 
 Open 设置 → 智能体 · MCP, select 启用连接 (Enable) and 测试连接 (Test), then click 连接 (Connect) beside the desired Windows client. Reload its MCP configuration and keep Studio open. Send `@trajectory` and then `@frame 2` as separate messages. The most recently focused workspace should respond. `@status` reads the current summary and `@scan` looks for running calculations. Only complete explicit commands control the interface. Launch and stop jobs in Studio.
 
-The film includes a conceptual Codex workflow and illustrative reaction data. It does not report an observed chemical reaction. See the [credits](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.6/CP2K-Studio-2.0.6-Credits.txt).
+The film includes a conceptual Codex workflow and illustrative reaction data. It does not report an observed chemical reaction. See the [credits](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-2.0.6-Credits.txt).
 
 ## Development
 

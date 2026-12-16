@@ -103,13 +103,13 @@ async function performStudioAction({name,args}){
     if(detecting)throw Error('正在检测计算，请稍后再试。');
     await detectComputations();
     if(!scanResult)throw Error('检测未完成，请在任务页查看提示。');
-    const jobs=scanResult.jobs.map((j,i)=>({number:i+1,title:String(j.title).split(/[\\/]/).at(-1).slice(0,96),location:j.location,processes:j.pids.length,canAttach:j.automatic}));
+    const jobs=scanResult.jobs.map((j,i)=>({number:i+1,title:String(j.title).split(/[\\/]/).at(-1).slice(0,96),location:j.location,processes:j.isSlurm?null:j.pids.length,cpus:j.cpus,canAttach:j.automatic}));
     const joined=jobs.length===1&&page==='overview'&&!source?.disconnected&&source?.detected?.pidKey===detectedPids(scanResult.jobs[0])&&scanResult.jobs[0].logs.some(l=>l.file===source?.file);
     const note=scanResult.warnings.length?' 部分进程信息不可用，可在任务页查看。':'';
-    let message=joined?'已接入 '+jobs[0].title+'，共 '+jobs[0].processes+' 个进程。':
+    let message=joined?'已接入 '+jobs[0].title+' · '+jobs[0].location:
       !jobs.length?'未发现可访问的后台计算。可选择计算目录或手动打开日志。':
       '检测到 '+jobs.length+' 项计算，请在任务页选择。'+(jobs.some(j=>j.canAttach)?'也可发送“@接入 '+jobs.find(j=>j.canAttach).number+'”。':'需要手动指定日志。');
-    if(!joined&&jobs.length)message+='\n'+jobs.slice(0,20).map(j=>j.number+'. '+j.title+' · '+j.processes+' 进程'+(j.canAttach?'':' · 手选日志')).join('\n');
+    if(!joined&&jobs.length)message+='\n'+jobs.slice(0,20).map(j=>j.number+'. '+j.title+' · '+(j.processes?j.processes+' 进程':j.location)+(j.canAttach?'':' · 手选日志')).join('\n');
     return {message:message+note,jobs:jobs.slice(0,100),attached:joined};
   }
   if(name==='studio_attach'){

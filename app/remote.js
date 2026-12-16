@@ -73,7 +73,7 @@ const StudioRemote=(()=>{
         }
         const previous=source;
         const result=await api.discover().catch(()=>null);
-        const match=result?.jobs?.find(j=>j.logs?.some(l=>l.file===previous.file)&&detectedPids(j)===previous.detected?.pidKey);
+        const match=result?.jobs?.find(j=>j.automatic&&j.logs?.some(l=>l.file===previous.file)&&detectedPids(j)===previous.detected?.pidKey);
         if(previous===source&&match){
           source.disconnected=true;
           await connectDetected(match,match.logs.find(l=>l.file===previous.file));

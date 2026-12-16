@@ -216,3 +216,30 @@ linux('SSH workflow reconnects a live mock MD, updates XYZ, log and energy, then
     if(active)await route('stop',active.file).catch(()=>{});
   }
 });
+
+linux('Slurm folder link reopens for the same submission only and remains read-only',async t=>{
+  const h=await harness(t),dir=path.join(h.home,'external','目录 A');
+  await fs.mkdir(dir,{recursive:true});
+  await fs.writeFile(path.join(dir,'water.inp'),input);
+  await fs.writeFile(path.join(dir,'water.out'),' CP2K| mock test engine\n GLOBAL| Project name water\n PROGRAM STARTED AT test\n');
+  await fs.writeFile(path.join(h.home,'squeue'),'#!/bin/bash\ncat "$HOME/q"\n',{mode:0o700});
+  const queue=s=>fs.writeFile(path.join(h.home,'q'),'873|custom|RUNNING|'+h.home+'|wrapper|'+s+'|4\n');
+  await queue('first');
+  const profile={...h.profile,scheduler:'slurm',env:'export PATH="$HOME:$PATH"'};
+  async function scan(){
+    const r=h.fresh();await r.action('connect',profile);
+    const route=(name,...args)=>r.route(name,args,()=>assert.fail(name));
+    const j=(await route('discover')).jobs.find(j=>j.isSlurm);
+    assert.ok(j);return {r,route,j};
+  }
+  const a=await scan();assert.equal(a.j.automatic,false);
+  const {log}=await a.r.action('linkFolder',{scanKey:a.j.scanKey,path:dir});
+  const task=await a.route('attachLog',log.file,a.j.scanKey);
+  assert.equal(task.model.atoms,3);assert.equal(task.managed,false);
+  await assert.rejects(a.route('stop',log.file),/外部计算/);
+  a.r.close();
+  const b=await scan();assert.equal(b.j.automatic,true);assert.equal(b.j.logs[0].file,log.file);b.r.close();
+  await queue('reused-id');
+  assert.equal((await scan()).j.automatic,false);
+});
+
