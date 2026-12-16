@@ -1,10 +1,17 @@
 ![CP2K Studio · Graphical Interface for CP2K](cover.png)
 
-[中文首页](../README.md) · [Windows installer](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-2.0.8-ui-cp2k-Setup.exe) · [Portable ZIP](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-2.0.8-ui-cp2k-Portable.zip) · [Demo video](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-2.0.6-SSH-1080p.mp4) · [Releases](https://github.com/1111asas/cp2k-studio/releases/latest)
+[中文首页](../README.md) · [Windows installer](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-2.0.8-ui-cp2k-Setup.exe) · [Portable ZIP](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-2.0.8-ui-cp2k-Portable.zip) · [Demo video](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-SSH-GitHub-1080p.mp4) · [Releases](https://github.com/1111asas/cp2k-studio/releases/latest)
 
 **CP2K Studio is an open-source Windows GUI for CP2K with SSH, Slurm and MCP support.** The parameter editor shows how settings map to the original `.inp` file, so new users can learn CP2K syntax while working with their own structures. Existing inputs, result directories and running jobs open in the same workspace.
 
 The desktop interface is in Chinese. The menu names below match the Windows application.
+
+<p align="center">
+  <a href="studio-cu111.png"><img src="studio-cu111.png" width="100%" alt="CO₂ and water on Cu(111) with temperature, potential energy and step time"></a>
+  <a href="studio-input.png"><img src="studio-input.png" width="49%" alt="Previewing an NGRIDS change in the CP2K input editor"></a>
+  <a href="studio-trajectory.png"><img src="studio-trajectory.png" width="49%" alt="Finding the shortest O7–O10 distance across 12 frames of a five-water example"></a>
+</p>
+<p align="center"><sub>Cu(111) workspace with demo data · Input changes · O–O distance over 12 frames</sub></p>
 
 ## Installation and compute environments
 

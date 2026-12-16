@@ -3,7 +3,7 @@
 <p align="center">
   <a href="https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-2.0.8-ui-cp2k-Setup.exe"><strong>Windows 安装包</strong></a>　·　
   <a href="https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-2.0.8-ui-cp2k-Portable.zip">便携版</a>　·　
-  <a href="https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-2.0.6-SSH-1080p.mp4">演示视频</a>　·　
+  <a href="https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-SSH-GitHub-1080p.mp4">演示视频</a>　·　
   <a href="docs/start.md">使用文档</a>　·　
   <a href="docs/en.md">English</a>
 </p>
@@ -11,6 +11,13 @@
 **CP2K Studio 是面向 Windows 的开源 CP2K 图形界面，支持本机计算、SSH 远程计算和 MCP 接入。** 导入结构后，就能在面板里设置计算参数，生成完整的 `.inp` 文件。面板和输入原文可以对照查看，方便初学者熟悉 CP2K 的关键词和文件结构。
 
 已经在集群上跑起来的计算也能直接接入。Studio 会把输入、日志、能量和轨迹关联起来，按计算步显示曲线和结构。Codex、Claude Code 和 Antigravity 可以通过 MCP 读取这份数据，在工作台里定位构型、选择原子和绘图。
+
+<p align="center">
+  <a href="docs/studio-cu111.png"><img src="docs/studio-cu111.png" width="100%" alt="在 Cu(111) 表面查看 CO₂ 和水分子，下方同步显示温度、势能和单步耗时"></a>
+  <a href="docs/studio-input.png"><img src="docs/studio-input.png" width="49%" alt="在参数树中修改 NGRIDS，预览 CP2K 输入文件的变化"></a>
+  <a href="docs/studio-trajectory.png"><img src="docs/studio-trajectory.png" width="49%" alt="从五个水分子的轨迹中定位 O7 和 O10 距离最短的一帧"></a>
+</p>
+<p align="center"><sub>Cu(111) 表面工程（演示数据）　·　输入文件修改对照　·　逐帧查看 O–O 距离</sub></p>
 
 ## 核心功能
 
@@ -34,8 +41,6 @@
 - 右侧助手和外部 MCP 客户端共用工作台指令。`@最高 温度` 定位温度最高时的结构，`@RDF对比 Si O 100` 对比首尾各 100 帧的 Si–O 径向分布。
 - 只有独立的 `@` 指令会操作界面。普通对话保留当前视图，计算提交和停止在桌面端确认。
 
-![在右侧助手中发送 @选中 1 4，结构视图标出两个原子及其间距](docs/carbon.png)
-
 ## 快速开始
 
 1. **安装**　Windows x64 安装包提供开始菜单入口。便携版完整解压后运行 `CP2K Studio.exe`。
@@ -58,6 +63,6 @@
 
 ## 相关资源与许可
 
-[版本与下载](https://github.com/1111asas/cp2k-studio/releases/latest) · [更新日志](CHANGELOG.md) · [官方算例来源](examples/README.md) · [视频说明](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-2.0.6-Credits.txt) · [贡献指南](CONTRIBUTING.md) · [问题反馈](https://github.com/1111asas/cp2k-studio/issues)
+[版本与下载](https://github.com/1111asas/cp2k-studio/releases/latest) · [更新日志](CHANGELOG.md) · [官方算例来源](examples/README.md) · [视频说明](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-SSH-GitHub-Credits.txt) · [贡献指南](CONTRIBUTING.md) · [问题反馈](https://github.com/1111asas/cp2k-studio/issues)
 
-CP2K Studio 是独立维护的社区项目，采用 [GPL-2.0-or-later](LICENSE) 许可。结构截图中的 [C₆₀ 坐标](https://github.com/cp2k/cp2k/blob/v2026.2/tests/Fist/sample_xyz/c60.xyz)来自 CP2K 官方测试集。CP2K 与其他依赖的许可见[第三方声明](THIRD_PARTY.md)。
+CP2K Studio 是独立维护的社区项目，采用 [GPL-2.0-or-later](LICENSE) 许可。截图中的 [H₂O 输入](https://github.com/cp2k/cp2k/blob/v2026.2/tests/QS/regtest-ot-1/H2O.inp)和[五水分子构型](https://github.com/cp2k/cp2k/blob/v2026.2/tests/QMMM/QS/sample_xyz/5H2O_adaptive.xyz)来自 CP2K 官方测试集。CP2K 与其他依赖的许可见[第三方声明](THIRD_PARTY.md)。
