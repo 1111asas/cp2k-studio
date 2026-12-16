@@ -15,7 +15,9 @@ files = set(root.glob("*.cjs"))
 files.update(root / file for file in [
     ".gitignore", "package.json", "open-vmd.tcl", "README.md", "LICENSE",
     "THIRD_PARTY.md", "CHANGELOG.md", "AGENT_GUIDE.md",
-    "docs/workspace.png", "docs/analysis.png",
+    "docs/workspace.png", "docs/analysis.png", "CONTRIBUTING.md",
+    "docs/start.md", "docs/input.md", "docs/analysis.md", "docs/ssh.md",
+    "docs/en.md", "docs/faq.md",
 ])
 allowed = {
     "app": {"js", "css", "ps1", "html"},
