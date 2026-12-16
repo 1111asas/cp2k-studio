@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="110" height="80" viewBox="0 0 110 80" fill="none">
+ <defs>
+  <linearGradient id="back" x1="18" y1="15" x2="78" y2="70" gradientUnits="userSpaceOnUse"><stop stop-color="#81b5ff"/><stop offset="1" stop-color="#1668e9"/></linearGradient>
+  <linearGradient id="glass" x1="51" y1="32" x2="55" y2="71" gradientUnits="userSpaceOnUse"><stop stop-color="#c7e5ff" stop-opacity=".94"/><stop offset="1" stop-color="#75b2ff" stop-opacity=".93"/></linearGradient>
+  <linearGradient id="paper" x2=".3" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#deebff"/></linearGradient>
+  <radialGradient id="shadow"><stop stop-color="#3277cf" stop-opacity=".23"/><stop offset="1" stop-color="#3277cf" stop-opacity="0"/></radialGradient>
+ </defs>
+ <ellipse cx="54" cy="71" rx="48" ry="8" fill="url(#shadow)"/>
+ <path d="M16 22q0-7 7-7h20q4 0 7 4l3 4h29q7 0 7 7v32q0 7-7 7H23q-7 0-7-7Z" fill="url(#back)" transform="rotate(-5 53 42)"/>
+ <g transform="rotate(8 55 35)"><rect x="39" y="10" width="43" height="47" rx="5" fill="#a2c6ff"/><rect x="38" y="9" width="43" height="47" rx="5" fill="url(#paper)"/><path d="M47 17h17M47 23h25M47 29h22" stroke="#b3cffa" stroke-width="2.4" stroke-linecap="round"/></g>
+ <path d="M19 37q-1-7 6-7h65q7 0 5 7l-6 26q-1 6-7 6H29q-6 0-7-6Z" fill="url(#glass)" stroke="#e5f5ff" stroke-width="1.4"/>
+ <path d="m50 48 6-6 6 6m-6-5v13" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

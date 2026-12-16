@@ -1,0 +1,29 @@
+/* The new-structure sheet stays independent of the result and live-task panels. */
+#dialog:has(#ss-form){width:590px}
+#dialog:has(#ss-form) #dialog-body{max-height:calc(100vh - 145px);padding:13px 17px 9px}
+#ss-form{display:grid;gap:10px;line-height:1.5}
+.ss-header,.ss-divider,.ss-tick{display:flex;align-items:center;gap:10px}
+.ss-header,.ss-divider{justify-content:space-between}
+.ss-header b{font:500 13px var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ss-header>span{flex:none;color:var(--muted);font-size:12px}
+.ss-divider{padding-top:9px;border-top:1px solid #42464b}
+.ss-divider b{font-weight:530}
+.ss-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 13px;align-items:end}
+.ss-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ss-frame{grid-template-columns:1fr auto auto;margin-top:12px}
+.ss-field{display:flex;flex-direction:column;min-width:0;gap:4px;color:#bdc5cd;font-size:12px}
+#dialog .ss-field :is(input,select){width:100%;height:30px;min-width:0;line-height:1.2}
+#dialog .ss-field input{font-family:var(--mono)}
+.ss-mapping{grid-template-columns:repeat(auto-fit,minmax(92px,1fr));max-height:147px;overflow:auto}
+.ss-mapping .ss-field span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ss-cell .ss-field{flex-direction:row;align-items:center;gap:7px}
+.ss-cell .ss-field span{width:11px}
+#ss-form .ss-tick{font-size:12px;gap:6px;cursor:pointer}
+#ss-form input[type=checkbox]{accent-color:var(--accent);width:14px;height:14px;flex:none;margin:0}
+#ss-angles summary{font-size:12px;color:#b6bec7;cursor:pointer}
+#ss-angles[open] summary{margin-bottom:7px}
+.ss-composition{font:12px var(--mono);color:#bcc6d2}
+.ss-foot,.ss-note{color:var(--muted);font-size:12px;line-height:1.6}
+.ss-note{color:#e4bf8e}
+.ss-foot{padding-top:9px;border-top:1px solid #42464b}
+#ss-form .hide{display:none}

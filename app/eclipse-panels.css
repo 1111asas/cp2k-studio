@@ -1,0 +1,377 @@
+/* Eclipse | Calculation controls. Preserve the editor's pane and scroll hosts. */
+#input, #jobs, #dialog:has(:is(#launch-form,#ss-form,#new-sources)) {
+  --rail-bg:color-mix(in srgb,var(--light) 55%,var(--dock));
+  --rail-line:color-mix(in srgb,var(--muted) 19%,transparent);
+  --module:color-mix(in srgb,var(--accent) 80%,var(--ink));
+  --inset-field:color-mix(in srgb,var(--bar) 85%,var(--light));
+  --module-tint:color-mix(in srgb,var(--module) 10%,var(--dock));
+}
+:root[data-palette=orbit] :is(#input,#jobs,#dialog) {--module:#c1b8ff}
+#input .editor {
+  --editor-pad:clamp(17px,2.15cqi,34px);
+  --form-border:color-mix(in srgb,var(--muted) 27%,transparent);
+  border-color:var(--rail-line);background-color:var(--dock);
+}
+#input .edit-top {
+  flex:none;min-width:0;min-height:0;
+  padding:6px;background:var(--rail-bg);border-color:var(--rail-line);
+}
+#input #groups {gap:4px;min-width:max-content}
+#input #groups button {
+  flex:none;height:32px;gap:8px;padding:0 13px;
+  font-size:13px;font-weight:480;line-height:1.3;
+  border-radius:8px;color:var(--copy);white-space:nowrap;
+}
+#input #groups button.active {
+  background:var(--accent);color:var(--on-accent);font-weight:600;
+  box-shadow:inset 0 1px #ffffff45;
+}
+#input #groups button:not(.active):hover {background:var(--strip);color:var(--ink)}
+#input #groups button:focus-visible {outline-offset:-3px}
+#input #groups button.active:focus-visible {outline-color:var(--on-accent)}
+/* Monochrome icons follow each button's theme, active and keyboard states. */
+#input #groups button::after {
+  content:"";order:-1;flex:none;width:16px;height:16px;
+  mask:var(--symbol) center/contain no-repeat;background:currentColor;
+}
+#input #groups [data-group="任务"] {
+  --symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM3 9h18M9 9v11'/%3E%3C/svg%3E");
+}
+#input #groups [data-group="模型与网格"] {
+  --symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7'%3E%3Cellipse cx='12' cy='12' rx='11' ry='4.6' transform='rotate(45 12 12)'/%3E%3Cellipse cx='12' cy='12' rx='11' ry='4.6' transform='rotate(-45 12 12)'/%3E%3Ccircle cx='12' cy='12' r='1' fill='black'/%3E%3C/svg%3E");
+}
+#input #groups [data-group="动力学"] {
+  --symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12h5l3-9 4 18 3-9h5'/%3E%3C/svg%3E");
+}
+#input #groups [data-group="完整参数树"] {
+  --symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M3 3h6v6H3zM15 4h6v5h-6zM15 15h6v5h-6zM6 9v8.5h9M9 6.5h6'/%3E%3C/svg%3E");
+}
+#input #groups [data-group="输入文本"] {
+  --symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 7-5 5 5 5m12-10 5 5-5 5M14 4l-4 16'/%3E%3C/svg%3E");
+}
+
+/* A single row of sections turns into an inspector rail only when the
+   remaining editing area can still accommodate two normal field columns. */
+@container (min-width:940px) {
+  #input .editor {
+    display:grid;grid-template-columns:clamp(158px,15.6cqi,202px) minmax(0,1fr);
+    grid-template-rows:auto minmax(0,1fr);
+  }
+  #input .edit-top {
+    grid-column:1;grid-row:1/-1;align-items:flex-start;
+    border:0;border-right:1px solid var(--rail-line);padding:14px 9px;
+  }
+  #input #groups {
+    flex-direction:column;width:100%;min-width:0;gap:5px;
+  }
+  #input #groups button {
+    justify-content:flex-start;height:41px;gap:11px;
+    padding-inline:13px;font-size:13.5px;border-radius:10px;
+  }
+  #input #groups button::after {width:17px;height:17px}
+  #input #groups button:nth-child(4) {margin-top:17px}
+  #input #groups button:nth-child(3) {position:relative}
+  #input #groups button:nth-child(3):not(:active)::before {
+    content:"";position:absolute;inset:auto 8px -14px;
+    height:1px;background:var(--rail-line);pointer-events:none;
+  }
+  #input #subgroups {grid-area:1/2/2/3}
+  #input #form-wrap {grid-area:2/2/3/3;min-height:0;min-width:0}
+  #input :is(#schema-host,#raw-wrap) {grid-area:1/2/3/3;min-width:0;min-height:0}
+}
+@container (max-width:720px) {
+  #input #groups button {font-size:12.5px;padding-inline:10px;gap:6px}
+  #input .editor {--editor-pad:14px}
+}
+@container (max-width:595px) {
+  #input #groups button::after {display:none}
+  #input #groups button {padding-inline:8px}
+}
+#input #subgroups {
+  border-color:var(--rail-line);gap:5px;
+  padding:9px var(--editor-pad);align-items:center;
+  background:color-mix(in srgb,var(--strip) 42%,var(--dock));
+}
+#input #subgroups button {
+  background:transparent;min-height:29px;padding:4px 11px;
+  font-size:12.5px;border-radius:16px;color:var(--copy);
+}
+#input #subgroups button.active {
+  background:var(--module-tint);color:var(--module);font-weight:550;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--module) 43%,transparent);
+}
+#input #subgroups button:not(.active):hover {background:var(--hover);color:var(--ink)}
+#input #form-wrap {
+  padding-block:clamp(16px,2cqi,26px) 28px;overflow:auto;
+  scroll-padding-block:14px;
+}
+#input #form-wrap :is(#fields,#advice) {max-width:1220px;margin-inline:auto}
+#input .param-heading {margin-bottom:17px}
+#input .param-heading .section-title {
+  font-size:clamp(18px,1.8cqi,22px);font-weight:550;line-height:1.32;
+  letter-spacing:-.025em;color:var(--ink);
+}
+#input #param-help-toggle {border:1px solid var(--rail-line);padding-inline:11px;border-radius:15px}
+#input .form-grid {
+  column-gap:clamp(16px,2.4cqi,32px);row-gap:17px;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+#input .form-grid .field {display:flex;flex-direction:column;align-items:stretch}
+#input #fields :is(.field>span,.switch-row>div) {color:var(--ink);font-weight:520}
+#input #fields .field>span {margin-bottom:7px}
+#input .field-limit {padding-left:10px;font-size:11.8px;line-height:1.4}
+#input #fields .field:focus-within>span {color:var(--accent)}
+#input #fields .field-help {color:var(--muted);margin-top:7px}
+#input #fields :is(input:not([type=checkbox]),select,textarea),
+#input #schema-host :is(.sx-value,.sx-choices select,.sx-query),
+#dialog :is(#launch-form,#ss-form) :is(input:not([type=checkbox]),select) {
+  background-color:var(--inset-field);
+  border:1px solid var(--form-border);border-radius:8px;
+  box-shadow:inset 0 1px 2px #04081222;color:var(--ink);
+}
+#input #fields :is(input:not([type=checkbox]),select) {height:36px;padding-inline:12px;font-size:13.5px}
+#input #fields textarea {min-height:96px}
+#input #fields .field .btn {height:36px;flex:none}
+#input #fields :is(input,select,textarea):user-invalid {border-color:var(--form-error)}
+#input .switch-row {
+  min-height:46px;padding:10px 14px;gap:15px;
+  border:1px solid var(--rail-line);background:var(--rail-bg);border-radius:10px;
+}
+#input .switch-row:has(:checked) {
+  background:color-mix(in srgb,var(--accent) 9%,var(--dock));
+  border-color:color-mix(in srgb,var(--accent) 27%,transparent);
+}
+#input #fields .switch-row:has(:checked)>div {color:var(--accent)}
+#input .switch-row .switch {
+  width:38px;height:21px;padding:3px;border:0;border-radius:16px;
+  background:color-mix(in srgb,var(--strip) 57%,var(--muted));
+}
+#input .switch-row .switch::after {width:15px;height:15px;box-shadow:0 1px 3px #020c1833}
+#input .switch-row .switch:checked::after {transform:translateX(17px);background:var(--on-accent)}
+#input .switch-row .switch:checked {background:var(--accent)}
+#input .quick-route {margin-top:24px;padding-top:19px}
+#input .quick-route h3,#input #fields>h3 {font-size:15px;letter-spacing:-.01em;color:var(--ink)}
+#input .quick-route .row {gap:10px}
+#input #fields .quick-route [data-jump] {
+  --route:var(--accent);gap:12px;padding-inline:15px;
+  min-height:39px;border-radius:10px;font-size:13px;
+  background:color-mix(in srgb,var(--route) 9%,var(--dock));color:var(--route);
+  border-color:color-mix(in srgb,var(--route) 26%,transparent);
+}
+#input #fields .quick-route [data-jump]:hover {background:color-mix(in srgb,var(--route) 17%,var(--dock));border-color:var(--route)}
+#input #fields .quick-route [data-jump]::after {
+  content:"";width:6px;height:6px;
+  border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(45deg);
+}
+#input #fields .kind b {color:var(--accent)}
+#input #advice:not(:empty) {margin-top:22px}
+#input :is(.flash,.sx-warning,.sx-applied,.sx-alert) {
+  border-radius:8px;border:1px solid color-mix(in srgb,var(--notice-color) 20%,transparent);
+  color:var(--notice-color);background:color-mix(in srgb,var(--notice-color) 6%,var(--dock));
+}
+#input .code-tools {background:var(--rail-bg);min-height:41px;gap:12px}
+#input #raw {background:var(--inset-field);font-size:13.5px;line-height:1.72;padding:17px var(--editor-pad);border-radius:0}
+@container (max-width:760px) {
+  #input .form-grid {row-gap:13px}
+  #input #subgroups {padding:7px 10px;gap:3px}
+  #input #subgroups button {padding-inline:8px;font-size:12px}
+}
+@container (max-width:670px) {
+  #input .form-grid {grid-template-columns:minmax(0,1fr)}
+}
+@media (max-height:750px) {
+  #input #form-wrap {padding-top:12px}
+  #input .param-heading {margin-bottom:12px}
+  #input .form-grid {row-gap:12px}
+  #input #fields :is(input:not([type=checkbox]),select),#input #fields .field .btn {height:32px}
+  #input #fields .field>span {margin-bottom:5px}
+}
+
+/* Keyword search, document inspector and selected value. */
+#input #schema-host .sx-root {
+  --sx-bg:color-mix(in srgb,var(--bar) 65%,var(--dock));
+  --sx-line:var(--rail-line);--sx-field:var(--inset-field);
+}
+#input #schema-host .sx-head {background:var(--dock);padding:8px 14px 8px 17px}
+#input #schema-host .sx-info b {color:var(--accent);font-size:13px}
+#input #schema-host .sx-info span {border-color:var(--rail-line)}
+#input #schema-host .sx-searchbar {padding:10px}
+#input #schema-host .sx-query {height:33px;border-radius:9px}
+#input #schema-host .sx-tree {padding-top:5px}
+#input #schema-host .sx-tree button.sx-active {
+  background:color-mix(in srgb,var(--accent) 13%,var(--sx-bg));color:var(--accent);
+  box-shadow:inset 3px 0 var(--accent);
+}
+#input #schema-host .sx-tree button.sx-result {padding:10px 13px}
+#input #schema-host .sx-tree button.sx-result b {font-size:13px}
+#input #schema-host .sx-tree button.sx-result small {font-size:11.5px;opacity:.9}
+#input #schema-host .sx-content {padding:18px clamp(14px,2.5cqi,26px)}
+#input #schema-host .sx-path button {font-size:12px;color:var(--muted)}
+#input #schema-host .sx-path button:hover {color:var(--accent)}
+#input #schema-host .sx-heading {gap:9px;margin:8px 0 16px}
+#input #schema-host .sx-heading h3 {font-size:19px;color:var(--ink)}
+#input #schema-host .sx-heading small {color:var(--module);font-size:12.5px}
+#input #schema-host .sx-choices {
+  border:none;border-radius:10px;padding:11px 13px 13px;
+  background:color-mix(in srgb,var(--strip) 62%,var(--dock));
+}
+#input #schema-host .sx-choices label {color:var(--copy)}
+#input #schema-host .sx-choices select {margin-top:5px;font-size:12.5px}
+#input #schema-host .sx-edit .sx-value {min-height:35px;color:var(--accent)}
+#input #schema-host .sx-edit textarea.sx-value {min-height:88px}
+#input #schema-host :is(.sx-current,.sx-usage) code {color:var(--module)}
+#input #schema-host .sx-subtitle {border:0;border-radius:6px;font-size:13px;color:var(--ink)}
+#input #schema-host .sx-source {margin-top:18px;padding-top:12px}
+#input #schema-host .sx-desc {color:var(--copy)}
+@container (max-width:640px) {
+  #input #schema-host .sx-content {padding:12px}
+  #input #schema-host .sx-heading h3 {font-size:16px}
+  #input #schema-host .sx-searchbar {padding:7px}
+}
+
+/* Task activity and run history remain separate groups. */
+#jobs .task-section {
+  --task-color:var(--module);border-color:var(--rail-line);
+  border-radius:var(--corner);background:var(--dock);
+}
+#jobs #live-jobs {--task-color:var(--accent)}
+#jobs .task-strip {
+  padding:0 clamp(13px,1.7cqi,24px);height:47px;gap:14px;
+  background:color-mix(in srgb,var(--task-color) 7%,var(--dock));border-color:var(--rail-line);
+}
+#jobs .task-strip h2 {
+  display:flex;align-items:center;gap:11px;
+  font-weight:550;font-size:14px;color:var(--ink);
+}
+#jobs .task-strip h2::before {
+  content:"";display:block;flex:none;width:17px;height:17px;
+  border-radius:50%;border:1.6px solid var(--task-color);
+  background:linear-gradient(var(--task-color),var(--task-color)) center 3px/1.5px 5px no-repeat,
+             linear-gradient(30deg,transparent 41%,var(--task-color) 42% 60%,transparent 61%) 7px 6px/5px 5px no-repeat;
+  box-sizing:border-box;
+}
+#jobs #live-jobs .task-strip h2::before {
+  border:0;width:19px;height:19px;border-radius:0;background:var(--task-color);
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round'%3E%3Cpath d='M21.66 9.42a10 10 0 1 1-7.08-7.08M17.91 11a6 6 0 1 1-4.92-4.92M12 12l8.5-8.5'/%3E%3Ccircle cx='12' cy='12' r='1.3' fill='black'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+#jobs .task-strip>span {font-size:12px;color:var(--muted)}
+#jobs #scan-state {color:var(--task-color);margin-left:auto}
+#jobs .task-note {padding:23px clamp(15px,1.85cqi,26px);color:var(--muted);font-size:13px}
+#jobs #scan-warning,#jobs .scan-missing {color:#ffcf98}
+#jobs #scan-warning {background:color-mix(in srgb,#ffbd74 7%,var(--dock));padding:10px 18px}
+#jobs .scan-row,#jobs #job-list .job {
+  border-color:var(--rail-line);border-radius:0;box-shadow:none;
+  padding:15px clamp(13px,1.85cqi,26px);gap:7px;
+}
+#jobs :is(.scan-row,#job-list .job):hover {background:color-mix(in srgb,var(--task-color) 3%,var(--dock))}
+#jobs :is(.scan-title h3,.job h2) {color:var(--ink);font-size:14px;font-weight:550}
+#jobs :is(.scan-title .scan-live,.badge.running) {color:#86e8c6}
+#jobs .scan-log {border-radius:8px;background:var(--inset-field);padding:8px 12px;gap:11px}
+#jobs :is(.scan-log code,.job .meta) {color:var(--copy);font:12px/1.55 var(--mono)}
+#jobs .job [data-job] {font-size:12.5px;color:var(--accent)}
+#jobs .job [data-job]:hover {text-decoration:underline;text-underline-offset:3px}
+
+/* Source selection, structure and preflight sheets. */
+#dialog:has(:is(#launch-form,#ss-form,#new-sources)) .dialog-head {
+  background:var(--rail-bg);border-bottom:1px solid var(--rail-line);
+}
+#dialog:has(:is(#launch-form,#ss-form,#new-sources)) #dialog-title {
+  font-weight:550;font-size:17px;color:var(--ink);
+}
+#dialog #new-sources {gap:8px}
+#dialog #new-sources button {
+  --item-color:var(--accent);background:var(--rail-bg);padding:12px 14px;
+  border:1px solid var(--rail-line);border-radius:12px;gap:14px;
+}
+#dialog #new-sources button:nth-child(2n) {--item-color:var(--module)}
+#dialog #new-sources button:nth-child(3) {--item-color:var(--form-ok)}
+#dialog #new-sources button:first-child {background:var(--form-pick);border-color:color-mix(in srgb,var(--accent) 32%,transparent)}
+#dialog #new-sources button:is(:hover,:focus-visible) {
+  border-color:var(--item-color);
+  background:color-mix(in srgb,var(--item-color) 12%,var(--dock));
+}
+#dialog #new-sources button>.lucide:first-child {
+  flex:none;box-sizing:border-box;width:35px;height:35px;padding:8px;border-radius:10px;
+  color:var(--item-color);background:color-mix(in srgb,var(--item-color) 13%,var(--dock));
+}
+#dialog #new-sources button b {font-size:14px;line-height:1.45}
+#dialog #new-sources button small {font-size:12px}
+#dialog #new-sources button:hover>.lucide:last-child {color:var(--item-color)}
+#dialog :is(#launch-form,#ss-form) {--form-border:color-mix(in srgb,var(--muted) 27%,transparent)}
+#dialog :is(#launch-form,#ss-form) :is(.field,.ss-field):focus-within>span {color:var(--accent)}
+#dialog :is(.run-title,#ss-form .ss-header) {
+  border:0;border-radius:9px;background:var(--rail-bg);padding:9px 12px;
+}
+#dialog :is(.ss-divider b,.run-header b) {color:var(--module);font-weight:550}
+#dialog #ss-form .ss-composition {color:var(--copy)}
+#dialog #ss-form .ss-tick input {accent-color:var(--accent)}
+#dialog #job-report {
+  background:var(--inset-field);border-radius:10px;border-color:var(--rail-line);
+  line-height:1.55;
+}
+#dialog #job-report:has(.run-verdict.good) {border-color:color-mix(in srgb,var(--form-ok) 30%,transparent)}
+#dialog #job-report:has(.run-verdict.bad) {border-color:color-mix(in srgb,var(--form-error) 42%,transparent)}
+#dialog #job-report .run-verdict {font-weight:550;font-size:13.5px}
+#dialog #job-threads {font:550 14px/31px var(--mono)}
+#dialog .run-hardware {border-color:var(--accent)}
+
+/* Match the workbench's restrained selection tint and glass at the edges.
+   Keep long input fields opaque for text selection and validation. */
+#input #groups button.active{
+  background:var(--soft);color:var(--accent);font-weight:530;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 16%,transparent)
+}
+#input #groups button.active:focus-visible{outline-color:var(--accent)}
+:root[data-palette=orbit][data-finish=glass] #input .edit-top{
+  background:radial-gradient(ellipse 96% 52% at 2% -4%,#597fb235,transparent 85%),var(--rail-bg)
+}
+:root[data-palette=orbit][data-finish=glass] :is(#input,#settings) .editor{
+  background:radial-gradient(ellipse 58% 45% at 102% 2%,#7593da12,transparent 90%),var(--dock);
+  box-shadow:inset 0 1px #ffffff0a;
+}
+:root[data-palette=orbit][data-finish=glass] #input #subgroups{
+  background:linear-gradient(115deg,#ffffff06,transparent),#28355035;
+}
+:root[data-palette=orbit][data-finish=glass] #input .switch-row:has(:checked){
+  background:radial-gradient(ellipse 37% 300% at 95% 125%,#497bbc38,transparent 98%),#203341;
+}
+:root[data-palette=orbit][data-finish=glass] #jobs .task-section{
+  background:radial-gradient(ellipse 36% 155% at 102% -14%,#608bd32b,transparent 90%),var(--dock)
+}
+:root[data-palette=orbit][data-finish=glass] #dialog{
+  background:
+    radial-gradient(ellipse 55% 56% at 99% -8%,#6f9add22,transparent 89%),
+    linear-gradient(144deg,#222c3bef,#151e2bf7);
+  border-color:#c7defa40;backdrop-filter:blur(36px) saturate(125%);
+  box-shadow:0 24px 80px #03081159,inset 0 1px #f0f7ff14;
+}
+:root[data-palette=orbit][data-finish=glass] #dialog .dialog-head{background:none}
+@media(min-height:805px) and (min-width:1220px){
+  #main>.page:not(#project)>.headline h1 {font-size:20px;font-weight:540;letter-spacing:-.015em}
+  #main>.page:not(#project)>.headline .meta {font-size:13px}
+  #main .card-head h2,#jobs .task-strip h2{font-size:14px;font-weight:510}
+  #main>.page>.headline .btn,#dialog-actions .btn{height:34px;font-size:13.5px;border-radius:10px}
+  #main>.page>.headline .btn.icon{width:34px}
+  #main #log-card .card-head{height:40px}
+  #input #groups button{font-size:14px}
+  #input #subgroups{padding-block:12px;gap:8px}
+  #input #subgroups button{font-size:13.5px;height:32px}
+  #input .form-grid{row-gap:22px;column-gap:32px}
+  #input #fields :is(.field>span,.switch-row>div){font-size:14px;font-weight:480}
+  #input #fields .field>span{margin-bottom:9px}
+  #input #fields :is(input:not([type=checkbox]),select),#input #fields .field .btn{
+    height:40px;font-size:14px;border-radius:10px
+  }
+  #input #fields .switch-row{min-height:50px}
+  #input #advice:not(:empty){margin-top:26px}
+  #input #advice .flash{font-size:13px;padding:10px 13px}
+  #settings .tabs button,#settings .appearance-row h3{font-size:14px}
+  #settings .finish-options button{font-size:13.5px;min-height:32px}
+  #dialog:has(:is(#render-export,#material-lab)){border-radius:22px}
+  #dialog:has(:is(#render-export,#material-lab)) .dialog-head{padding:16px 18px 16px 24px}
+  #dialog:has(:is(#render-export,#material-lab)) #dialog-body{padding:24px}
+  #dialog:has(:is(#render-export,#material-lab)) #dialog-title{font-size:18px}
+  #dialog:has(:is(#render-export,#material-lab)) #dialog-actions{padding:0 24px 22px;gap:10px}
+  #dialog:has(#material-lab) #material-lab .lab-fields{gap:17px}
+  #dialog #material-lab :is(.lab-fields label,.lab-tint),#dialog #render-export .render-field{font-size:14px}
+}

@@ -1,0 +1,76 @@
+/* Local to the graph editor and the time selection on the existing monitor. */
+#plot .plot-time-range{position:absolute;z-index:2;pointer-events:none;background:color-mix(in srgb,var(--accent) 16%,transparent);border-inline:1px solid var(--accent)}
+#graph20{width:min(1470px,96vw);height:min(940px,94vh);max-width:96vw;max-height:94vh;padding:0;color:var(--ink);background:var(--dock);border:1px solid var(--edge);border-radius:18px;box-shadow:var(--pop);overflow:hidden}
+#graph20[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#graph20::backdrop{background:#06091491;backdrop-filter:blur(7px)}
+#graph20 [hidden]{display:none!important}
+#graph20 :is(header,footer,nav,.gs-toolbar,.gs-add,.gs-slider,#gs-output){display:flex;align-items:center;gap:9px;min-width:0}
+#graph20 :is(header,footer){background:var(--surface-glass),var(--dock);padding:12px 18px;border-bottom:1px solid var(--edge);flex:none;min-height:54px}
+#graph20 footer{border:0;border-top:1px solid var(--edge);padding-block:10px}
+#graph20 header>nav{gap:4px;background:var(--field);padding:3px;border-radius:10px}
+#graph20 header>nav button{padding:0 15px;height:32px;color:var(--muted);font-size:13px;white-space:nowrap}
+#graph20 header>nav button[aria-pressed=true]{background:var(--strip);box-shadow:var(--rim);color:var(--ink);font-weight:550}
+#graph20 .push{flex:1}
+#graph20 .btn{font-size:13px;min-height:31px;white-space:nowrap;padding:0 12px;flex-shrink:0;border-radius:8px}
+#graph20 #gs-export,#graph20 #gs-overlay{background:var(--accent);color:var(--on-accent);border-color:transparent;font-weight:600}
+#graph20 :is(input:not([type=checkbox],[type=range]),select){width:100%;height:31px;min-width:0;max-width:100%;font-size:13px;color:var(--ink);background-color:var(--field);border:1px solid var(--edge);border-radius:7px;padding-inline:8px}
+#graph20 :is(input[type=checkbox],input[type=range]){accent-color:var(--accent);cursor:pointer}
+#graph20 input[type=color]{padding:3px!important;cursor:pointer}
+#graph20 #gs-output{flex-shrink:0}
+#graph20 #gs-output select{width:170px}
+#graph20 #gs-notice{min-width:0;min-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);user-select:text}
+#gs-body{min-height:0;overflow:hidden;background:var(--light)}
+#graph20 :is(.gs-layout,.gs-compare,.gs-empty){height:100%;min-height:0;min-width:0}
+#graph20 .gs-layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,23vw,330px)}
+#graph20 .gs-canvas{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;min-height:0;min-width:0;padding:14px 20px 18px;gap:12px}
+#graph20 .gs-toolbar{flex:none;min-height:32px;gap:14px}
+#graph20 .gs-toolbar :is(select,input[type=search]){max-width:245px}
+#graph20 #gs-status,#graph20 #gs-equation,#graph20 #gs-readout{font-size:12.5px;color:var(--muted);user-select:text}
+#graph20 #gs-readout{min-height:20px;overflow:hidden;white-space:pre;text-overflow:ellipsis;font-family:var(--mono)}
+#graph20 #gs-view{min-width:0;min-height:0;display:grid;place-items:center;overflow:hidden;border-radius:10px;cursor:crosshair;touch-action:none;user-select:none;box-shadow:var(--rim)}
+#graph20 #gs-view>svg{display:block;width:100%;height:100%;min-width:0;min-height:0;max-height:100%;max-width:100%;pointer-events:none}
+#graph20 #gs-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--edge);padding-top:12px;min-height:54px;gap:10px;user-select:text}
+#graph20 #gs-stats span{font-size:12px;color:var(--muted);min-width:0}
+#graph20 #gs-stats b{display:block;font:500 clamp(12px,1vw,16px)/1.65 var(--mono);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#graph20 #gs-editor{padding:16px 18px;overflow-y:auto;min-height:0;min-width:0;background:var(--dock);border-left:1px solid var(--edge)}
+#graph20 :is(.gs-label,summary){font-size:13px;font-weight:560;color:var(--ink)}
+#graph20 #gs-series{margin-block:10px;max-height:160px;overflow-y:auto}
+#graph20 .gs-series-row{display:grid;grid-template-columns:29px minmax(0,1fr) 29px;align-items:center;gap:4px;border-radius:7px;padding:3px;margin:1px 0}
+#graph20 .gs-series-row[data-active=true]{background:var(--soft)}
+#graph20 .gs-series-row button{min-width:0;height:29px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+#graph20 .gs-series-row button svg{width:15px;height:15px}
+#graph20 .gs-series-row [data-choose]{gap:9px;justify-content:start;color:var(--ink);font-size:13px}
+#graph20 .gs-series-row [data-choose] span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#graph20 .gs-series-row [data-choose] i{width:17px;height:3px;border-radius:2px;flex:none}
+#graph20 .gs-add{margin:0 0 10px;gap:6px}
+#graph20 .gs-add #gs-span{max-width:58px}
+#graph20 .gs-settings{display:grid;grid-template-columns:1fr 1fr;gap:9px 12px;margin-block:10px 15px}
+#graph20 .gs-settings label{min-width:0;display:grid;gap:4px;align-content:start;justify-items:start}
+#graph20 label span{font-size:12px;color:var(--muted)}
+#graph20 .gs-settings>label:has(#gs-name),#graph20 .gs-settings>label:has(input[maxlength]){grid-column:1/-1}
+#graph20 details{border-top:1px solid var(--edge);padding:0 0 6px}
+#graph20 summary{padding:12px 0;cursor:pointer}
+#graph20 #gs-range label{display:grid;grid-template-columns:34px minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center;margin:8px 0}
+#graph20 #gs-equation{font-family:var(--mono);line-height:1.7;word-break:break-all}
+#graph20 .gs-empty{display:grid;place-content:center;justify-items:center;gap:17px;color:var(--muted)}
+#graph20 .gs-empty>svg{height:38px;width:38px;stroke-width:1.3}
+#graph20 .gs-empty strong{font-size:15px;font-weight:500}
+#graph20 .gs-compare{display:grid;grid-template-rows:auto minmax(0,1fr);gap:18px;padding:20px}
+#graph20 :is(#gs-records,#gs-diff){overflow:auto;min-height:0}
+#graph20 .gs-table table{width:100%;border-collapse:separate;border-spacing:0;font:13px/1.6 var(--mono);user-select:text}
+#graph20 .gs-table :is(th,td){padding:11px 14px;text-align:left;border-bottom:1px solid var(--edge);max-width:480px;overflow-wrap:anywhere}
+#graph20 .gs-table th{position:sticky;top:0;background:var(--dock);z-index:1;color:var(--muted);font-family:var(--sans);font-weight:550}
+#graph20 .gs-table td:first-child{color:var(--accent)}
+#graph20 .gs-table tr:hover td{background:var(--hover)}
+#graph20 :is(.gs-toolbar,.gs-table) label{display:flex;align-items:center;gap:9px;cursor:pointer}
+#graph20 #gs-pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;min-height:0}
+#graph20 .gs-model{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;min-height:0;gap:12px}
+#graph20 .gs-stage{position:relative;min-height:0;overflow:hidden;border-radius:12px;background:#131b26}
+#graph20 .gs-slider{flex:none;gap:15px}
+#graph20 .gs-slider input{flex:1;min-width:0}
+#graph20 .gs-slider output{font:13px var(--mono)}
+@media(max-width:1150px){
+  #graph20 .gs-canvas{padding:10px 13px;gap:9px}
+  #graph20 #gs-editor{padding:12px}
+  #graph20 .gs-settings{gap:7px}
+}

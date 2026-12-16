@@ -1,0 +1,221 @@
+/* Calculation editor, keyword inspector and launch sheets use the active palette. */
+#input,
+#dialog :is(#launch-form,#ss-form,#new-sources) {
+  --form-label:color-mix(in srgb,var(--ink) 80%,var(--muted));
+  --form-border:color-mix(in srgb,var(--line) 78%,var(--muted));
+  --form-rule:var(--edge,var(--line));
+  --form-hover:var(--hover,var(--strip));
+  --form-pick:color-mix(in srgb,var(--accent) 12%,var(--dock));
+  --form-focus:color-mix(in srgb,var(--accent) 16%,transparent);
+  --form-warn:#f4c693;
+  --form-error:#ffa6a3;
+  --form-ok:#93ddc4;
+  font-variant-numeric:tabular-nums;
+}
+
+#input .editor {
+  --editor-pad:clamp(14px,1.8cqi,24px);
+  background:var(--dock);
+  border-color:var(--form-rule);
+}
+#input .edit-top {
+  background:color-mix(in srgb,var(--strip) 74%,var(--dock));
+  border-color:var(--form-rule);
+  padding-inline:5px;
+}
+#input #groups {gap:0}
+#input #groups button {
+  height:39px;padding-inline:clamp(10px,1.4cqi,18px);
+  color:var(--muted);font-size:13px;font-weight:450;
+  border:0;border-radius:0;
+}
+#input #groups button:hover {color:var(--ink);background:var(--form-hover)}
+#input #groups .active {
+  color:var(--ink);font-weight:570;
+  background:linear-gradient(transparent,var(--form-focus));
+  box-shadow:inset 0 -2px var(--accent);
+}
+#input #subgroups {
+  flex:none;gap:4px;margin:0;padding:10px var(--editor-pad);
+  border-bottom:1px solid var(--form-rule);
+}
+#input #subgroups button {
+  min-height:28px;padding:4px 10px;border-radius:6px;
+  color:var(--muted);font-weight:450;
+}
+#input #subgroups button:hover {color:var(--ink);background:var(--form-hover)}
+#input #subgroups button.active {color:var(--accent);background:var(--form-pick);font-weight:520}
+
+#input #form-wrap {padding:16px var(--editor-pad) 24px;overscroll-behavior:contain}
+#input .param-heading {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-block-end:14px}
+#input .section-title {font-size:15px;font-weight:560;line-height:1.4;margin:0}
+#input #param-help-toggle {
+  gap:8px;min-height:27px;padding-inline:9px;
+  color:var(--muted);font-size:12px;border-radius:6px;
+}
+#input #param-help-toggle::after {
+  content:"";width:6px;height:6px;margin:-3px 2px 0 1px;
+  border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);
+}
+#input #param-help-toggle:hover {background:var(--form-hover);color:var(--ink)}
+#input #param-help-toggle[aria-expanded=true] {background:var(--form-pick);color:var(--accent)}
+#input #param-help-toggle[aria-expanded=true]::after {transform:rotate(225deg);margin-top:3px}
+#input #fields:not(.show-help) .field-help,
+#input #fields.show-help .field-limit {display:none}
+#input .field-limit {
+  color:var(--muted);font-size:12px;font-weight:400;
+  padding-inline-start:12px;overflow-wrap:anywhere;
+}
+#input .field-help {font-size:12px;line-height:1.55;margin-block-start:5px}
+#input .form-grid {gap:15px clamp(16px,2cqi,27px)}
+#input .form-grid .field>span {display:flex;flex-wrap:wrap;align-items:baseline;row-gap:3px}
+#input :is(.field,.switch-row),
+#dialog :is(#launch-form,#ss-form) :is(.ss-field,.field) {
+  color:var(--form-label);font-size:13px;
+}
+#input .field>span,#dialog :is(#launch-form) .field>span {font-weight:480;margin-bottom:5px}
+#input #fields :is(input:not([type=checkbox]),select,textarea),
+#input #schema-host :is(.sx-value,.sx-choices select,.sx-query),
+#dialog :is(#launch-form,#ss-form) :is(input:not([type=checkbox]),select) {
+  color:var(--ink);background-color:var(--field);border:1px solid var(--form-border);
+  border-radius:6px;min-height:31px;padding-inline:10px;line-height:1.35;font-size:13px;
+  font-variant-numeric:tabular-nums;caret-color:var(--accent);
+  transition:border-color .12s ease,box-shadow .12s ease;
+}
+#input #fields :is(input:not([type=checkbox]),select) {height:33px}
+#input #fields input:not([type=checkbox]),#dialog :is(#launch-form,#ss-form) input[type=number] {
+  font-family:var(--mono);
+}
+#input #fields :is(input:not([type=checkbox]),select,textarea):hover,
+#input #schema-host :is(.sx-value,.sx-choices select,.sx-query):hover,
+#dialog :is(#launch-form,#ss-form) :is(input:not([type=checkbox]),select):hover {
+  border-color:color-mix(in srgb,var(--form-border) 50%,var(--muted));
+}
+#input #fields :is(input:not([type=checkbox]),select,textarea):focus,
+#input #schema-host :is(.sx-value,.sx-choices select,.sx-query):focus,
+#dialog :is(#launch-form,#ss-form) :is(input:not([type=checkbox]),select):focus {
+  outline:1px solid transparent;outline-offset:1px;
+  border-color:var(--accent);box-shadow:0 0 0 2px var(--form-focus);
+}
+#input .switch-row {
+  padding:10px 13px;min-height:42px;
+  background:var(--strip);border:1px solid var(--form-rule);border-radius:7px;
+}
+#input .switch-row:has(:checked) {background:color-mix(in srgb,var(--accent) 6%,var(--strip))}
+#input .switch-row>div {min-width:0;overflow-wrap:anywhere}
+#input .switch-row .switch {width:32px;height:18px;padding:3px;background:var(--form-border)}
+#input .switch-row .switch:after {background:var(--ink)}
+#input .switch-row .switch:checked {background:var(--accent)}
+#input .switch-row .switch:checked:after {background:var(--on-accent,var(--bar))}
+#input .switch-row .switch:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+#input .quick-route {border-color:var(--form-rule);margin-top:20px;padding-top:17px}
+#input .quick-route .row {gap:8px}
+#input .quick-route .btn {min-height:31px}
+#input .quick-route h3,#input #fields>h3 {font-size:14px;font-weight:550}
+#input .kind {grid-template-columns:minmax(56px,.5fr) minmax(0,1.6fr) minmax(0,1fr);gap:12px}
+#input .kind b {font:500 13px/1.4 var(--mono);overflow-wrap:anywhere}
+#input .kind.subtle {padding-top:10px;border-top:1px solid var(--form-rule);color:var(--muted)}
+#input .settings-actions {margin:18px 0 12px}
+#input #advice:not(:empty) {margin-block-start:18px}
+#input :is(.flash,.sx-warning,.sx-applied,.sx-alert) {
+  --notice-color:var(--form-label);
+  border:0;border-inline-start:2px solid var(--notice-color);border-radius:0 6px 6px 0;
+  background:color-mix(in srgb,var(--notice-color) 7%,var(--dock));
+  color:var(--notice-color);padding:8px 12px;font-size:12px;line-height:1.6;
+}
+#input :is(.flash.warn,.sx-warning) {--notice-color:var(--form-warn)}
+#input :is(.flash.error,.sx-alert) {--notice-color:var(--form-error)}
+#input :is(.flash.ok,.sx-applied) {--notice-color:var(--form-ok)}
+#input .code-tools {padding:7px var(--editor-pad);color:var(--muted);border-bottom:1px solid var(--form-rule)}
+#input #raw {font:13px/1.65 var(--mono);background:var(--field);color:var(--ink);caret-color:var(--accent)}
+#input #raw:focus-visible {outline:1px solid var(--accent);outline-offset:-1px}
+
+/* Keep the CP2K tree and document independently scrollable. */
+#input #schema-host .sx-root {
+  --sx-bg:color-mix(in srgb,var(--field) 45%,var(--dock));
+  --sx-field:var(--field);--sx-bar:var(--strip);--sx-line:var(--form-rule);
+  --sx-soft:var(--form-pick);background:var(--dock);font-size:13px;
+}
+#input .sx-head {background:var(--dock);padding:6px 12px 6px var(--editor-pad)}
+#input .sx-info span,#input .sx-tags span {border-color:var(--form-border)}
+#input .sx-searchbar {padding:9px}
+#input :is(.sx-tree,.sx-content) {
+  scrollbar-color:var(--form-border) transparent;overscroll-behavior:contain;
+}
+#input .sx-content {padding:15px var(--editor-pad) 22px}
+#input .sx-root :is(.sx-node,.sx-result,.sx-item) {color:var(--form-label);min-height:27px}
+#input .sx-root .sx-tree .sx-result {gap:3px;padding:8px 12px}
+#input .sx-root .sx-tree .sx-result small {font-size:11.5px}
+#input .sx-root button.sx-item {padding:5px 9px;border-color:var(--form-rule)}
+#input #schema-host button:is(.sx-node,.sx-result,.sx-item):hover {background:var(--form-hover);color:var(--ink)}
+#input #schema-host .sx-tree button.sx-active {
+  background:var(--form-pick);color:var(--accent);
+  box-shadow:inset 2px 0 var(--accent);
+}
+#input #schema-host .sx-tree button.sx-active :is(small,span,b) {color:inherit}
+#input .sx-root :is(.sx-path,.sx-path button,.sx-choices label,.sx-edit label,.sx-create label) {
+  color:var(--muted);font-size:12px;
+}
+#input .sx-root .sx-path button:hover {color:var(--accent)}
+#input .sx-root .sx-heading {margin-block:7px 13px}
+#input .sx-root .sx-heading h3 {font-size:17px}
+#input .sx-choices {padding-block:10px 12px;margin-block:8px 12px;gap:10px}
+#input .sx-root :is(.sx-usage,.sx-current,.sx-enum) code,#input .sx-tags span:first-child {color:var(--accent)}
+#input .sx-root :is(.sx-tags span:not(:first-child),.sx-desc,.sx-enum) {color:var(--form-label)}
+#input .sx-root .sx-desc {font-size:13px;line-height:1.6;margin-top:12px}
+#input .sx-root :is(.sx-current,.sx-source,.sx-usage) {font-size:12px}
+#input .sx-root .sx-actions {gap:8px;margin-top:11px}
+#input .sx-root .sx-actions .sx-remove {color:var(--form-error)}
+#input .sx-root .btn {border-radius:6px;height:28px}
+#input .sx-root .btn:not(.primary) {background:var(--strip);color:var(--ink);border-color:var(--form-border)}
+#input .sx-root .btn:not(.primary):hover {background:var(--form-hover);border-color:var(--muted)}
+#input .sx-root .btn.primary {color:var(--on-accent,var(--bar));background:var(--accent);border-color:var(--accent)}
+#input .sx-root .btn.primary:hover {background:color-mix(in srgb,var(--accent) 86%,white)}
+#input .sx-root .sx-subtitle {background:var(--strip);padding:6px 9px}
+
+/* Calculation source chooser, structure setup and preflight. */
+#dialog #new-sources {gap:5px}
+#dialog #new-sources button {
+  padding:10px 13px;border-radius:8px;border:1px solid var(--form-rule);
+  background:color-mix(in srgb,var(--strip) 60%,var(--dock));gap:13px;
+}
+#dialog #new-sources button:hover,#dialog #new-sources button:focus-visible {
+  background:var(--form-pick);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));
+}
+#dialog #new-sources button>.lucide:last-child {color:var(--muted);width:15px}
+#dialog #new-sources button b {font-size:13px;font-weight:550}
+#dialog #new-sources button small {margin-top:2px;color:var(--muted)}
+#dialog :is(.ss-header b,.run-title b) {color:var(--accent)}
+#dialog :is(#launch-form,#ss-form) .field {margin:0}
+#dialog :is(.run-title,.run-header,#job-parallel,.ss-divider,.ss-foot) {border-color:var(--form-rule)}
+#dialog :is(.ss-divider b,.run-header b) {font-size:13px;font-weight:560}
+#dialog :is(#ss-angles summary,#job-report summary) {color:var(--muted)}
+#dialog :is(#ss-angles summary,#job-report summary):hover {color:var(--accent)}
+#dialog :is(.ss-composition,.run-title span,.run-detail) {color:var(--form-label)}
+#dialog :is(.ss-note,.run-warning) {color:var(--form-warn)}
+#dialog :is(.run-error,.run-verdict.bad) {color:var(--form-error)}
+#dialog .run-verdict.good {color:var(--form-ok)}
+#dialog #job-report {
+  border-radius:8px;background:var(--field);border:1px solid var(--form-rule);
+  padding:12px 14px;overscroll-behavior:contain;
+}
+#dialog #job-threads {color:var(--accent);font-weight:500}
+#dialog #ss-ep:has(#ss-target:disabled),#dialog #ss-ep:has(.ss-field.hide) {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+@container (max-width:760px) {
+  #input #groups button {height:36px;padding-inline:9px;font-size:12px}
+  #input #subgroups {padding:8px 10px;gap:2px}
+  #input #subgroups button {padding-inline:7px}
+  #input .form-grid {row-gap:12px}
+  #input .sx-content {padding:12px}
+}
+@container (max-width:480px) {
+  #input .field-limit {display:block;padding-inline-start:0;flex-basis:100%}
+  #input .param-heading {margin-block-end:10px}
+  #input .kind {gap:6px;grid-template-columns:48px minmax(0,1.3fr) minmax(0,1fr)}
+}
+
+#input.task-readonly #edit-label {color:var(--accent)}
+#input.task-readonly #fields :is(input,textarea,select):disabled {opacity:1;cursor:default}
+#input.task-readonly #raw {cursor:text}

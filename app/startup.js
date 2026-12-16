@@ -1,0 +1,90 @@
+'use strict';
+function setup(){
+  $('viewer-home').append($('cards').content);
+  mountPlot();
+  for(const b of all('[data-analysis]'))b.onclick=()=>go(b.dataset.analysis);
+  mountLibrary();
+  mountDocks();
+  mountDiscovery();
+  view=MoleculeViewer.create($('canvas'),{dark:true,background:'#303338',
+    onOrientation:name=>{liveAxis=name;if(liveScene)markAxis(name);},
+    onPick:selection=>{
+    if(liveScene)inspectSelection(selection);
+    const {atoms,distance}=selection,m=$('measure');
+    m.textContent=atoms.length>2?'已选 '+atoms.length+' 个原子':atoms.map(a=>a.symbol+a.index).join(' – ')+(distance!=null?'   '+val(distance,3)+' Å':'');show(m,!!atoms.length);
+  }});
+  mountModelTools();mountStudioTools();mountAgentTools();mountRunSetup();
+  const observer=new ResizeObserver(plot);observer.observe($('plot'));
+  $('quantity').onchange=e=>CPPlots.choose(e.target.value);
+  $('style').onchange=e=>view.setStyle(e.target.value);
+  on('view-grid',()=>togglePlane('view-grid',view));
+  $('frame').oninput=e=>{pause();setFrame(+e.target.value);};
+  on('reset-view',()=>view.reset());on('zoom-in',()=>view.zoom(1.2));on('zoom-out',()=>view.zoom(1/1.2));
+  on('play',()=>StudioTimeline.play(false));
+  on('back-frame',()=>{pause();setFrame(currentFrame-1);});on('next-frame',()=>{pause();setFrame(currentFrame+1);});
+  mountEclipse();
+  mountRenderExport();
+  StudioWorkbench.mount();
+  on('graph-full',()=>go(page==='output'?'overview':'output'));
+  on('log-full',()=>go(page==='output'?'overview':'output'));
+  on('view-full',()=>go(page==='structure'?'overview':'structure'));
+  on('refresh-jobs',loadJobs);on('dismiss',()=>$('dialog').close());
+  on('copy-log',async()=>{await navigator.clipboard.writeText(logText.trimEnd().split(/\r?\n/).slice(-280).join('\n'));toast('日志片段已复制。');});
+  on('open-menu',()=>$('open-options').classList.toggle('hide'));
+  on('ai-toggle',()=>{const closed=$('layout').classList.toggle('collapsed');$('ai-toggle').classList.toggle('active',!closed);$('ai-toggle').setAttribute('aria-expanded',String(!closed));});
+  on('range-btn',()=>{
+    const opts=source.opts||{};
+    modal('监控范围',`<label class="field"><span>起始基准步 · 首个新步的前一步</span><input id="start-step" type="number" min="0" value="${esc(opts.startStep)}" placeholder="从首个 MD 步自动识别"></label>
+      <label class="field"><span>本段计划步数</span><input id="step-count" type="number" min="1" value="${esc(opts.totalSteps)}" placeholder="跟随日志，或手动指定"></label>
+      <p class="note">设置只影响数据显示。剩余时间根据最近最多五个核步的耗时中位数估算。</p>`,
+      [['取消'],['更新',async()=>{
+        const range={startStep:$('start-step').value,totalSteps:$('step-count').value};
+        if(!['start-step','step-count'].every(id=>$(id).checkValidity()))throw new Error('请检查步数。');
+        await observe(source,range,true);go('output');
+      },true]]);
+  });
+  for(const b of all('[data-page]'))b.onclick=wrap(()=>go(b.dataset.page));
+  for(const b of all('[data-preview]'))b.onclick=()=>{
+    const model=sceneViewer();if(!model)return;
+    if(b.dataset.preview==='iso')model.reset();
+    else model.setView(b.dataset.preview);
+  };
+  document.addEventListener('click',wrap(async e=>{
+    if(!e.target.closest('#open-menu'))show($('open-options'),false);
+    const act=e.target.closest('[data-action]')?.dataset.action;if(!act)return;
+    if(act==='identify')return identifyFolder();
+    if(act==='project-choice')return projectChoice();
+    if(act==='sample')return loadSample(e.target.closest('#sample-tile')?previewFrame:0);
+    if(act==='active-structure')return go('structure');
+    if(act==='new')return newCalculation();
+    if(act==='ai-settings'){if(isPanel)return api.broadcast({type:'openAI'});settingsTab='ai';return go('settings');}
+    if(act==='csv')return csv();
+    if(act==='visual'){
+      return modal('使用外部程序打开文件','选择程序后，可打开 DCD、PDB、CUBE、XYZ 等结构或轨迹文件。',[['取消'],['VMD',()=>launchViewer('vmd',null)],['OVITO',()=>launchViewer('ovito',null),true]]);
+    }
+    if(['vmd','ovito'].includes(act))return launchViewer(act,trajectory?.file);
+    if(['all','project','folder','table'].includes(act))return importFiles(act);
+    if(act?.startsWith('open-'))return importFiles(act==='open-trajectory'?'data':act.slice(5));
+  }));
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape')show($('open-options'),false);
+    if(e.ctrlKey&&e.key.toLowerCase()==='s'){e.preventDefault();$(page==='input'?'save-input':'save-project').click();}
+    if(e.ctrlKey&&e.key.toLowerCase()==='o'){e.preventDefault();wrap(importFiles)(e.shiftKey?'folder':'all');}
+    if(e.ctrlKey&&e.key.toLowerCase()==='n'&&!$('dialog').open){e.preventDefault();newCalculation();}
+  });
+  window.addEventListener('beforeunload',ev=>{
+    if(isPanel){if(panelRoute==='input'&&!taskDocument()){rememberRaw();api.broadcast({type:'draft',draft,forRoute:'input'});}return;}
+    if(draft.dirty){ev.preventDefault();ev.returnValue=false;
+      modal('关闭工作台？','当前输入草稿尚未保存。已启动的后台任务会继续运行。',[['取消'],['放弃草稿并关闭',()=>{draft.dirty=false;window.close();},true]]);}
+  });
+}
+window.addEventListener('error',e=>toast('界面出错 · '+e.message,7000));
+wrap(async()=>{
+  settings=await api.init();const initial=await api.getWindow();isPanel=!!initial;
+  $('brand-version').textContent=settings.version;
+  $('brand-version').parentElement.title='CP2K Studio '+settings.version;
+  document.title='CP2K Studio '+settings.version;
+  setup();await StudioRemote.mount();StudioAppearance.apply();welcome();updateModel();clearContext();mountPanels(initial);await mountChatHistory();
+  if(!isPanel){go('project');await previewExample();}
+  document.body.dataset.ready='yes';
+})();

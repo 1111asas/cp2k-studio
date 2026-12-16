@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>CP2K Studio</title>
+<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="schema.css"><link rel="stylesheet" href="atelier.css"><link rel="stylesheet" href="model-tools.css"><link rel="stylesheet" href="plot-tools.css"><link rel="stylesheet" href="agent-tools.css"><link rel="stylesheet" href="tools.css"><link rel="stylesheet" href="press.css"><link rel="stylesheet" href="run-setup.css"><link rel="stylesheet" href="structure-setup.css"><link rel="stylesheet" href="assistant.css"><link rel="stylesheet" href="chat-history.css"><link rel="stylesheet" href="mention-menu.css"><link rel="stylesheet" href="terminal-dock.css"><link rel="stylesheet" href="appearance.css"><link rel="stylesheet" href="orbit.css"><link rel="stylesheet" href="orbit-parameters.css">
+<link rel="stylesheet" href="eclipse.css"><link rel="stylesheet" href="eclipse-data.css"><link rel="stylesheet" href="eclipse-panels.css">
+<link rel="stylesheet" href="material-lab.css"><link rel="stylesheet" href="render-export.css"><link rel="stylesheet" href="science20.css"><link rel="stylesheet" href="graph20.css"><link rel="stylesheet" href="render20.css"><link rel="stylesheet" href="workbench20.css"><link rel="stylesheet" href="remote.css"></head>
+<body>
+<header class="titlebar">
+  <svg class="brand-mark" viewBox="0 0 38 38" fill="none" aria-hidden="true">
+    <defs><linearGradient id="logo-glass" x1="0" y1="0" x2=".9" y2=".85"><stop stop-color="#b1efff"/><stop offset="1" stop-color="#8484ff"/></linearGradient></defs>
+    <path d="M19 2.2 34 10.8 19 19.3 4 10.8Z" fill="url(#logo-glass)"/>
+    <path d="M4 14.3 17.4 22v14L4 28.3Z" fill="#8c97ff"/>
+    <path d="M20.6 22 34 14.3v5.4l-8.7 5v3.2l8.7-5v5.4L20.6 36Z" fill="#9ce9ff"/>
+  </svg><b class="brand">CP2K <span>Studio</span><small id="brand-version"></small></b><i class="sep"></i>
+<div class="popup-parent hide" id="remote-location">
+  <button id="remote-switch" class="btn" aria-expanded="false" aria-controls="remote-menu" title="选择计算位置"><i data-lucide="monitor"></i><span>本机</span><i data-lucide="chevron-down"></i></button>
+  <div id="remote-menu" class="dropdown hide"></div>
+</div>
+<nav id="rail" aria-label="主工作区">
+  <button data-page="project" class="nav active"><i data-lucide="panels-top-left"></i>工程</button>
+  <button data-page="input" class="nav"><i data-lucide="sliders-horizontal"></i>计算设置</button>
+  <button data-page="jobs" class="nav"><i data-lucide="layers-3"></i>任务</button>
+  <button data-page="overview" class="nav"><i data-lucide="chart-spline"></i>分析</button>
+</nav>
+  <div class="crumb"><i data-lucide="folder-open"></i><span id="crumb">工作空间</span></div>
+  <div class="top-actions">
+    <button class="btn" id="detect-top" title="检测本机 Windows 和运行中的 WSL 计算" aria-label="检测计算"><i data-lucide="radar"></i><span>检测计算</span></button>
+    <button class="icon" id="terminal-btn" title="新建终端 · Ctrl + `" aria-label="终端"><i data-lucide="square-terminal"></i></button>
+    <button class="icon" id="pop-current" title="在独立窗口打开当前视图"><i data-lucide="panels-top-left"></i></button>
+    <div class="popup-parent"><button id="open-menu" class="btn"><i data-lucide="folder-open"></i>打开<i data-lucide="chevron-down" class="small"></i></button>
+    <div id="open-options" class="dropdown hide">
+      <button id="remote-files"><i data-lucide="server"></i>浏览远程目录</button>
+      <button id="remote-project-local"><i data-lucide="folder"></i>打开本机工程</button>
+      <button id="remote-open-local"><i data-lucide="monitor"></i>从本机添加文件</button>
+      <button data-action="identify" title="自动匹配输入、日志与轨迹"><i data-lucide="folder-search"></i>识别计算目录</button>
+      <button data-action="project"><i data-lucide="folder"></i>工程 <small>CP2KS</small></button>
+      <button data-action="folder"><i data-lucide="folder-tree"></i>导入目录</button>
+      <button data-action="all"><i data-lucide="files"></i>批量打开文件</button><hr>
+      <button data-action="open-input"><i data-lucide="file-code-2"></i>输入文件 <small>INP</small></button>
+      <button data-action="open-log"><i data-lucide="chart-no-axes-combined"></i>计算日志 <small>OUT / ENER</small></button>
+      <button data-action="open-trajectory"><i data-lucide="box"></i>结构与轨迹 <small>XYZ / CIF 等</small></button>
+      <button data-action="table"><i data-lucide="table-2"></i>数值表格 <small>CSV / DATA</small></button>
+      <hr><button data-action="sample"><i data-lucide="library"></i>载入 CP2K 示例</button>
+    </div></div>
+    <button class="btn" data-action="new" title="从结构、输入文件或 RESTART 创建计算 · Ctrl + N"><i data-lucide="plus"></i>新建计算</button>
+    <i class="sep"></i><button data-page="settings" title="设置" class="icon"><i data-lucide="settings"></i></button><button id="ai-toggle" aria-controls="ai" aria-expanded="true" title="显示或收起 AI 助手" class="icon active"><i data-lucide="panel-right"></i></button>
+  </div>
+</header>
+<div id="panel-bar" class="hide"><strong id="panel-title"></strong><span class="push"></span><button class="btn" id="pin-panel"><i data-lucide="link-2"></i>跟随主窗口</button><button id="dock" class="btn"><i data-lucide="panel-top-close"></i>停靠</button></div>
+<div id="layout">
+
+<main id="main">
+  <section id="project" class="page hide">
+    <header class="headline">
+      <div class="head-left"><div class="row"><i data-lucide="folder-closed"></i><h1 id="project-name">工作空间</h1><button class="icon" id="rename-project" title="重命名工程"><i data-lucide="pencil"></i></button></div><div class="meta" id="project-path">本地工作空间</div></div>
+      <div class="row narrow"><button class="icon" title="打开工程或识别计算目录" data-action="project-choice"><i data-lucide="folder-open"></i></button><button class="icon" id="save-project" title="保存工程 · Ctrl S"><i data-lucide="save"></i></button></div>
+    </header>
+    <div class="card library"><div class="card-head"><div class="tabs"><button id="file-tab" class="active">工程文件</button><button id="recent-tab">最近工程</button></div><span class="push"></span>
+      <button class="icon" data-action="folder" title="导入目录 · Ctrl Shift O"><i data-lucide="folder-plus"></i></button><button class="icon" data-action="all" title="添加文件 · Ctrl O"><i data-lucide="plus"></i></button></div>
+      <div id="file-list"></div></div>
+    <div id="start-tiles">
+      <div id="inspector">
+        <details open><summary>结构信息</summary>
+          <dl class="facts"><dt>数据源</dt><dd id="demo-source"></dd><dt id="meta-type">方法</dt><dd id="demo-method"></dd><dt id="meta-length">模拟步数</dt><dd id="demo-steps"></dd><dt>原子数</dt><dd id="demo-atoms"></dd></dl>
+        </details>
+        <details open><summary>元素组成</summary>
+          <table class="elements"><thead><tr><th>元素</th><th>原子数</th><th>占比</th></tr></thead><tbody id="demo-elements"></tbody></table>
+        </details>
+        <details open class="pick-info"><summary>选择与测量</summary>
+          <div id="preview-selection"></div>
+        </details>
+      </div>
+      <div id="sample-tile">
+        <div class="scene-tools" role="toolbar" aria-label="三维视图">
+          <div class="row narrow"><i data-lucide="box"></i><select class="compact" id="demo-style" aria-label="结构显示方式"><option value="ball">球棍模型</option><option value="space">空间填充</option><option value="stick">棍状模型</option></select></div>
+          <i class="sep"></i>
+          <button class="icon" id="demo-grid" aria-pressed="true" title="显示或隐藏 XY 参考网格"><i data-lucide="grid-3x3"></i></button>
+          <button class="icon" id="demo-fit" title="适应窗口"><i data-lucide="scan"></i></button>
+          <button class="icon" id="demo-minus" title="缩小"><i data-lucide="zoom-out"></i></button>
+          <button class="icon" id="demo-plus" title="放大"><i data-lucide="zoom-in"></i></button>
+          <i class="sep"></i>
+          <button class="icon axis" data-preview="x" title="沿 X 轴查看">X</button><button class="icon axis" data-preview="y" title="沿 Y 轴查看">Y</button><button class="icon axis" data-preview="z" title="沿 Z 轴查看">Z</button>
+          <button class="icon" data-preview="iso" title="恢复初始视角"><i data-lucide="rotate-ccw"></i></button>
+          <span class="push"></span>
+          <button class="icon" id="demo-focus" aria-pressed="false" title="展开视图，保留对话栏"><i data-lucide="maximize-2"></i></button>
+        </div>
+        <div id="stage">
+          <div id="mini-view"></div>
+          <div class="view-title"><h2 id="view-name">CP2K 示例</h2><span id="view-origin">内置示例</span></div>
+          <div class="view-index" id="demo-step"></div>
+          <div class="view-projection">正交视图</div>
+        </div>
+        <div id="transport">
+          <div class="scrubber"><div id="tick-labels"></div><input type="range" id="demo-frame" aria-label="工程轨迹帧" min="0" value="0" step="1"></div>
+          <div class="transport-row">
+            <button class="icon" id="demo-first" title="第一帧"><i data-lucide="skip-back"></i></button>
+            <button class="icon" id="demo-prev" title="上一帧"><i data-lucide="chevron-left"></i></button>
+            <button class="icon" id="demo-play" title="播放轨迹"><i data-lucide="play"></i></button>
+            <button class="icon" id="demo-next" title="下一帧"><i data-lucide="chevron-right"></i></button>
+            <button class="icon" id="demo-last" title="最后一帧"><i data-lucide="skip-forward"></i></button>
+            <span id="demo-position"></span><span class="push"></span>
+            <button class="icon hide" id="demo-trends" aria-controls="frame-cards" aria-pressed="true" aria-label="帧间曲线" title="显示或收起帧间曲线"><i data-lucide="chart-spline"></i></button>
+            <button class="btn open-analysis" id="stage-action" data-action="sample"><i data-lucide="chart-spline"></i><span id="stage-target">打开分析</span><i data-lucide="arrow-up-right"></i></button>
+          </div>
+        </div>
+        <div id="frame-cards" class="hide" role="group" aria-label="当前帧数据"></div>
+      </div>
+    </div>
+  </section>
+  <div id="analysis-tabs" class="hide"><div class="tabs">
+    <button data-analysis="overview">综合视图</button><button data-analysis="structure">结构与轨迹</button><button data-analysis="output">曲线与日志</button><button data-analysis="tables">数据表</button><button id="analyze-path" title="径向分布函数、距离、键角、配位数"><i data-lucide="chart-no-axes-combined"></i>轨迹分析</button></div><span class="push"></span><button class="link" data-action="all"><i data-lucide="folder-open"></i>打开数据</button></div>
+  <section id="tables" class="page hide">
+    <div class="headline"><div class="head-left"><h1 id="table-title">数据表</h1><div class="meta" id="table-desc">打开 CSV、TSV、DAT、COLVAR 或 HILLS 文件</div></div><div class="row"><button class="btn" id="remap">列与分隔符</button><button class="btn" data-action="table"><i data-lucide="table-2"></i>导入表格</button></div></div>
+    <div id="table-tools" class="row"><label>横轴</label><select id="x-col"></select><label>纵轴</label><select id="y-col"></select><button class="btn" id="table-csv">导出曲线</button></div>
+    <div id="table-graph"></div><div id="table-content" class="card"></div>
+  </section>
+  <section id="overview" class="page dashboard hide">
+    <div class="headline"><div class="head-left">
+      <div class="row"><h1 id="project-title">计算概览</h1><span id="state" class="badge"></span></div>
+      <div id="project-meta" class="meta"></div>
+    </div>
+    <div class="row"><button class="btn hide" data-detach title="只断开日志跟踪，后台计算继续运行"><i data-lucide="unplug"></i>断开监控</button><button class="btn hide" id="detected-files" title="查看本次计算的输入、轨迹和能量文件"><i data-lucide="files"></i><span>关联文件</span></button><button class="btn hide" id="attach-structure" data-action="open-trajectory"><i data-lucide="box"></i>关联结构</button><button class="btn" id="overview-log" data-action="open-log"><i data-lucide="file-up"></i>载入日志</button>
+    <button class="btn icon" title="导出监控表格 CSV" data-action="csv"><i data-lucide="download"></i></button></div></div>
+    <div id="metrics"></div>
+    <div id="panels">
+      <div id="viewer-home"></div><div id="graph-home"></div>
+    </div>
+    <div id="log-home"></div>
+  </section>
+  <section id="structure" class="page fullpage hide">
+    <div class="headline"><div><h1>结构与轨迹</h1><div id="traj-src" class="meta"></div></div>
+    <div class="row"><button class="btn" data-action="open-trajectory"><i data-lucide="folder-open"></i>打开结构</button><button class="btn" id="use-structure" title="将当前帧的原始坐标写到一份新输入">用于计算</button>
+    <button class="btn" data-action="vmd">VMD <i data-lucide="arrow-up-right"></i></button>
+    <button class="btn" data-action="ovito">OVITO <i data-lucide="arrow-up-right"></i></button>
+    <button class="btn icon" title="另选轨迹文件交给外部程序" data-action="visual"><i data-lucide="external-link"></i></button></div></div>
+    <div id="trajectory-info"></div><div id="big-view"></div><div class="help-line"><button class="link" popovertarget="gesture-guide"><i data-lucide="mouse"></i>视图操作</button><span id="traj-mode"></span></div>
+    <div id="gesture-guide" popover>
+      <div class="row"><h2>视图操作</h2><span class="push"></span><button class="icon" popovertarget="gesture-guide" popovertargetaction="hide" aria-label="关闭"><i data-lucide="x"></i></button></div>
+      <dl><dt>旋转 / 平移</dt><dd>左键拖动 / 右键拖动</dd><dt>缩放 / 复位</dt><dd>滚轮 / 双击</dd><dt>选择 / 菜单</dt><dd>左击 / 右击</dd><dt>框选</dt><dd>Shift + 拖动</dd><dt>增选 / 减选</dt><dd>Ctrl / Alt</dd><dt>测距</dt><dd>选中两个原子</dd></dl>
+      <p>距离按显示坐标计算，连线按共价半径估算。</p>
+    </div>
+  </section>
+  <section id="output" class="page fullpage hide">
+    <div class="headline"><div class="head-left"><h1>计算监控</h1><div id="monitor-src" class="meta"></div></div>
+    <div class="row"><button class="btn hide" data-detach title="只断开日志跟踪，后台计算继续运行"><i data-lucide="unplug"></i>断开监控</button><button class="btn" id="range-btn"><i data-lucide="timer"></i>步数范围</button><button class="btn" data-action="open-log"><i data-lucide="folder-open"></i>打开日志</button>
+    <button class="btn icon" title="导出 CSV" data-action="csv"><i data-lucide="download"></i></button></div></div>
+    <div id="diagnostics"></div><div id="big-graph"></div><div id="big-log"></div>
+  </section>
+  <section id="input" class="page fullpage hide">
+    <div class="headline"><div class="head-left"><h1>计算参数</h1><div class="meta" id="edit-label"></div></div><div class="row">
+      <button class="btn hide" id="toggle-task-input">当前任务输入</button>
+      <button class="btn" data-action="open-input"><i data-lucide="folder-open"></i>导入</button>
+      <button class="btn" id="remote-save"><i data-lucide="cloud-upload"></i>保存到服务器</button>
+      <button class="btn" id="save-input"><i data-lucide="download"></i>保存 INP</button>
+      <button class="btn primary" id="run"><i data-lucide="play"></i>准备运行</button>
+    </div></div>
+    <div class="card editor"><div class="edit-top"><div class="tabs" id="groups"></div></div>
+      <div id="subgroups" class="hide"></div><div id="schema-host" class="hide"></div>
+      <div id="form-wrap"><div id="fields"></div><div id="advice"></div></div>
+      <div id="raw-wrap" class="hide"><div class="code-tools"><span>CP2K · UTF-8</span><button id="read-config" class="link">从文本更新表单</button></div><textarea spellcheck="false" id="raw" aria-label="CP2K 输入文本"></textarea></div>
+    </div>
+  </section>
+  <section id="jobs" class="page fullpage hide">
+    <div class="headline"><div><h1>计算任务</h1><div id="scan-scope" class="meta">Windows / WSL · 外部任务只读</div></div>
+      <div class="row"><button class="btn" data-action="open-log"><i data-lucide="folder-open"></i>打开日志</button>
+      <button class="btn" id="resume-job" title="打开 CP2K 原生 .restart 输入文件"><i data-lucide="rotate-cw"></i>打开 RESTART</button><button class="btn primary" id="detect-jobs"><i data-lucide="radar"></i><span>检测计算</span></button></div>
+    </div>
+    <section id="live-jobs" class="task-section">
+      <div class="task-strip"><h2>运行中</h2><span id="scan-state" role="status">尚未检测</span></div>
+      <div id="detected-list"></div>
+      <div id="scan-warning" class="hide"></div>
+    </section>
+    <section class="task-section"><div class="task-strip"><h2>启动记录</h2><span>最近 30 项</span><button class="icon" id="refresh-jobs" title="刷新启动记录"><i data-lucide="refresh-cw"></i></button></div><div id="job-list"></div></section>
+  </section>
+  <section id="settings" class="page fullpage hide">
+    <div class="headline"><div><h1>设置</h1><div class="meta" id="version"></div></div><div class="row"><button class="btn" id="release-notes"><i data-lucide="history"></i>更新日志</button><button class="btn primary" id="save-settings"><i data-lucide="check"></i>保存设置</button></div></div>
+    <div class="card editor"><div class="edit-top"><div class="tabs" id="settings-tabs"><button data-settings="engine">计算引擎</button><button data-settings="ai">AI 接口</button><button data-settings="appearance">外观</button><button data-settings="visual">外部查看器</button><button data-settings="agents">智能体 · MCP</button></div></div><div id="setting-fields"></div></div>
+  </section>
+</main>
+<aside id="ai">
+  <div id="resize-ai" role="separator" aria-label="调整对话栏宽度" aria-orientation="vertical" tabindex="0" title="拖动调整宽度，双击恢复"></div>
+  <div class="ai-head"><div class="row"><i data-lucide="atom"></i><b>AI 助手</b></div><div class="row narrow">
+    <button class="icon pop" data-pop="ai" title="独立对话窗口"><i data-lucide="panels-top-left"></i></button>
+    <button class="icon" id="clear-chat" title="新对话"><i data-lucide="square-pen"></i></button>
+    <button data-action="ai-settings" title="配置 AI 接口" class="icon"><i data-lucide="settings-2"></i></button>
+  </div></div>
+  <div id="conversation"></div>
+  <div id="composer">
+    <div class="prompt"><textarea id="question" aria-label="提问" rows="3" placeholder="输入问题…"></textarea>
+      <div class="row"><button id="context" aria-pressed="false"><i data-lucide="paperclip"></i><span>计算上下文</span></button>
+      <button id="send" class="icon primary" title="发送 · Enter"><i data-lucide="arrow-up"></i></button></div>
+    </div><button class="model" data-action="ai-settings"><span class="dot"></span><span id="model"></span><i data-lucide="chevron-down"></i></button>
+  </div>
+</aside>
+</div>
+<template id="cards">
+  <article id="view-card" class="card">
+    <div class="card-head"><h2>分子结构</h2><div class="row narrow"><button class="icon pop" data-pop="structure" title="在新窗口看轨迹"><i data-lucide="panels-top-left"></i></button>
+      <select id="style" class="compact" aria-label="绘制方式"><option value="ball">球棍模型</option><option value="space">空间填充</option><option value="stick">棍状模型</option></select>
+      <button class="icon" id="view-grid" title="显示或隐藏 XY 参考网格" aria-pressed="false"><i data-lucide="grid-3x3"></i></button>
+      <button class="icon" id="save-image" title="保存结构图"><i data-lucide="camera"></i></button>
+      <button class="icon" id="view-full" title="展开或收起"><i data-lucide="maximize-2"></i></button></div></div>
+    <div id="canvas-wrap"><div id="canvas"></div><div id="legend"></div>
+    <div class="toolbar"><button title="放大" id="zoom-in"><i data-lucide="plus"></i></button><button title="缩小" id="zoom-out"><i data-lucide="minus"></i></button>
+    <button title="复位" id="reset-view"><i data-lucide="rotate-ccw"></i></button></div>
+    <div id="measure" class="hide"></div><button class="btn hide" id="add-xyz" data-action="open-trajectory">打开 XYZ 轨迹</button></div>
+    <div class="playbar"><button id="back-frame" class="icon" title="上一帧"><i data-lucide="skip-back"></i></button>
+    <button id="play" title="播放轨迹"><i data-lucide="play"></i></button><button class="icon" id="next-frame" title="下一帧"><i data-lucide="skip-forward"></i></button>
+    <input type="range" min="0" value="0" id="frame" aria-label="轨迹帧"><span id="frame-index"></span></div>
+  </article>
+  <article id="graph-card" class="card">
+    <div class="card-head"><h2>计算曲线</h2><div class="row narrow"><select id="quantity" class="compact" aria-label="选择物理量"></select><button class="icon pop" data-pop="output" title="在新窗口看曲线"><i data-lucide="panels-top-left"></i></button><button class="icon" id="graph-full" title="展开或收起"><i data-lucide="maximize-2"></i></button></div></div>
+    <div id="graph-info"></div><div id="graph"><div id="plot"></div><div id="tooltip" class="hide"></div></div>
+  </article>
+  <article id="log-card" class="card">
+    <div class="card-head"><div class="row"><h2 id="log-title">计算日志</h2><span class="file-label" id="log-label"></span></div><div class="row narrow"><button class="icon pop" data-pop="log" title="在新窗口看日志"><i data-lucide="panels-top-left"></i></button><button class="icon" id="copy-log" title="复制当前日志片段"><i data-lucide="copy"></i></button><button class="link" id="log-full">查看详情 <i data-lucide="arrow-up-right"></i></button></div></div>
+    <pre id="log"></pre>
+  </article>
+</template>
+<dialog id="dialog"><div class="dialog-head"><h2 id="dialog-title"></h2><button class="icon" id="dismiss"><i data-lucide="x"></i></button></div><div id="dialog-body"></div><div id="dialog-actions"></div></dialog>
+<div id="toast" class="hide"></div>
+<script src="press.js"></script><script src="browser.js"></script>
+<script src="../assets/lucide.min.js"></script><script src="../domain/inputs.js"></script><script src="../domain/monitor.js"></script><script src="../viewer/viewer.js"></script>
+<script src="../domain/imports.js"></script><script src="../domain/structure-input.js"></script><script src="../domain/catalog.js"></script><script src="../domain/schema.js"></script><script src="schema-ui.js"></script>
+<script src="workspace.js"></script><script src="editor.js"></script><script src="settings.js"></script><script src="library.js"></script><script src="panels.js"></script><script src="discovery.js"></script><script src="../domain/excel.js"></script><script src="../domain/graph20.js"></script><script src="plot-tools.js"></script><script src="graph20.js"></script>
+<script src="../domain/analysis.js"></script><script src="../domain/science20.js"></script><script src="analysis.js"></script><script src="model-tools.js"></script><script src="terminal-dock.js"></script><script src="tools.js"></script><script src="../domain/commands20.js"></script><script src="agent-tools.js"></script><script src="../domain/structure-setup.js"></script><script src="structure-setup.js"></script><script src="run-setup.js"></script><script src="../domain/diagnostics.js"></script><script src="assistant.js"></script><script src="chat-history.js"></script><script src="mention-menu.js"></script><script src="appearance.js"></script><script src="material-lab.js"></script><script src="eclipse.js"></script><script src="render-export.js"></script><script src="render20.js"></script>
+<script src="../assets/mp4-muxer.js"></script><script src="../domain/timeline20.js"></script><script src="timeline20.js"></script>
+<script src="workbench20.js"></script><script src="actions20.js"></script><script src="remote.js"></script><script src="startup.js"></script>
+</body></html>

@@ -1,0 +1,1 @@
+{"name":"cp2k-studio-agent-runtime","version":"1.0.0","private":true,"scripts":{"bundle":"node bundle.cjs"},"dependencies":{"@ai-sdk/anthropic":"4.0.120","@ai-sdk/openai":"4.0.134","@ai-sdk/openai-compatible":"3.0.105","ai":"7.1.5","esbuild":"0.28.2","ssh2":"1.17.0","zod":"4.6.7"}}

@@ -1,0 +1,42 @@
+/* Calculation setup uses the same segmented desktop controls as the editor. */
+#dialog:has(#new-sources){width:510px}
+#new-sources{gap:6px}
+#new-sources button{padding:9px 12px;background:#2d3034;border-color:#42464c}
+#new-sources button:first-child{border-color:#836744}
+#new-sources button:hover{background:#383b40;border-color:#b28a59}
+#new-sources button small{margin-top:2px;line-height:1.45}
+#new-sources+p{font-size:12px;margin:12px 0 0}
+#dialog:has(#launch-form){width:630px}
+#dialog:has(#launch-form,#new-sources) #dialog-body{max-height:calc(100vh - 142px)}
+#launch-form{display:grid;gap:11px;font-size:12.5px;line-height:1.55}
+#launch-form .field{margin:0;min-width:0}
+#launch-form input{font-family:var(--mono);min-width:0;width:100%}
+#job-folder{flex:1}
+#launch-form .note{font-size:12px;margin:0 0 1px}
+.run-title,.run-header{display:flex;align-items:center;gap:13px;justify-content:space-between}
+.run-title{border-bottom:1px solid var(--line);padding-bottom:10px;flex-wrap:wrap;gap:4px 16px}
+.run-title b{color:var(--accent);font:500 14px var(--mono)}
+.run-title span{color:#cad1d9}
+#job-parallel{display:grid;grid-template-columns:minmax(74px,1fr) auto minmax(112px,1.25fr) minmax(84px,1fr) auto;gap:12px;align-items:end;border-top:1px solid var(--line);padding-top:11px}
+#job-parallel>span{line-height:31px;white-space:nowrap}
+#job-parallel .btn{height:31px}
+.run-header{border-top:1px solid var(--line);padding-top:11px}
+.run-header b{font-weight:540}
+#job-report{padding:11px 13px;background:#212427;border:1px solid #3a3e43;border-radius:3px;max-height:min(255px,32vh);overflow:auto}
+.run-verdict{display:flex;align-items:center;gap:6px;margin-bottom:3px;font-weight:510}
+.run-verdict.good{color:#91cfc0}
+.run-verdict.bad,.run-error{color:#f2a19c}
+.run-warning,.run-detail,.run-error{margin-top:5px;font-size:12px}
+.run-warning{color:#e2c498}
+.run-detail{color:#b7bfca;white-space:pre-line}
+#job-report summary{font-size:12px;color:#b6bec8;cursor:pointer;margin-top:8px}
+.run-source,.run-hardware,#engine-hardware:not(:empty){margin:12px 0;font-size:12px;color:var(--muted)}
+.run-hardware{border-left:2px solid #9f8158;padding:2px 12px;display:grid;gap:8px}
+.run-hardware b{font-weight:450;color:var(--ink)}
+.run-hardware .row{gap:16px}
+#job-list .job .row:last-child{flex-wrap:wrap}
+#change-list h3{margin:0 0 9px;font-size:14px;font-weight:530;color:var(--accent)}
+#change-list h3:not(:first-child){margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
+#change-list p{margin:6px 0;font-size:13px;line-height:1.7;color:#d3d8de}
+#dialog:has(#change-list){width:605px}
+.web-preview :is(#measure-resources,#resume-job,#release-notes){display:none}

@@ -1,0 +1,73 @@
+"""Create a standalone source release and checksums next to the Windows builds."""
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import zipfile
+
+root = Path(__file__).resolve().parents[1]
+release = root / "release"
+release.mkdir(exist_ok=True)
+package = json.loads((root / "package.json").read_text())
+stem = "CP2K-Studio-" + package["version"] + package["versionSuffix"]
+name = stem + "-Source"
+files = set(root.glob("*.cjs"))
+files.update(root / file for file in [
+    ".gitignore", "package.json", "open-vmd.tcl", "README.md", "LICENSE",
+    "THIRD_PARTY.md", "CHANGELOG.md", "AGENT_GUIDE.md",
+    "docs/workspace.png", "docs/analysis.png",
+])
+allowed = {
+    "app": {"js", "css", "ps1", "html"},
+    "assets": {"js", "css", "txt", "svg", "woff2", "ico"},
+    "viewer": {"cjs", "js", "xyz"},
+    "domain": {"js", "cjs", "json", "gz"},
+    "packaging": {"py", "ps1", "cjs", "md", "txt", "nsi", "sh"},
+    "tests": {"cjs"},
+}
+for folder, suffixes in allowed.items():
+    for file in (root / folder).glob("*"):
+        if file.is_file() and file.suffix[1:] in suffixes and file.name != "browser-data.js":
+            files.add(file)
+files.add(root / "assets/LUCIDE-LICENSE")
+files.update(root / "assets/terminal" / f for f in [
+    "xterm.css", "xterm.js", "addon-fit.js", "FIT-LICENSE.txt", "XTERM-LICENSE.txt",
+])
+files.update(root / "agent-sdk" / f for f in [
+    "Apache-2.0.txt", "package.json", "package-lock.json", "bundle.cjs", "runtime.mjs",
+])
+files.add(root / "examples/README.md")
+for example in ("H2O", "H2O-32"):
+    for file in (root / "examples" / example).glob("*"):
+        if file.name in {example + ".inp", "POTENTIAL", "BASIS_SET", "GTH_BASIS_SETS"}:
+            files.add(file)
+out = release / (name + ".zip")
+with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+    for file in sorted(files):
+        if not file.is_file() or file.is_symlink():
+            raise ValueError("Expected a regular source file: " + str(file))
+        archive.write(file, name + "/" + file.relative_to(root).as_posix())
+with zipfile.ZipFile(out) as archive:
+    if archive.testzip() is not None:
+        raise ValueError("Source archive failed CRC check")
+print(out.name, len(files), "source files")
+
+def digest(file):
+    sha = hashlib.sha256()
+    with file.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            sha.update(chunk)
+    return sha.hexdigest()
+
+source = root / ".build/upstream/source.tar.bz2"
+outputs = [out]
+if source.is_file():
+    if digest(source) != "f9bd86f580f57a53a0768c0045d1417f9f9a1d66d851ed7f662f496200043373":
+        raise ValueError("Upstream source archive differs from the official release")
+    outputs.append(release / "cp2k-2026.2.tar.bz2")
+    shutil.copyfile(source, outputs[-1])
+for suffix in ["-Setup.exe", "-Portable.zip"]:
+    artifact = release / (stem + suffix)
+    if artifact.is_file():
+        outputs.append(artifact)
+(release / "SHA256SUMS.txt").write_text("".join(digest(p) + "  " + p.name + "\n" for p in outputs))

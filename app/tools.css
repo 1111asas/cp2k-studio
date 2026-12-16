@@ -1,0 +1,32 @@
+/* Native desktop commands and analysis panels */
+.web-preview :is(#terminal-btn,[data-action=identify],#find-viewers,.terminal-choices){display:none!important}
+button[aria-busy=true]{cursor:progress}
+#analyze-path{gap:6px}
+#analyze-path>.lucide{width:14px;height:14px;color:var(--accent)}
+#terminal-btn .lucide{width:16px;height:16px}
+#viewer-choices{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.choice-path{white-space:normal;overflow-wrap:anywhere;text-align:left}
+.open-choices,.case-list,#ta-form{display:grid;gap:8px}
+.open-choices button,.run-choice{display:flex;align-items:center;gap:14px;padding:12px;border:1px solid #464a50;border-radius:3px;text-align:left;cursor:pointer;color:var(--ink);background:var(--strip);white-space:normal}
+.open-choices button:hover,.run-choice:has(input:checked){background:#39342d;border-color:#a78153}
+.open-choices button>.lucide:first-child{color:var(--accent);width:19px;height:19px}
+.open-choices button span,.run-choice>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.open-choices button b,.run-choice b{font-weight:560}
+.open-choices button small,.run-choice small,.run-choice code{font-size:12px;display:block;color:var(--muted);margin-top:4px}
+#dialog .run-choice input[type=radio]{width:15px;height:15px;min-width:0;flex:none;accent-color:var(--accent);margin:0;padding:0;cursor:pointer}
+#dialog .case-list{grid-template-columns:minmax(0,1fr)}
+.run-choice code{font-family:var(--mono);color:#c6ccd4;overflow-wrap:anywhere}
+.case-list{max-height:48vh;overflow:auto}
+.ta-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:12px}
+.ta-meta{color:var(--muted);overflow-wrap:anywhere}
+#ta-form .field{min-width:0;gap:4px}
+#ta-form input,#ta-form select{width:100%;min-width:0}
+#ta-form{gap:11px}
+#ta-note{font-size:12px;line-height:1.65;border-top:1px solid var(--line);padding-top:9px}
+#ta-progress:empty{display:none}
+#ta-progress{color:var(--accent)}
+@media(max-width:1350px){.titlebar .crumb{display:none}.top-actions{gap:3px}}
+@media(max-width:1180px){.titlebar .nav{padding-inline:8px}.titlebar .top-actions .btn{padding-inline:6px}.titlebar>.sep{margin-inline:3px}}
+@media(max-width:1100px){.top-actions .sep{display:none}.top-actions #detect-top span{display:none}.titlebar{gap:5px}}
+@container(max-width:820px){#analysis-tabs .tabs button{padding-inline:9px}#analysis-tabs>.link{font-size:0;gap:0}}
+@container(max-width:690px){#analysis-tabs .tabs button{padding-inline:6px;font-size:12px}#analysis-tabs .tabs{gap:0}}

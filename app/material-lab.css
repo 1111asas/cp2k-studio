@@ -1,0 +1,33 @@
+#dialog:has(#material-lab){width:min(850px,95vw);max-width:95vw}
+#dialog:has(#material-lab) #dialog-body{padding:20px;max-height:calc(100vh - 140px);overflow:auto}
+#material-lab{display:grid;grid-template-columns:minmax(0,1.16fr) minmax(305px,1fr);gap:24px;align-items:stretch}
+#material-lab .lab-left{min-width:0;display:flex;flex-direction:column;gap:10px}
+#lab-preview{position:relative;display:grid;place-items:center;overflow:hidden;border-radius:15px;flex:1;min-height:280px;background:var(--field)}
+#lab-preview #lab-image,#lab-preview #lab-sample{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.lab-readout,.lab-shelf,.lab-fields>label,.lab-tint,.lab-shelf label{display:flex;align-items:center;justify-content:space-between;gap:13px;color:var(--copy);font-size:13px;white-space:nowrap}
+.lab-readout{color:var(--muted);padding-inline:4px}
+.lab-shelf label{flex:1;min-width:0}
+#material-lab .lab-fields{min-width:0;display:grid;align-content:center;gap:14px;padding:3px 0}
+#material-lab .lab-fields label{display:grid;grid-template-columns:65px minmax(0,1fr)}
+#material-lab .lab-fields label.lab-slider{grid-template-columns:65px minmax(0,1fr) 43px;min-height:22px}
+#material-lab .lab-fields :is(select,input:not([type=color],[type=range])){height:32px;min-width:0;width:100%;font:13px var(--sans);border-radius:9px}
+#material-lab .lab-slider input{appearance:none;width:100%;height:5px;border:0;border-radius:6px;padding:0;cursor:pointer;margin:0;background:linear-gradient(to right,var(--accent) var(--fill),var(--line) var(--fill))}
+#material-lab .lab-slider input::-webkit-slider-thumb{appearance:none;width:13px;height:13px;border:2px solid var(--ink);background:var(--dock);border-radius:50%;box-shadow:0 0 0 2px var(--dock)}
+#material-lab .lab-slider input:focus-visible{outline-offset:6px}
+#material-lab .lab-fields output{font:500 13px var(--mono);text-align:right;color:var(--ink)}
+.lab-shelf{padding-bottom:14px;border-bottom:1px solid var(--edge)}
+.lab-tint{display:grid;grid-template-columns:65px minmax(0,1fr) 64px}
+.lab-tint input[type=color]{width:100%;height:25px;cursor:pointer;border:0;padding:0;background:none}
+.lab-tint input::-webkit-color-swatch-wrapper{padding:0}
+.lab-tint input::-webkit-color-swatch{border:1px solid var(--edge);border-radius:7px}
+.lab-name{border-top:1px solid var(--edge);padding-top:13px}
+.material-picker[data-material=satin] i{background:radial-gradient(circle at 31% 30%,#ddedf4,#8eacc5 44%,#41566c)}
+.material-picker[data-material=chrome] i{background:linear-gradient(159deg,#a3d6ff 10%,#ffffff 30%,#243c55 43%,#0c101f 54%,#95abcc 67%,#577b8e 92%)}
+.material-picker[data-material=opal] i{background:radial-gradient(circle at 30% 30%,#fff,#b7eff2 24%,#ac9eea 52%,#efbccf 73%,#5faac5)}
+.material-picker[data-material=toon] i{background:radial-gradient(circle at 28% 25%,#fff 0 10%,#fbaf78 11% 53%,#d37850 54% 70%,#7b4047 71%)}
+.material-picker[data-material=custom] i{background:conic-gradient(#ff9caf,#edc677,#8fe1c6,#9edefa,#babaff,#ff9caf)}
+@media(max-width:715px){
+  #material-lab{grid-template-columns:1fr;gap:12px}
+  #lab-preview{min-height:140px;height:24vh}
+  #material-lab .lab-fields{gap:8px}
+}

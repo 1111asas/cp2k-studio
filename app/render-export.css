@@ -1,0 +1,25 @@
+#dialog:has(#render-export){width:min(720px,94vw);max-width:94vw}
+#dialog:has(#render-export) #dialog-body{max-height:calc(100vh - 146px);padding:18px 20px;overflow:auto}
+#render-export{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(201px,1fr);gap:22px;align-items:stretch}
+#render-export .render-stage{
+  min-width:0;overflow:hidden;display:flex;align-items:center;justify-content:center;
+  height:clamp(245px,39vh,332px);background:var(--field);
+  border-radius:12px;box-shadow:inset 0 0 0 1px var(--edge);
+}
+#render-preview{display:block;width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;user-select:none}
+#render-export.alpha #render-preview{background:repeating-conic-gradient(#677487 0 25%,#4c586b 0 50%) center/18px 18px}
+#render-export .render-controls{display:flex;flex-direction:column;gap:15px;min-width:0;align-self:center}
+#render-export .render-readout{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding-bottom:13px;border-bottom:1px solid var(--edge)}
+#render-export .render-readout span{background:var(--soft);color:var(--accent);font-weight:650;padding:4px 8px;font-size:11px;border-radius:5px;letter-spacing:.035em}
+#render-resolution{font-size:16px;font-weight:520;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#render-export .render-field{display:flex;flex-direction:column;gap:6px;font-weight:500;font-size:12.5px;color:var(--copy)}
+#render-export .render-field :is(input,select){height:34px;width:100%;border:1px solid var(--line);padding-inline:9px;font:13px var(--sans);border-radius:7px;font-variant-numeric:tabular-nums}
+#render-export .render-check{display:flex;align-items:center;gap:8px;cursor:pointer;width:fit-content}
+#render-transparent,#render-paper{width:15px;height:15px;accent-color:var(--accent);cursor:pointer;margin:0}
+#render-validation{color:#ffc29e;font-size:12px;line-height:1.55}
+#render-validation:empty{display:none}
+@media(max-width:625px){
+  #render-export{grid-template-columns:minmax(0,1fr);gap:14px}
+  #render-export .render-stage{height:clamp(140px,29vh,225px)}
+  #render-export .render-controls{gap:10px}
+}

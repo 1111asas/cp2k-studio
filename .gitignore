@@ -1,0 +1,7 @@
+/.build/
+/release/
+/node_modules/
+/agent-sdk/node_modules/
+/tests/results/
+/app/browser-data.js
+__pycache__/

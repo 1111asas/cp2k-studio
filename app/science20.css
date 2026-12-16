@@ -1,0 +1,30 @@
+/* Analysis shares the desktop surface and current accent. */
+#dialog:has(:is(#ta-form,#sg-form,#ta-heat,#ta-result)){width:min(594px,96vw);max-height:94vh}
+#dialog :is(#sg-form,#ta-form){display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+#dialog :is(#sg-form,#ta-form) .ta-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px}
+#ta-groups{flex:none}
+#dialog :is(#sg-form,#ta-form) .field{gap:5px;min-width:0}
+#dialog :is(#sg-form,#ta-form) .field>span{font-size:13px;color:var(--copy)}
+#dialog :is(#sg-form,#ta-form) .field:focus-within>span{color:var(--accent)}
+#dialog :is(#sg-form,#ta-form) :is(select,input:not([type=checkbox])){height:36px;width:100%;min-width:0;border-radius:9px;font-size:14px}
+#dialog #ta-form input[type=checkbox]{width:16px;height:16px;min-height:0;min-width:0;margin:0;accent-color:var(--accent)}
+#ta-form :is(.ta-checks,.ta-checks label){display:flex;gap:20px;align-items:center}
+#ta-form .ta-checks label{gap:7px;cursor:pointer}
+#ta-radial{display:grid;gap:12px}
+#ta-form #ta-note{font-size:13px;line-height:1.55;padding-top:12px;color:var(--muted)}
+#ta-result{line-height:1.8;overflow-wrap:anywhere}
+#ta-result p{font-variant-numeric:tabular-nums}
+#sg-ids{width:100%;resize:vertical;min-height:65px;line-height:1.55;font:14px/1.6 var(--mono)}
+#sg-groups>div{display:flex;align-items:center;gap:12px;padding:8px 2px;border-top:1px solid var(--line)}
+#sg-groups strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:550}
+#sg-groups span{margin-right:auto;color:var(--muted);white-space:nowrap}
+#sg-form details{line-height:1.6;color:var(--muted);font-size:13px}
+#sg-form summary{cursor:pointer;color:var(--copy)}
+#ta-heat svg{display:block;max-height:60vh;width:100%;font-size:13px;fill:var(--copy)}
+#ta-heat [data-cell]{fill:var(--accent);cursor:pointer}
+#ta-heat [data-cell]:hover{opacity:1;stroke:var(--ink);stroke-width:1px}
+#ta-heat .ta-meta{text-align:center;padding-top:6px}
+#table-tools #science-detail{flex:none;color:var(--accent)}
+#tables:has(#science-detail:not(.hide)) #table-tools select{min-width:60px;max-width:min(27%,260px)}
+@media(max-height:800px){#dialog :is(#sg-form,#ta-form){gap:10px}#dialog:has(#ta-form) #dialog-body{padding-block:14px}}
+

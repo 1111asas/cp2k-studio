@@ -1,0 +1,25 @@
+/* The press is native :active. The release runs only after an actual click. */
+button:enabled:not([aria-disabled="true"]):active{
+  background-color:#544432!important;color:#ffe1b7!important;
+  box-shadow:inset 0 1px 3px #14100c80,inset 0 0 0 1px #edb46cb0!important;
+  transition:none
+}
+button.primary:enabled:active{background-color:#ce9149!important;color:#201408!important}
+@media (prefers-reduced-motion:no-preference){
+  button{--press-size:.965 .92;--rebound-size:1.012 1.035}
+  button.icon,.toolbar button{--press-size:.89;--rebound-size:1.045}
+  /* Whole rows and navigation labels stay close to their alignment guides. */
+  :is(.dropdown,.open-choices,.suggestions,.sx-tree,#model-menu,.tabs) button,
+  button:is(.nav,.drop-area,.file-name,.sx-item,.choice-path){
+    --press-size:.992 .966;--rebound-size:1.003 1.012
+  }
+  #add-xyz{--press-size:1;--rebound-size:1}
+  button:enabled:not([aria-disabled="true"]):active{
+    scale:var(--press-size)!important;translate:0 1px!important
+  }
+  /* Keep the edges clickable as the face moves under a stationary pointer. */
+  button:enabled:not([aria-disabled="true"]):active::before{
+    content:"";position:absolute;inset:-3px -2%;pointer-events:auto
+  }
+  button.icon:enabled:active::before,.toolbar button:enabled:active::before{inset:-3px}
+}

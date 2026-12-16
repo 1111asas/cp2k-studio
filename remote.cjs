@@ -1,0 +1,329 @@
+'use strict';
+// Keep SSH credentials and scheduler ownership records in the main process.
+// Renderer documents use the same local file contracts as the native viewer.
+const path=require('node:path'),posix=path.posix,fs=require('node:fs'),f=fs.promises;
+const {randomUUID}=require('node:crypto');
+const {normalize,aliases,connect,q}=require('./ssh-connection.cjs');
+const {createFiles,resolvePath}=require('./remote-files.cjs');
+const {createJobs,references}=require('./remote-jobs.cjs');
+const {inputMeta}=require('./folder.cjs');
+const Detected=require('./detected-files.cjs');
+const MiB=1024**2;
+const done=s=>['completed','failed','stopped'].includes(s?.state);
+const contains=(base,file)=>{const s=path.relative(base,file);return s!==''&&!path.isAbsolute(s)&&s!=='..'&&!s.startsWith('..'+path.sep);};
+const identity=p=>JSON.stringify([p.host,p.port,p.user]);
+async function stageInputs(s,payload,resources,allowed,skip=new Set()){
+  const entries=new Map(),dir=payload.sourceDir,from=payload.remoteSource;
+  const localDir=dir&&path.isAbsolute(dir)&&!s.files.remote(dir)&&[...allowed].some(p=>path.dirname(p)===path.normalize(dir))?dir:null;
+  const source=from&&s.files.remote(s.files.local(from))&&allowed.has(s.files.local(from))?posix.dirname(s.files.resolve(from)):undefined;
+  const inputs=references(payload.text);
+  if(inputs.length>256)throw Error('依赖文件过多，请先将算例目录上传到服务器。');
+  for(const [ref,library] of inputs){
+    if(/^[A-Z]:[\\/]|^\\\\/i.test(ref))throw Error('输入含本机绝对路径，请将文件上传后改为远程路径 · '+ref);
+    if(posix.isAbsolute(ref)||ref.includes('\\'))continue;
+    const name=posix.normalize(ref);
+    if(skip.has(name)||!name||name==='.'||name==='..'||name.startsWith('../')||name.split('/').some(p=>p.startsWith('.')))continue;
+    const target=posix.join(payload.dir,name);
+    let data;
+    if(source){
+      if(posix.join(source,name)===target)continue;
+      const copy=await s.files.sync(posix.join(source,name),{optional:true,limit:96*MiB});
+      if(copy)data=await f.readFile(copy);
+    }
+    if(!data&&localDir&&!from){
+      const filename=path.resolve(localDir,...name.split('/'));
+      if(contains(localDir,filename)){
+        const st=await f.lstat(filename).catch(()=>null);
+        if(st?.isFile()&&contains(await f.realpath(localDir),await f.realpath(filename))){
+          if(st.size>96*MiB)throw Error('请先通过服务器浏览器上传大型依赖 · '+name);
+          data=await f.readFile(filename);
+        }
+      }
+    }
+    if(!data&&library&&!s.profile.dataDir&&!name.includes('/')&&/^[a-zA-Z0-9_][a-zA-Z0-9_.+-]*$/.test(name)){
+      const bundled=path.join(resources,'engine','data',name);
+      if((await f.stat(bundled).catch(()=>null))?.isFile())data=await f.readFile(bundled);
+    }
+    if(data)entries.set(name,{name,data});
+  }
+  return [...entries.values()];
+}
+function createRemote({userDir,resources,allowed,indexes,dialog,owner,connector=connect,resumeFactory}){
+  const filename=path.join(userDir,'servers.json'),cache=path.join(userDir,'ssh-cache');
+  let store={profiles:[],pins:{},records:[]},current,serial=0;
+  if(fs.existsSync(filename)){
+    try{const data=JSON.parse(fs.readFileSync(filename,'utf8'));
+      if(!Array.isArray(data.profiles)||!Array.isArray(data.records))throw Error();
+      store={profiles:data.profiles.map(normalize),pins:data.pins||{},records:data.records};
+    }catch{throw Error('服务器配置文件无法读取，请检查 servers.json。');}
+  }
+  function persist(){
+    fs.mkdirSync(userDir,{recursive:true});
+    const tmp=filename+'.'+randomUUID()+'.new';
+    fs.writeFileSync(tmp,JSON.stringify(store,null,2),{mode:0o600,flag:'wx'});fs.renameSync(tmp,filename);
+  }
+  function use(){
+    if(!current?.shell.alive)throw Error('SSH 已断开，请重新连接服务器。');
+    return current;
+  }
+  function check(s){if(s!==current||!s.shell.alive)throw Error('连接已更换，请重新打开远程任务。');}
+  function close(){serial++;const old=current;current=null;old?.shell.close();}
+  async function verify(p,hash){
+    const id=p.host+':'+(p.port||22),known=store.pins[id];
+    if(known&&known!==hash)throw Error('SSH 主机指纹已改变，请向管理员核实。');
+    if(known)return true;
+    const result=await dialog.showMessageBox(owner(),{type:'question',buttons:['取消','信任并连接'],defaultId:0,cancelId:0,
+      message:'首次连接 '+id,detail:'请核对服务器主机指纹\n'+hash});
+    if(result.response!==1)return false;
+    store.pins[id]=hash;persist();return true;
+  }
+  function save(profile){
+    store.profiles=[profile,...store.profiles.filter(r=>r.id!==profile.id)];persist();
+  }
+  function saved(s){return store.records.filter(r=>r.profileId===s.profile.id&&r.hostKey===s.hostKey);}
+  function localJob(s,j){
+    const {files,profile}=s;
+    return {file:j.file?files.local(j.file):null,input:j.input?files.local(j.input):null,dir:files.local(j.dir),
+      state:'ssh',name:j.name||posix.basename(j.file||j.dir),project:j.project,runType:j.runType,startStep:j.startStep,totalSteps:j.totalSteps,
+      mpi:j.mpi,omp:j.omp,date:j.date,remoteHost:profile.name,remoteId:profile.id,remoteDir:j.dir,remotePath:j.file,
+      remoteJobId:j.jobId||j.pid,remoteScheduler:j.scheduler,status:j.status,stopRequested:j.stopRequested,managed:j.managed};
+  }
+  async function status(s,j){
+    if(j.managed&&done(j.status))return j.status;
+    const result=await s.jobs.status(j);
+    if(j.managed&&JSON.stringify(result)!==JSON.stringify(j.status)){
+      j.status=result;persist();
+    }
+    return result;
+  }
+  async function history(s){
+    const out=[];
+    for(const j of saved(s)){
+      try{await status(s,j);out.push(localJob(s,j));}
+      catch(e){out.push({...localJob(s,j),status:{state:'unknown',details:e.message}});}
+    }
+    return out;
+  }
+  async function state(){
+    const s=current;
+    if(!s?.shell.alive)return {profiles:store.profiles,active:null,connected:false,jobs:[],aliases:aliases()};
+    const items=await history(s);check(s);
+    return {profiles:store.profiles,active:s.profile,connected:true,aliases:aliases(),jobs:items,root:s.root,home:s.home,scheduler:s.scheduler};
+  }
+  async function open(data){
+    const p=normalize(data),seq=++serial;
+    const shell=await connector(p,String(data.password||''),verify);
+    let s;
+    try{
+      const answer=await shell.exec(`printf '%s\\0%s\\0%s' "$HOME" "$(id -un)" "$(if command -v sbatch >/dev/null || command -v squeue >/dev/null; then printf slurm; else printf nohup; fi)"`);
+      const [home,login,auto]=answer.split('\0');
+      if(!home?.startsWith('/')||!login)throw Error('未识别服务器主目录，请确认远端使用 Linux 与 Bash。');
+      const root=resolvePath(home,p.root,home),scheduler=p.scheduler==='auto'?auto:p.scheduler;
+      const files=createFiles({shell,profile:p,home,root,cache,allowed,indexes});
+      const jobs=createJobs({exec:shell.exec,put:files.put,profile:p,home});
+      s={home,root,scheduler,profile:p,shell,files,jobs,hostKey:JSON.stringify([identity(p),home,login]),tracked:new Map(),scanned:new Map()};
+      if(resumeFactory)s.resume=resumeFactory(s);
+      if(seq!==serial)throw Error('已取消旧的连接请求。');
+      save(p);
+    }catch(e){shell.close();throw e;}
+    current?.shell.close();current=s;
+    return state();
+  }
+  async function action(key,data={}){
+    if(key==='state')return state();
+    if(key==='key')return (await dialog.showOpenDialog(owner(),{title:'选择 SSH 私钥文件',properties:['openFile']})).filePaths[0]||null;
+    if(key==='connect')return open(data);
+    if(key==='save'){
+      const p=normalize(data);
+      if(p.id===current?.profile.id)close();
+      save(p);return state();
+    }
+    if(key==='remove'){
+      if(current?.profile.id===data.id)close();
+      store.profiles=store.profiles.filter(p=>p.id!==data.id);persist();return state();
+    }
+    if(key==='disconnect'){close();return state();}
+    const s=use(),{files,shell}=s,p=files.resolve(data.path);
+    if(key==='resumeScan'&&s.resume)return s.resume.scan(data);
+    if(key==='resumeDraft'&&s.resume)return s.resume.draft(data);
+    if(key==='list')return files.list(p);
+    if(key==='scan')return files.scan(p);
+    if(key==='file'){
+      const rec=files.record(p,data.kind);if(data.materialize)await files.sync(p);return rec;
+    }
+    if(key==='stat'){
+      const answer=(await shell.exec('p='+q(p)+'; if [ -d "$p" ]; then echo d; elif [ -f "$p" ]; then stat -Lc %s -- "$p"; fi')).trim();
+      return {exists:!!answer,dir:answer==='d',size:Number(answer)||0};
+    }
+    if(key==='mkdir')return shell.exec('umask 077; mkdir -- '+q(p));
+    if(key==='read'){
+      const info=await files.block(p,0,12*MiB);
+      if(info.missing)throw Error('服务器上未找到该文件。');
+      if(info.size>12*MiB||info.buf.includes(0))throw Error('请选择不超过 12 MiB 的文本文件，其他格式可直接下载。');
+      return {text:new TextDecoder('utf-8',{fatal:true}).decode(info.buf)};
+    }
+    if(key==='write'){
+      if(typeof data.text!=='string'||Buffer.byteLength(data.text)>12*MiB)throw Error('请保存不超过 12 MiB 的 UTF-8 文本。');
+      await files.put(p,Buffer.from(data.text),data.overwrite===true);return;
+    }
+    if(key==='upload'){
+      const r=await dialog.showOpenDialog(owner(),{title:'上传到服务器',properties:['openFile','multiSelections']});
+      if(r.canceled)return;
+      for(const file of r.filePaths){check(s);await files.put(posix.join(p,path.basename(file)),fs.createReadStream(file,{highWaterMark:4*MiB}));}
+      return r.filePaths.length;
+    }
+    if(key==='download'){
+      const choice=await dialog.showSaveDialog(owner(),{defaultPath:posix.basename(p)});
+      if(choice.canceled)return;
+      check(s);const local=await files.sync(p);await f.copyFile(local,choice.filePath);return choice.filePath;
+    }
+    throw Error('不支持的服务器操作。');
+  }
+  function lookup(s,file){
+    const remote=s.files.remote(file);
+    const item=saved(s).find(j=>j.file===remote)||s.scanned.get(file);
+    if(!item)throw Error('请先在当前服务器上检测或选择任务。');
+    return item;
+  }
+  async function follow(s,file,version){
+    const tracked=s.tracked.get(file);if(!tracked)return null;
+    const {files}=s,t=tracked.track;
+    const list=[...(t.trajectory?[t.trajectory]:t.positions),...(t.energy?[]:t.energies)];
+    if(list.length){
+      const found=await s.shell.exec(list.map((p,i)=>'if [ -s '+q(files.remote(p))+' ]; then echo '+i+'; fi').join('\n'));
+      for(const n of found.trim().split(/\s+/).filter(Boolean)){
+        const pathName=list[+n];
+        if(pathName)await files.sync(files.remote(pathName),{append:true,optional:true,max:t.energies.includes(pathName)?8192:Infinity});
+      }
+    }
+    check(s);
+    const result=await Detected.follow(t,indexes,allowed,version);
+    if(result?.file)Object.assign(result,files.record(files.remote(result.file),'data'));
+    if(result?.energy)Object.assign(result.energy,files.record(files.remote(result.energy.file),'log'));
+    return result;
+  }
+  async function attach(s,j){
+    const {files}=s,job=localJob(s,j);
+    if(!job.file)throw Error('任务还未写出日志，请稍后再检测。');
+    allowed.add(job.file);
+    const input=j.input&&await files.sync(j.input,{optional:true,limit:12*MiB});
+    let meta;
+    if(input){
+      allowed.add(input);
+      meta=inputMeta(await f.readFile(input,'utf8'));
+      if(meta?.coordFile&&!posix.isAbsolute(meta.coordFile)&&!meta.coordFile.split('/').includes('..'))
+        await files.sync(posix.join(j.dir,meta.coordFile),{limit:12*MiB,optional:true});
+    }
+    if(!await files.sync(j.file,{optional:true,max:512*1024})){
+      await f.mkdir(path.dirname(job.file),{recursive:true});await f.writeFile(job.file,'',{flag:'a'});
+    }
+    const log={file:job.file,project:meta?.project||(j.managed?j.project:undefined),runType:j.runType};
+    const detected=await Detected.inspect({cwd:job.dir,inputFile:input,dir:job.dir},log);
+    const {track,related}=detected;
+    if(j.managed&&j.runType==='MD'){
+      track.positions=j.live?[path.join(job.dir,...j.live.file.split('/'))]:[];track.trajectory=null;
+      related.files=related.files.filter(f=>f.role!=='trajectory');related.trajectory=null;
+    }
+    related.files=related.files.map(r=>({...r,...files.record(files.remote(r.file),r.kind)}));
+    if(related.project)job.project=related.project;
+    if(related.totalSteps)job.totalSteps=related.totalSteps;
+    if(related.runType)job.runType=related.runType;
+    check(s);
+    s.tracked.set(job.file,detected);
+    return {...job,related,model:detected.model,inputSnapshot:detected.inputSnapshot,live:track.positions.length||track.energies.length?'ssh':null};
+  }
+  async function discover(s){
+    const jobs=[],warnings=[],scanned=new Map();
+    let live=[];
+    try{live=await s.jobs.discover();}catch(e){warnings.push(e.message);}
+    for(const j of saved(s)){
+      if(done(j.status))continue;
+      try{if(!done(await status(s,j)))live.unshift(j);}catch(e){warnings.push(e.message);}
+    }
+    const seen=new Set();
+    for(const j of live){
+      const key=j.jobId?'j'+j.jobId:j.file||'p'+j.pid;
+      if(seen.has(key))continue;seen.add(key);
+      const local=localJob(s,j),scanKey='ssh:'+randomUUID();
+      if(local.file)scanned.set(local.file,{...j,scanKey});
+      jobs.push({title:local.project||local.name,dir:local.remoteDir,scanKey,managed:j.managed,
+        pids:j.pids?.length?j.pids:[j.jobId||j.pid],exe:posix.basename(j.executable||'cp2k'),
+        location:'SSH · '+(j.jobId?'Slurm #'+j.jobId:'PID '+j.pid),automatic:!!local.file,
+        logs:local.file?[{file:local.file,remotePath:j.file,reason:'远程输出',project:j.managed?j.project:undefined}]:[]});
+    }
+    check(s);s.scanned=scanned;return {jobs,warnings};
+  }
+  async function prepare(s,payload){
+    if(payload.remoteId!==s.profile.id)throw Error('计算位置已改变，请重新核对运行设置。');
+    const p={...payload,dir:resolvePath(s.root,payload.dir,s.home)};
+    if(!String(payload.dir||'').trim())throw Error('请填写远程工作目录。');
+    if(p.resumeToken&&!s.resume)throw Error('请选择当前服务器的输入。');
+    const restart=p.resumeToken?await s.resume.prepare(p):[];
+    const names=new Set(restart.map(x=>x.name));
+    p.files=[...await stageInputs(s,p,resources,allowed,names),...restart];
+    check(s);return p;
+  }
+  async function route(name,args,fallback){
+    const [first,second]=args;
+    if(name==='remote')return action(...args);
+    if(['launch','preflight'].includes(name)){
+      if(!first.remoteId){
+        if(current||first.resumeToken?.remote)throw Error('计算位置已改变，请重新核对计算设置。');
+        return fallback(...args);
+      }
+      const s=use();
+      if(name==='preflight'){
+        try{return await s.jobs.check(await prepare(s,first));}catch(e){return {errors:[e.message],warnings:[],details:[]};}
+      }
+      const j=await s.jobs.launch(await prepare(s,first));
+      j.hostKey=s.hostKey;j.status={state:'pending'};store.records.unshift(j);
+      persist();check(s);
+      try{return await attach(s,j);}catch(e){return {...localJob(s,j),live:null,attachError:e.message};}
+    }
+    if(name==='history'&&current)return history(use());
+    if(name==='discover'&&current)return discover(use());
+    if(name==='attachLog'&&String(second).startsWith('ssh:')){
+      const s=use(),j=s.scanned.get(first);
+      if(!j||j.scanKey!==second)throw Error('检测结果已更新，请重新检测。');
+      return attach(s,j);
+    }
+    if(['openPath','watch','progress','recent','stop','watchTrajectory'].includes(name)){
+      const file=name==='openPath'?first?.file:first;
+      if(file&&contains(cache,file)){
+        const s=use(),{files}=s,abs=files.remote(file);
+        if(!abs)throw Error('请连接文件所属的服务器。');
+        if(name==='openPath'){
+          if(!allowed.has(file))throw Error('请重新选择服务器文件。');
+          if(first.kind==='log'){
+            const meta=await files.block(abs,0,0);
+            if(meta.missing)throw Error('服务器日志不存在。');
+            return {...files.record(abs,'log'),size:meta.size};
+          }
+          await files.sync(abs,{limit:first.kind==='input'?12*MiB:/\.(?:ext)?xyz$/i.test(abs)?undefined:90*MiB});
+          const out=await fallback(...args);return {...out,...files.record(abs,first.kind)};
+        }
+        if(name==='watch'){
+          if(!allowed.has(file))throw Error('请先选择要观察的日志。');
+          return files.watch(file,second);
+        }
+        if(name==='watchTrajectory')return follow(s,file,second);
+        const j=lookup(s,file);
+        if(name==='progress')return status(s,j);
+        if(name==='stop'){
+          if(!j.managed)throw Error('外部计算仅供监控。');
+          const result=await s.jobs.stop(j);j.stopRequested=true;j.status=result;persist();return result;
+        }
+        if(name==='recent'){
+          if(second==='input'){
+            if(!j.input)throw Error('任务未关联输入。');
+            return route('openPath',[files.record(j.input,'input')],async rec=>({...rec,text:await f.readFile(rec.file,'utf8')}));
+          }
+          return attach(s,j);
+        }
+      }
+    }
+    return fallback(...args);
+  }
+  return {action,route,close,terminal:dir=>{const s=use();return s.shell.terminal(s.files.resolve(dir));}};
+}
+module.exports={createRemote,stageInputs};

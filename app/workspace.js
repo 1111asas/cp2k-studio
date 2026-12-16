@@ -1,0 +1,373 @@
+'use strict';
+const $=id=>document.getElementById(id), all=(s,root=document)=>[...root.querySelectorAll(s)];
+const api=window.studio, esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const icon=name=>`<i data-lucide="${name}"></i>`, icons=()=>lucide.createIcons();
+const show=(el,value)=>el.classList.toggle('hide',!value);
+const val=(n,k=2)=>Number.isFinite(n)?n.toFixed(k):'—';
+const sci=n=>Number.isFinite(n)?n.toExponential(2):'—';
+const maybe=(n,unit='')=>n==null?'—':n+unit;
+const duration=seconds=>{
+  if(seconds==null)return '—';
+  const t=Math.round(seconds),m=Math.floor(t/60),h=Math.floor(m/60);
+  return h>0?h+' 小时 '+m%60+' 分':m>0?m+' 分 '+t%60+' 秒':t+' 秒';
+};
+let settings, page='overview', snap={}, trajectory=null, source=null, view, player=null, currentFrame=0, watchId=0, chartKey='energy', logText='', toastId, queryData, jobId;
+const states={loaded:'已载入',completed:'已完成',running:'计算中',pending:'准备中',failed:'已出错',stopped:'已停止',idle:'等待数据'};
+const on=(selector,fn)=>$(selector).addEventListener('click',wrap(fn));
+function displayError(e){return String(e?.message||e).replace(/^Error invoking remote method '[^']+': (?:Error: )?/,'');}
+function toast(text,duration=3500){
+  const el=$('toast');el.textContent=text;show(el,true);clearTimeout(toastId);
+  toastId=setTimeout(()=>show(el,false),duration);
+}
+function wrap(fn){return async function(...args){try{return await fn.apply(this,args);}catch(e){console.error(e);if($('dialog').open){
+  let error=$('dialog-error');if(!error){error=document.createElement('div');error.className='flash error';error.id='dialog-error';$('dialog-body').append(error);}error.textContent=displayError(e);
+}else toast(displayError(e),6000);}};}
+function modal(title,markup,actions){
+  const dlg=$('dialog');$('dialog-title').textContent=title;$('dialog-body').innerHTML=markup;$('dialog-actions').replaceChildren();
+  for(const [label,callback,primary] of actions){
+    const b=document.createElement('button');b.className='btn'+(primary?' primary':'');b.textContent=label;
+    b.onclick=wrap(async()=>{b.disabled=true;try{if(callback && await callback()===false)return;if(b.isConnected)dlg.close();}finally{b.disabled=false;}});$('dialog-actions').append(b);
+  }
+  icons();if(!dlg.open)dlg.showModal();
+}
+function go(next){
+  window.StudioWorkbench?.exitMax();
+  if(next!=='project'){pausePreview();releaseScene();}
+  if(page==='input' && next!=='input') rememberRaw();
+  if(next!=='structure'&&next!=='overview')pause();
+  const moved=page!==next;page=next;
+  const analysis=['overview','structure','output','tables'].includes(page);
+  all('.page').forEach(el=>show(el,el.id===page));all('.nav').forEach(el=>el.classList.toggle('active',el.dataset.page===(analysis?'overview':page)));
+  all('[data-analysis]').forEach(el=>el.classList.toggle('active',el.dataset.analysis===page));
+  show($('analysis-tabs'),analysis&&!isPanel);$('main').classList.toggle('analysis',analysis&&!isPanel);
+  if(page==='project')paintLibrary();
+  $('pop-current').title=page==='project'?'新建独立工程窗口':'在独立窗口打开';
+  show($('pop-current'),!['settings','jobs','tables'].includes(page));
+  for(const [id,home,full,route] of [['view-card','viewer-home','big-view','structure'],['graph-card','graph-home','big-graph','output'],['log-card','log-home','big-log','output']]){
+    const dest=$(page==='tables'&&id==='graph-card'?'table-graph':page===route?full:home);if($(id).parentElement!==dest)dest.append($(id));
+  }
+  $('log-full').innerHTML=(page==='output'?'返回概览':'查看详情')+icon('arrow-up-right');
+  if(page==='jobs'){wrap(loadJobs)();if(scanResult&&!detecting)paintDetected();}if(page==='settings')renderSettings();
+  if(page==='input')paintEditor();if(moved)$('main').scrollTop=0;
+  $('crumb').textContent=page==='project'?project.title:page==='tables'?sheet?.file.name||'数据表':page==='input'?(displayedInput().config.project || '输入编辑器'):source?.project || trajectory?.name || project.title;
+  updateAssistantDoc();icons();requestAnimationFrame(()=>{view?.resize();plot();$('log').scrollTop=$('log').scrollHeight;});
+}
+function spark(data,color){
+  const a=data?.slice(-36).map(v=>v.y)||[];if(a.length<3)return '';
+  const min=Math.min(...a),h=Math.max(...a)-min||1;
+  const d=a.map((n,i)=>(i?'L':'M')+(i*84/(a.length-1)).toFixed(1)+' '+(21-18*(n-min)/h).toFixed(1)).join('');
+  return `<svg class="mini" viewBox="0 0 84 24" preserveAspectRatio="none"><path d="${d}L84 24H0Z" fill="${color}" opacity=".075"/><path d="${d}" stroke="${color}" stroke-width="1.5" fill="none" stroke-linejoin="round"/></svg>`;
+}
+const quantities={
+  energy:['势能','Ha','#eeb570'],temperature:['温度','K','#81c3d8'],residual:['残差','','#c1a6e7'],scf:['SCF 收敛指标','','#c1a6e7'],
+  kineticEnergy:['动能','Ha','#81c3d8'],totalEnergy:['总能量（动能 + 势能）','Ha','#eeb570'],conservedEnergy:['守恒量','Ha','#95c98c'],
+  timeFs:['模拟时间','fs','#b9bbca'],energyDrift:['每原子能量漂移','K','#eeb570'],pressure:['压力','bar','#81c3d8'],cellVolume:['晶胞体积','Å³','#7cc2b0'],
+  scfEnergy:['SCF 迭代能量','Ha','#eeb570'],scfDelta:['SCF 能量变化','Ha','#c1a6e7'],scfSeconds:['SCF 迭代用时','s','#7cc2b0'],
+  secondsPerStep:['单步用时','s','#7cc2b0'],distance:['原子间距','Å','#7cc2b0']
+};
+function label(key){
+  if(key==='distance'&&snap.distanceLabel)return snap.distanceLabel;
+  if(key==='energy'&&['ENERGY','ENERGY_FORCE'].includes(snap.runType||source?.detected?.runType))return 'FORCE_EVAL 总能量';
+  return (key==='residual'?snap.residualLabel:key==='energy'?snap.energyLabel:null)||quantities[key]?.[0]||key;
+}
+function metric(title,glyph,color,value,unit,footer){
+  return `<div class="metric" style="--metric:${color}"><div class="metric-top">${icon(glyph)}${esc(title)}</div><div class="value">${esc(value)}<small>${esc(unit)}</small></div><div class="metric-bottom">${footer}</div></div>`;
+}
+function sampleMetrics(record,ref){
+  const data=record.series||{},time=data.timeFs||[],steps=ref?.steps||[];
+  const cards=[];
+  if(ref?.frames){
+    const span=record.runType==='REFTRAJ'?'参考构型':Number.isFinite(steps[0])&&Number.isFinite(steps.at(-1))?'MD '+steps[0]+' – '+steps.at(-1):'已载入';
+    cards.push(metric('结构轨迹','layers','#eeb570',ref.frames,'帧',span));
+  }
+  if(data.distance?.length){
+    const values=data.distance.map(p=>p.y).filter(Number.isFinite);
+    if(values.length){
+      const unit=record.distanceUnit||'Å';
+      cards.push(metric(record.distanceLabel||'原子间距','ruler','#7cc2b0',val(values.at(-1),3),unit,'末构型'+spark(data.distance,'#7cc2b0')));
+      cards.push(metric('最小间距','move-horizontal','#c1a6e7',val(Math.min(...values),3),unit,'共 '+values.length+' 个构型'));
+    }
+  }
+  for(const key of ['energy','temperature','kineticEnergy','conservedEnergy','pressure','cellVolume']){
+    const curve=data[key],last=curve?.at(-1);
+    if(cards.length>=3)break;
+    if(!Number.isFinite(last?.y))continue;
+    const [title,unit,color]=quantities[key];
+    cards.push(metric(key==='energy'?record.energyLabel||title:title,'chart-no-axes-combined',color,val(last.y,unit==='Ha'?5:2),key==='energy'?record.energyUnit||unit:unit,
+      esc((record.runType==='MD'?'MD 步 ':'记录 ')+last.x)+spark(curve,color)));
+    if(cards.length>=3)break;
+  }
+  if(cards.length<4&&time.length>1&&Number.isFinite(time[0].y)&&Number.isFinite(time.at(-1).y)){
+    cards.push(metric('模拟时长','clock-3','#abc0ca',val(time.at(-1).y-time[0].y,2),'fs',val(time[0].y,2)+' – '+val(time.at(-1).y,2)+' fs'));
+  }
+  if(ref?.atoms&&cards.length<4){
+    const cell=record.cell;
+    const box=Array.isArray(cell)&&cell.length===3&&cell.every(Number.isFinite)?cell.map(n=>String(+n.toFixed(4))).join(' × ')+' Å':'';
+    cards.push(metric('原子数','box','#81c3d8',ref.atoms,'',esc(box)));
+  }
+  return cards.join('');
+}
+function refresh(){
+  if(page==='project')updateFrameCards();
+  const s=snap, series=s.series || {}, example=source?.example, step=s.step;
+  const pct=s.progress==null?null:Math.round(s.progress*1000)/10;
+  $('project-title').textContent=source?.project||'计算概览';
+  const detected=source?.detected;
+  refreshDetectedFiles();
+  $('state').textContent=source?.disconnected?'已断开':source?.unavailable?'日志暂不可用':source?.catchingUp?'正在读取日志…':source?.observed && s.status==='running'?(detected?'只读监控':'日志跟踪'):states[s.status]||'等待数据';
+  $('state').className='badge '+(source?.disconnected?'idle':s.status);
+  $('project-title').title=$('project-title').textContent;
+  for(const b of all('[data-detach]'))show(b,!!detected&&!source.disconnected&&!isPanel);
+  $('overview').classList.toggle('log-only',!!detected&&!trajectory);
+  show($('attach-structure'),!!detected&&!isPanel);
+  show($('overview-log'),!detected);
+  const meta=[!detected&&source?.remoteHost,'CP2K',s.runType,trajectory?.atoms?trajectory.atoms+' 原子':'',s.timeFs!=null?val(s.timeFs,1)+' fs':''].filter(Boolean);
+  if(detected){
+    meta.unshift(detected.location,detected.count+' 进程',step!=null?'核步 '+step:'');
+    if(trajectory&&detected.origin)meta.push(detected.origin);
+  }
+  $('project-meta').innerHTML=(example?'<em>示例数据</em>':'')+meta.filter(Boolean).map(esc).join('<i>·</i>');
+  const progress=pct==null?'总步数未设':`<div class="meter"><div style="width:${pct}%"></div></div><strong>${pct}%</strong>`;
+  const finished=s.status==='completed';
+  const singlePoint=['ENERGY','ENERGY_FORCE'].includes(s.runType||detected?.runType);
+  const timing=singlePoint?'单点计算无 MD 步数':s.secondsPerStep==null?'等待单步耗时':val(s.secondsPerStep,1)+' s / 步';
+  const axisWord=s.step==null && s.scfIteration!=null?'SCF 迭代':'MD 步数';
+  $('metrics').innerHTML=(example&&sampleMetrics(s,trajectory))||metric(axisWord,'activity','#eeb570',axisWord==='SCF 迭代'?s.scfIteration:(step==null?'—':s.completed),axisWord==='SCF 迭代'?'次':s.total==null?'':'/ '+s.total,axisWord==='SCF 迭代'?(s.scfConverged?'已收敛':'当前 SCF 循环'):progress)+
+    metric(s.residualLabel||'收敛指标','chart-no-axes-combined','#c1a6e7',sci(s.residual),'',s.residual==null?'等待记录':'最近一次记录'+spark(series.residual,'#c1a6e7'))+
+    metric('离子温度','thermometer','#81c3d8',val(s.temperature,2),'K',s.temperature==null?CPPlots.temperatureNote():'MD 步 '+step+spark(series.temperature,'#81c3d8'))+
+    metric('预计剩余时间','clock-3','#abc0ca',finished?'00:00:00':s.etaSeconds==null?'—':Math.floor(s.etaSeconds/3600).toString().padStart(2,'0')+':'+new Date(Math.max(0,s.etaSeconds)*1000).toISOString().slice(14,19),'',timing);
+  window.StudioWorkbench?.metrics();
+  $('monitor-src').textContent=example?s.source||source.name||'CP2K 示例':source?.remotePath||source?.file||'打开 CP2K 输出或 .ener 文件后自动跟踪';
+  $('monitor-src').title=$('monitor-src').textContent;
+  const diag=example&&s.runType==='REFTRAJ'?[['构型数',trajectory?.frames],['原子数',trajectory?.atoms],['方法',s.method]]:[['核步',step],['本段',s.total?s.completed+' / '+s.total:null],['剩余时间',s.etaSeconds==null?null:duration(s.etaSeconds)],
+    ['SCF 迭代',s.scfIteration],['SCF 收敛指标',s.scfConvergence==null?null:sci(s.scfConvergence)],
+    ['SCF 状态',s.scfConverged==null?null:s.scfConverged?'已收敛':'未收敛'],['警告',s.warnings||null],['错误',s.error]];
+  $('diagnostics').innerHTML=diag.filter(x=>x[1]!=null).map(x=>`<span>${esc(x[0])}<b>${esc(x[1])}</b></span>`).join('');
+  CPPlots.updateQuantities();
+  $('range-btn').disabled=!source?.file || example || !!source?.disconnected;
+  $('log-label').textContent=example?'示例 · '+(source.name||'CP2K'):(source?.name||'')+(source?.recentOnly?' · 大日志，仅显示最近数据':'');
+  if(page==='overview'||page==='output')$('crumb').textContent=source?.project||project.title;
+  updateAssistantDoc();icons();showLog();plot();
+}
+function showLog(){
+  const el=$('log'),sticky=el.scrollHeight-el.clientHeight-el.scrollTop<32 || page!=='output';
+  const rows=logText.trimEnd().split(/\r?\n/).slice(-280);
+  el.innerHTML=rows.map((line,i)=>{
+    const color=/abort|failed|error\s*:|exception/i.test(line)?'error':/PROGRAM ENDED|CONVERGED IN/i.test(line)?'ok':/MD\||^\s*#/.test(line)?'mark':'';
+    return `<span class="num">${i+1}</span><span class="${color}">${esc(line)}</span>`;
+  }).join('\n');
+  if(sticky)el.scrollTop=el.scrollHeight;
+}
+function plot(){CPPlots.render();}
+function mountPlot(){CPPlots.mount();}
+let frameEpoch=0;
+function updateFrameSlider(index,count){
+  const slider=$('frame');
+  slider.value=index;
+  slider.style.setProperty('--progress',100*index/Math.max(1,count-1)+'%');
+}
+function setFrame(n,quiet=false){
+  if(!trajectory)return;
+  const prev=currentFrame,epoch=++frameEpoch;
+  let request;
+  currentFrame=Math.max(0,Math.min(n,trajectory.frames-1));
+  updateFrameSlider(currentFrame,trajectory.frames);
+  if(trajectory.indexed){
+    const ref=trajectory;
+    if(!quiet||prev!==currentFrame||currentFrame!==0)request=wrap(async()=>{
+      const raw=await api.xyzFrame(ref.file,currentFrame);if(trajectory!==ref||epoch!==frameEpoch)return;
+      const data=CPData.read(raw,{name:ref.name,typeMap:ref.display?.typeMap});
+      // Plain indexed XYZ frames inherit the input cell. EXTXYZ can supply a new cell per frame.
+      const geometry=data.vectors||data.cell?data:ref.display;
+      if(view.replaceFrame)view.replaceFrame(data.xyz,geometry);else view.load(data.xyz,geometry);
+    })();
+  }else view.frame(currentFrame);
+  if(liveScene&&previewMeta===trajectory)showPreviewPosition(currentFrame);
+  $('frame-index').textContent=`${currentFrame+1} / ${trajectory.frames} 帧`;
+  const step=trajectory.steps?.[currentFrame]; $('frame-index').title=step!=null?'MD 步 '+step:'';
+  $('traj-src').textContent=trajectory.name+' · '+trajectory.atoms+' 原子'+(step!=null?' · MD 步 '+step:'');
+  drawCursor();if(!quiet)syncFrame();return request;
+}
+function pause(){clearInterval(player);player=null;$('play').title='播放轨迹';$('play').innerHTML=icon('play');icons();}
+function loadXYZ(text,name,file,example=false,display={}){
+  const info=view.load(text,display);
+  pause();trajectory={...info,file,name,example,raw:text,display};$('trajectory-info').replaceChildren();
+  $('frame').max=info.frames-1;$('style').value='ball';view.setStyle('ball');
+  for(const id of ['frame','back-frame','play','next-frame'])$(id).disabled=info.frames<2;
+  for(const id of ['save-image','reset-view','zoom-in','zoom-out','style'])$(id).disabled=false;
+  show($('canvas'),true);show($('add-xyz'),false);
+  $('legend').innerHTML=info.elements.slice(0,9).map(a=>`<span title="${esc(a.count)} 个"><i style="background:${a.color}"></i>${esc(a.symbol)}</span>`).join('');
+  $('traj-mode').textContent=display.periodic&&display.periodic!=='NONE'?display.periodic+' 周期显示':'';
+  setFrame(0,true);view.resize();
+}
+function clearXYZ(){
+  pause();trajectory=null;activeStructure=null;$('trajectory-info').replaceChildren();show($('canvas'),false);show($('measure'),false);show($('add-xyz'),true);
+  for(const id of ['frame','back-frame','play','next-frame','style','save-image','reset-view','zoom-in','zoom-out'])$(id).disabled=true;
+  $('legend').replaceChildren();$('frame-index').textContent='无轨迹';$('frame-index').title='';updateFrameSlider(0,0);$('traj-src').textContent='可查看单帧结构或多帧 XYZ';$('traj-mode').textContent='';
+}
+async function loadSample(initialFrame=0){
+  const ex=exampleCache||await api.loadSample();++watchId;source={project:ex.sample.project,example:true,name:ex.sample.source};snap=ex.sample;chartKey=Object.keys(quantities).find(key=>snap.series?.[key]?.length)||'energy';logText=snap.log||'';activeStructure=null;
+  loadXYZ(ex.xyz,ex.sample.trajectory,'sample',true,{cell:ex.sample.cell,periodic:ex.sample.periodic,wrap:!!ex.sample.periodic&&ex.sample.periodic!=='NONE'});if(samplePreview?.getVisualState)view.restoreVisualState(samplePreview.getVisualState());setFrame(initialFrame,true);refresh();go('overview');publishContext();
+}
+async function observe(file,opts={},keep=false){
+  const key=++watchId;
+  source={...file,project:file.project||file.name,observed:!file.state,opts};
+  if(!keep)clearXYZ();
+  chartKey='energy';logText='';let parser,position,oldState,skipPartial;
+  const format=/\.ener$/i.test(file.file)?'ener':'out';
+  const reset=()=>{position={offset:0};parser=CPMonitor.create({...opts,format});logText='';skipPartial=false;source.recentOnly=false;};
+  reset();snap=parser.snapshot();refresh();go('overview');publishContext();
+  let liveVersion='',trajectoryWarning=false;
+  let energyPosition={offset:0},energyParser;
+  const autoFrames=()=>!trajectory||trajectory.managed||trajectory.awaitingPositions;
+  const poll=async()=>{
+    if(key!==watchId)return;
+    try{
+      const energy=file.detected?.energy;
+      const [p,status,extra]=await Promise.all([api.watch(file.file,position),file.state?api.progress(file.file):null,
+        energy?api.watch(energy,energyPosition).catch(()=>null):null]);
+      if(key!==watchId)return;
+      if(extra&&!extra.missing){
+        if(!energyParser||extra.reset)energyParser=CPMonitor.create({...opts,format:'ener'});
+        energyPosition={offset:extra.offset,id:extra.id};
+        if(extra.chunk)energyParser.feed(extra.chunk);
+      }
+      if(p.reset)reset();
+      const changed=source.unavailable!==!!p.missing;
+      source.unavailable=!!p.missing;
+      if(!p.missing){
+        position={offset:p.offset,id:p.id};
+        if(p.chunk){
+          // Start at a complete line and retain the original MD restart baseline.
+          if(skipPartial){
+            const i=p.chunk.indexOf('\n');
+            if(i>=0)skipPartial=false;
+            p.chunk=i<0?'':p.chunk.slice(i+1);
+          }
+          parser.feed(p.chunk);logText=(logText+p.chunk).slice(-75000);
+          if(file.detected&&!source.recentOnly&&p.size>32*1024**2&&p.size-p.offset>5*1024**2){
+            const header=parser.snapshot();
+            if(header.startStep!=null){
+              source.recentOnly=true;skipPartial=true;logText='';
+              parser=CPMonitor.create({...opts,format,startStep:header.startStep,totalSteps:header.total});
+              position.offset=p.size-4*1024**2;
+            }
+          }
+        }
+      }
+      const more=!p.missing&&p.offset<p.size,done=status&&['completed','failed','stopped'].includes(status.state);
+      const previousRead=source.catchingUp;
+      source.catchingUp=!!(file.detected&&more);
+      if(source.catchingUp&&previousRead&&!p.reset){setTimeout(poll,10);return;}
+      if(changed || p.reset || previousRead!==source.catchingUp || p.chunk || extra?.chunk || oldState!==(status?.state||'watching') || !oldState){
+        if(!more && done)parser.end(status.state);
+        snap=parser.snapshot();
+        if(energyParser)supplementEnergy(snap,energyParser.snapshot());
+        if(!more && done && status.state==='failed')logText+='\n'+[status.error,status.details,'进程退出码 '+(status.code??'—')].filter(Boolean).join('\n');
+        else if(snap.status==='idle' && status)snap.status=status.state;
+        oldState=status?.state || 'watching';refresh();publishContext(true);
+      }
+      const live=source.live;
+      if(live&&autoFrames()&&!more){
+        try{
+          const update=await api.watchTrajectory(file.file,liveVersion,file.detected?live:null);
+          if(key!==watchId)return;
+          if(live!==source.live){setTimeout(poll,0);return;}
+          if(update?.energy){noteDetectedFile(update.energy);refreshDetectedFiles();
+            if(source.remoteId&&project.dir===source.dir&&!project.files.some(r=>r.file===update.energy.file))addRecords([update.energy]);
+          }
+          if(update?.file&&autoFrames()){
+            updateManagedFrames(update);liveVersion=update.version;
+          }
+        }catch(e){
+          if(key===watchId&&!trajectoryWarning){trajectoryWarning=true;toast('位置轨迹 · '+displayError(e),5000);}
+        }
+      }
+      if(!more && done)return;
+      setTimeout(poll,more||extra&&extra.offset<extra.size?10:1900);
+    }catch(e){if(key===watchId){if(!source.unavailable){source.unavailable=true;refresh();toast(displayError(e),5000);}setTimeout(poll,5000);}}
+  };
+  await poll();
+}
+async function csv(){
+  let rows=['metric,index,value,unit'];
+  for(const key of Object.keys(quantities))for(const {x,y} of snap.series?.[key]||[])rows.push([label(key),x,y,key==='distance'?snap.distanceUnit||'Å':quantities[key][1]].join(','));
+  if(rows.length===1)return toast('当前没有可导出的数据。');
+  const file=await api.save('cp2k-monitor.csv','\uFEFF'+rows.join('\r\n'));if(file)toast('已保存 '+file);
+}
+async function loadJobs(){
+  const key=++jobId||1;jobId=key;
+  const records=await api.history();if(key!==jobId)return;
+  $('job-list').innerHTML=records.length?records.map((j,i)=>`<article class="card job"><div class="row"><h2>${esc(j.project)}</h2><span class="badge ${j.status.state}">${(j.remoteId&&j.status.state==='pending'&&j.remoteScheduler==='slurm'?'排队中':states[j.status.state])||'等待记录'}</span><span class="push"></span><span class="subtle">${new Date(j.date).toLocaleString()}</span></div><div class="meta">${j.remoteId?esc([j.remoteHost,j.remoteJobId?(j.remoteScheduler==='slurm'?'Slurm #':'PID ')+j.remoteJobId:'',j.remoteDir].filter(Boolean).join(' · ')):esc(j.dir)}</div><div class="row"><button class="link" data-job="${i}" data-op="log">监控输出</button><button class="link" data-job="${i}" data-op="input">打开输入</button><button class="link" data-job="${i}" data-op="folder">查看目录</button></div></article>`).join(''):`<p class="task-note">暂无启动记录</p>`;
+  for(const [i,el] of all('#job-list .job').entries()){
+    const j=records[i];if(j.status.state!=='running'&&!(j.remoteId&&j.status.state==='pending'))continue;
+    const stop=document.createElement('button');stop.className='link';
+    stop.disabled=!!j.stopRequested;stop.textContent=j.stopRequested?'已请求停止':'请求停止';
+    stop.onclick=()=>modal('请求停止 '+j.project+'？',j.runType==='MD'?'将写入项目的 .EXIT_MD 文件，等待内核在核步边界响应。':'将写入项目的 .EXIT 文件，等待内核响应。',[['取消'],['请求停止',async()=>{const flag=await api.stop(j.file);toast('已写入 '+flag);await loadJobs();},true]]);
+    if(j.remoteId){stop.textContent=j.stopRequested?'已请求停止':'停止计算';stop.onclick=wrap(()=>StudioRemote.stop(j));}
+    el.lastElementChild.append(stop);
+  }
+  for(const b of all('[data-job]'))b.onclick=wrap(async()=>{
+    const j=records[+b.dataset.job],k=b.dataset.op;
+    if(k==='folder')return j.remoteId?StudioRemote.browse({path:j.remoteDir}):api.showFolder(j.dir);
+    if(k==='input')return offerInput(await api.recent(j.file,k));
+    if(j.remoteId)return StudioRemote.follow(j);
+    await observe(await api.recent(j.file,k),{startStep:j.startStep,totalSteps:j.totalSteps});
+  });
+  icons();
+}
+
+function supplementEnergy(log,energy){
+  // Preserve SCF diagnostics and the log's own MD data. Never label the
+  // previous energy row as a measurement at a later log step.
+  if(energy.step==null||log.runType&&log.runType!=='MD')return;
+  if(log.step==null){
+    for(const k of ['step','startStep','completed','progress','timeFs','secondsPerStep','etaSeconds'])log[k]=energy[k];
+    log.runType='MD';log.total??=energy.total;
+  }
+  for(const k of ['energy','temperature','secondsPerStep','timeFs','kineticEnergy','totalEnergy','conservedEnergy']){
+    const extra=energy.series[k];
+    if(!extra?.length)continue;
+    const current=log.series[k]||[];
+    const last=current.at(-1)?.x??-Infinity;
+    if(last>=log.step||last>=extra.at(-1).x)continue;
+    const added=extra.filter(p=>p.x>last&&p.x<=log.step);
+    if(!added.length)continue;
+    log.series[k]=current.concat(added);
+    if(added.at(-1).x===log.step)log[k]=k==='secondsPerStep'&&energy.step===log.step?energy.secondsPerStep:added.at(-1).y;
+  }
+  if(log.step===energy.step)log.timeFs??=energy.timeFs;
+}
+function updateManagedFrames(update){
+  const {name,file,frames,steps,display,text,dir}=update;
+  const isNew=!trajectory||trajectory.awaitingPositions||trajectory.file!==file||frames<trajectory.frames;
+  const follow=isNew||currentFrame===trajectory.frames-1;
+  const result=CPData.read(text,{name,typeMap:display?.typeMap});
+  const geometry=result.vectors?{vectors:result.vectors,periodic:result.periodic,wrap:false,typeMap:display?.typeMap}:display;
+  if(isNew){
+    loadXYZ(result.xyz,name,file,false,geometry);
+    activeStructure={result:{...result,...geometry},file:{name,file,dir,indexed:true},rec:{kind:'data',file,name,dir},segment:0};
+    if(source?.detected){
+      const rec={...activeStructure.rec,role:'trajectory',remotePath:update.remotePath,remoteId:source.remoteId};
+      noteDetectedFile(rec);
+      if(source.remoteId&&project.dir===source.dir&&!project.files.some(r=>r.file===file))addRecords([rec]);
+      source.detected.origin='位置轨迹';
+    }else if(project.dir===source?.dir&&!project.files.some(r=>r.file===file))addRecords([activeStructure.rec]);
+  }
+  Object.assign(trajectory,{indexed:true,managed:true,frames,steps});
+  $('frame').max=frames-1;
+  for(const id of ['frame','play','back-frame','next-frame'])$(id).disabled=frames<2;
+  if(follow){
+    if(!isNew)view.replaceFrame(result.xyz,geometry);
+    currentFrame=frames-1;
+  }
+  updateFrameSlider(currentFrame,frames);
+  const step=steps[currentFrame];
+  $('frame-index').textContent=(currentFrame+1)+' / '+frames+' 帧';
+  $('frame-index').title=step!=null?'MD 步 '+step:'';
+  $('traj-src').textContent=name+' · '+trajectory.atoms+' 原子'+(step!=null?' · MD 步 '+step:'');
+  $('trajectory-info').textContent='自动载入新帧 · 拖至最后一帧跟随计算';
+  if(liveScene&&previewMeta===trajectory){$('demo-frame').max=frames-1;showPreviewPosition(currentFrame);}
+  if(isNew&&source?.detected){refresh();if(page==='project')paintLibrary();}
+  drawCursor();publishContext();
+}

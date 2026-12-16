@@ -1,0 +1,14 @@
+#conversation .message>span{display:block;white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;min-width:0}
+#conversation .message>span strong{color:#f0f1f4;font-weight:600}
+#conversation .message>span code,#conversation .message>span pre{font:12px/1.55 var(--mono);color:#e7ca9b;background:#202225}
+#conversation .message>span code{padding:1px 3px;border-radius:2px}
+#conversation .message>span pre{white-space:pre-wrap;padding:9px 10px;border:1px solid #393d41;margin:6px 0;overflow:auto;max-height:340px}
+.brand #brand-version{margin-left:6px;color:#a5abb3;font:11px var(--mono);letter-spacing:0;white-space:nowrap}
+.web-preview #brand-version{display:none}
+#ai .ai-head>.row:first-child{flex-shrink:0}
+#ai .ai-head{gap:4px}
+#ai .ai-head .narrow{flex-wrap:nowrap}
+#ai .ai-head .narrow .icon{width:26px;height:26px;padding:3px}
+#ai .ai-head .narrow .icon:hover{background-color:#393d43}
+#context span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#conversation{overscroll-behavior:contain;scrollbar-gutter:stable}

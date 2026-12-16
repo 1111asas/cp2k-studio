@@ -1,0 +1,207 @@
+/* Instrument strip. Values, status text and minigraphs are all supplied by
+   the monitor. Keep the texture separate from data-bearing SVG elements. */
+#overview .headline h1{font-weight:590;letter-spacing:-.025em}
+#overview .headline .badge{
+  background:color-mix(in srgb,currentColor 9%,transparent);
+  border-radius:20px;padding-inline:9px;gap:6px;
+}
+#metrics .metric{font-variant-numeric:tabular-nums}
+#metrics .metric .value{letter-spacing:-.028em;font-weight:565}
+#metrics .metric .value small{letter-spacing:0;font-weight:475}
+#metrics .metric-top{font-weight:535}
+#metrics .metric-bottom{font-variant-numeric:tabular-nums}
+#metrics .metric-bottom strong{font-weight:600}
+#metrics .metric-bottom .mini{max-width:105px;overflow:visible}
+#metrics .metric-bottom .mini path[stroke]{vector-effect:non-scaling-stroke;stroke-linecap:round}
+#metrics .meter{overflow:hidden;min-width:0}
+
+/* Translucent instruments. Keep the reading side calm and light the outer
+   edge with overlapping, soft fields rather than a flat swatch. */
+:root[data-palette=orbit][data-finish=glass] #metrics .metric{
+  --wash:#1a2336;--pool:#5264d8;--bloom:#86beff;--reflex:#3c53b7;
+  --ink:#fbfcff;--copy:#eff3ff;--muted:#d5dfed;
+  background:
+    radial-gradient(ellipse 78% 171% at 101% 109%,color-mix(in srgb,var(--reflex) 65%,transparent),transparent 66%),
+    linear-gradient(115deg,#ffffff06,transparent 50%,#ffffff08),var(--wash);
+  border:1px solid #dbe8ff2c;
+  box-shadow:inset 0 1px #ffffff12,inset 0 -1px #ffffff04,0 5px 18px #04091619;
+}
+:root[data-palette=orbit][data-finish=glass] #metrics .metric:nth-child(2){
+  --wash:#242336;--bloom:#efb5e4;--pool:#a381eb;--reflex:#7461c3;
+}
+:root[data-palette=orbit][data-finish=glass] #metrics .metric:nth-child(3){
+  --wash:#18292e;--bloom:#94ffda;--pool:#45b799;--reflex:#316bcd;
+}
+:root[data-palette=orbit][data-finish=glass] #metrics .metric:nth-child(4){
+  --wash:#2e252f;--bloom:#ffd099;--pool:#f59b68;--reflex:#ac5da0;
+}
+:root[data-palette=orbit][data-finish=glass] #metrics .metric:after{
+  inset:-15%;opacity:.78;filter:blur(13px);
+  background:
+    radial-gradient(ellipse 19% 32% at 80% 39%,var(--bloom),transparent 87%),
+    radial-gradient(ellipse 31% 55% at 78% 64%,var(--pool),transparent 86%),
+    radial-gradient(ellipse 38% 20% at 67% 99%,var(--reflex),transparent);
+}
+:root[data-palette=orbit][data-finish=glass] #metrics .metric:hover:after{opacity:.9;transform:scale(1.04) translate(-1%,-1%)}
+:root[data-finish=glass] #metrics .metric-bottom .mini{max-width:56%;width:56%;height:23px}
+:root[data-finish=glass] #metrics .meter{height:4px;background:#ecf5ff2b}
+:root[data-finish=glass] #metrics .meter div{background:#ecf5ff}
+@container (min-width:980px){
+  #metrics .metric .value{font-size:clamp(24px,2.35cqw,32px);font-weight:500}
+  #metrics .metric-top{font-size:13.5px;font-weight:470}
+  #metrics .metric-bottom{font-size:12.5px}
+}
+@container (max-width:875px){
+  #metrics .metric-bottom{gap:5px}
+  #metrics .metric .value small{font-size:11.5px}
+}
+@container (min-width:671px) and (max-width:750px){
+  #metrics .metric-bottom{font-size:11px}
+}
+@media(max-height:835px){
+  #metrics .metric .value{font-size:clamp(18px,2.2cqw,24px)}
+}
+
+/* Preserve the source hue across the quantity readout, SVG and cursor. */
+#graph-card{--curve-ink:var(--accent)}
+:root[data-palette=orbit] #graph-card:has(#quantity option:is([value=energy],[value=scfEnergy],[value=totalEnergy],[value=energyDrift]):checked),
+:root[data-palette=orbit] #table-graph #graph-card{--curve-ink:#ffc891}
+:root[data-palette=orbit] #graph-card:has(#quantity option:is([value=temperature],[value=kineticEnergy],[value=conservedEnergy],[value=cellVolume],[value=secondsPerStep],[value=scfSeconds]):checked){--curve-ink:#87e3c5}
+:root[data-palette=orbit] #graph-card:has(#quantity option:is([value=scfDelta]):checked){--curve-ink:#c4b7ff}
+:root[data-palette=orbit] #graph-card:has(#quantity option:is([value=residual],[value=scf]):checked){--curve-ink:#97ddec}
+:root[data-palette=orbit] #graph-card:has(#quantity option:is([value=distance],[value=pressure],[value=timeFs]):checked){--curve-ink:#b2b7ff}
+:root[data-palette=orbit] #graph-card #plot :is(.curve-line,#target path){stroke:var(--curve-ink)}
+:root[data-palette=orbit] #graph-card #plot :is(.curve-point,#target circle){fill:var(--curve-ink)}
+:root[data-palette=orbit] #graph-card #chart-shade stop{stop-color:var(--curve-ink)}
+:root[data-palette=orbit] #graph-card #chart-shade stop:first-child{stop-opacity:.2}
+:root[data-palette=orbit] #graph-card #graph-info .value{color:var(--curve-ink)}
+#graph-info .value small{color:var(--muted)}
+#plot .curve-line{stroke-width:1.8;stroke-linecap:round}
+#plot .curve-point,#plot #target circle{stroke-width:1.6}
+#plot svg>g:first-of-type text{font-variant-numeric:tabular-nums}
+#plot svg>g:first-of-type path{stroke-dasharray:2 4;stroke:color-mix(in srgb,var(--muted) 24%,transparent)}
+#graph-card #plot-window .plot-switch{border-radius:999px;padding:2px}
+#graph-card #plot-window .plot-switch button{border-radius:999px}
+#graph-card #plot-window .plot-switch button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);font-weight:550}
+#graph-card #plot-strip .plot-buttons .icon:not(:disabled):hover{background:var(--soft);color:var(--accent)}
+#graph-card #plot-strip #plot-xlsx:not(:disabled){color:var(--accent)}
+#graph-card #tooltip{font-variant-numeric:tabular-nums;line-height:1.62;border-color:var(--edge);padding:7px 11px}
+#plot-picker h3{border-color:var(--edge);color:var(--accent)}
+#plot-picker label{border-radius:6px}
+#plot-picker label:hover{background:var(--hover)}
+#diagnostics{gap:5px 7px}
+#diagnostics span{padding:4px 9px;border:1px solid var(--edge);background:var(--dock);border-radius:7px;overflow-wrap:anywhere}
+#diagnostics b{font-variant-numeric:tabular-nums;margin-left:7px;font-weight:520}
+/* Console and table cells use the same density and numeric alignment. */
+#main #log-card #log{padding:9px 12px;font-variant-numeric:tabular-nums;line-height:1.64;tab-size:4}
+#main #log-card #log .num{min-width:34px;padding-right:11px;border-right:1px solid var(--hairline);color:var(--muted)}
+#main #log-card #log .located{box-shadow:inset 2px 0 var(--accent);color:var(--accent)}
+:root[data-palette=orbit] #log .error{color:#ffa299}
+:root[data-palette=orbit] #log .mark{color:#abd8ff}
+:root[data-palette=orbit] #log .ok{color:#89e6c4}
+#table-content .table-scroll th{z-index:1;color:var(--ink);font-weight:550;border-bottom:1px solid var(--edge)}
+#table-content .table-scroll :is(td,th){border-inline-end:1px solid var(--hairline);font-variant-numeric:tabular-nums}
+#table-content .table-scroll tr>:last-child{border-inline-end:none}
+#table-content .table-scroll tr>:first-child{width:1%;text-align:right;position:sticky;left:0;background:var(--strip)}
+#table-content .table-scroll tr>th:first-child{z-index:2}
+#table-content .table-scroll tr:hover td{color:var(--ink)}
+#table-content .table-scroll tr:hover td:first-child{color:var(--accent)}
+#table-content .table-footer{background:color-mix(in srgb,var(--light) 36%,var(--dock));font-variant-numeric:tabular-nums}
+#tables #table-tools{gap:9px}
+#table-tools label{color:var(--muted)}
+#table-tools select{font-size:12.5px;border-radius:8px;padding-inline:8px;height:30px}
+
+/* The readouts share the viewport's width. Reserve space only where all
+   three can be read comfortably, with the model clear of the playback row. */
+#frame-cards,#demo-trends{display:none}
+@container viewport (min-width:675px) and (min-height:640px){
+  #sample-tile>*,#sample-tile .scene-tools{--frames-h:clamp(116px,16cqh,169px)}
+  #sample-tile #frame-cards{
+    position:absolute;inset:auto 15px 14px;height:var(--frames-h);display:grid;
+    grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:clamp(10px,1.45cqw,18px)
+  }
+  #sample-tile:has(#frame-cards:not(.hide)) :is(#stage,.scene-tools){bottom:calc(var(--frames-h) + 100px)}
+  #sample-tile:has(#frame-cards:not(.hide)) #transport{bottom:calc(var(--frames-h) + 26px)}
+  #sample-tile:has(#demo-trends:not(.hide)) #transport{grid-template-columns:auto minmax(0,1fr) auto auto;gap:clamp(10px,1.7cqw,18px)}
+  #sample-tile #demo-trends{display:inline-flex;grid-area:1/3;width:32px;height:32px;border-radius:50%}
+  #sample-tile:has(#demo-trends:not(.hide)) #stage-action{grid-column:4}
+  #sample-tile #demo-trends[aria-pressed=true]{background:#e0efff15;color:var(--accent)}
+}
+.frame-card{
+  min-width:0;position:relative;overflow:hidden;isolation:isolate;flex-direction:column;
+  justify-content:flex-start;align-items:stretch;gap:0;text-align:left;
+  padding:clamp(11px,1.7cqh,19px) clamp(14px,2.1cqw,26px) 0;
+  border-radius:clamp(16px,2.35cqw,24px);color:var(--ink);background:var(--dock);
+  border:1px solid var(--edge);font-variant-numeric:tabular-nums;
+  box-shadow:inset 0 1px #ffffff10,0 6px 15px #00000014;
+}
+.frame-card .frame-label{display:flex;align-items:center;gap:8px;font:510 clamp(13px,1.5cqw,15px)/1.45 var(--sans)}
+.frame-label>.lucide{width:16px;height:16px}
+.frame-label span{
+  border-radius:50%;margin-left:auto;display:grid;place-items:center;
+  width:clamp(21px,min(2.8cqw,3cqh),26px);aspect-ratio:1;background:#06102d2a;color:inherit;
+  transition:transform .18s ease-out,background .18s
+}
+.frame-label span .lucide{width:14px;height:14px;stroke-width:1.6}
+.frame-card:is(:hover,:focus-visible) .frame-label span{transform:translate(1px,-1px);background:#ffffff38}
+.frame-value{display:flex;align-items:baseline;gap:6px;margin-top:clamp(4px,.64cqh,9px)}
+.frame-value strong{
+  font-size:clamp(23px,min(3.45cqw,3.6cqh),40px);line-height:1.12;font-weight:480;letter-spacing:-.033em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.frame-value small{font-size:clamp(12px,1.5cqw,15px);line-height:1;font-weight:430;opacity:.9}
+.frame-line{position:absolute;inset:auto clamp(15px,2.1cqw,26px) 7.7%;height:30%;color:inherit}
+.frame-line svg{display:block;width:100%;height:100%;overflow:visible}
+.frame-line path{stroke:currentColor;opacity:.92;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
+.frame-line:before,.frame-line:after{content:"";position:absolute;left:var(--cx);background:currentColor}
+.frame-line:before{top:0;bottom:0;width:1px;opacity:.5}
+.frame-line:after{top:var(--cy);width:7px;height:7px;border-radius:50%;box-shadow:0 0 0 2px #101629aa;transform:translate(-50%,-50%)}
+:root[data-finish=glass] .frame-card{
+  --card-ink:#f7fbff;--base:#141b2be8;--tint:#223660;--sky:#8ddaff;--edge-light:#597dff;--halo:#3754fc;--glint:#894dff;
+  color:var(--card-ink);border-color:#eef5ff3b;
+  backdrop-filter:blur(24px) saturate(140%);
+  background:
+    linear-gradient(117deg,#ffffff05,#ffffff00 42%,#ffffff09 80%),
+    radial-gradient(ellipse 64% 135% at 59% 18%,var(--tint),transparent 90%),
+    var(--base);
+  box-shadow:inset 0 1px #ffffff1c,inset 0 -1px #ffffff08,0 4px 15px #01041528;
+}
+:root[data-finish=glass] .frame-card:before{
+  content:"";position:absolute;z-index:-1;inset:-18%;filter:blur(14px);opacity:.93;pointer-events:none;
+  background:
+    radial-gradient(ellipse 17% 24% at 80% 35%,var(--sky),transparent 97%),
+    radial-gradient(ellipse 29% 49% at 78% 47%,var(--edge-light) 10%,transparent 86%),
+    radial-gradient(ellipse 41% 66% at 75% 78%,var(--halo),transparent 87%),
+    radial-gradient(ellipse 25% 49% at 87% 94%,var(--glint),transparent 90%);
+  transition:transform .35s ease-out;
+}
+:root[data-finish=glass] .frame-card:after{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(119deg,#fff0 15%,#ffffff08 38%,#ffffff00 56%,#ffffff0d 90%);
+}
+:root[data-finish=glass] .frame-card[data-curve=energy]{
+  --card-ink:#201d31;--base:#f6f2f3;--tint:#c3cdfb;--sky:#ffcd82;--edge-light:#ffb56e;--halo:#f688da;--glint:#d761ff;
+  border-color:#ffffffb8;
+  background:
+    radial-gradient(ellipse 66% 60% at 47% 110%,#ffb8c6,transparent),
+    radial-gradient(ellipse 52% 82% at 69% -5%,var(--tint),transparent),
+    linear-gradient(113deg,#f6f2f3 0 35%,#efe1eb 81%,#fef1ea);
+}
+:root[data-finish=glass] .frame-card[data-curve=energy] .frame-label span{background:#ffffff78}
+:root[data-finish=glass] .frame-card[data-curve=energy] .frame-line:after{box-shadow:0 0 0 2px #fff9}
+:root[data-finish=glass] .frame-card:is([data-curve=kineticEnergy],[data-curve=secondsPerStep]){
+  --base:#111f24;--tint:#345057;--sky:#398bce;--edge-light:#5bc1bb;--halo:#87f5d7;--glint:#274cde;
+}
+:root[data-finish=glass] .frame-card:is([data-curve=kineticEnergy],[data-curve=secondsPerStep]):before{
+  background:
+    radial-gradient(ellipse 15% 65% at 43% 18%,#b7e6db4d,transparent),
+    radial-gradient(ellipse 25% 48% at 64% 69%,var(--halo),transparent 98%),
+    radial-gradient(ellipse 33% 47% at 78% 90%,var(--glint),transparent 77%),
+    radial-gradient(ellipse 29% 45% at 87% 41%,var(--sky),transparent 80%),
+    radial-gradient(ellipse 34% 50% at 65% 103%,var(--edge-light),transparent 86%);
+}
+:root[data-finish=glass] .frame-card:hover:before{transform:translate(-2%,-2%) scale(1.035)}
+:root[data-finish=glass] .frame-card:enabled:active{color:var(--card-ink)!important}
+:root[data-finish=frost] .frame-card{background:linear-gradient(120deg,#ffffff08,transparent 65%),var(--dock)}
+:root[data-finish=solid] .frame-card{box-shadow:none}
+@media(prefers-reduced-motion:reduce){.frame-card:before,.frame-label span{transition:none!important}}

@@ -1,0 +1,95 @@
+/* Tool palette and inspector sheets use the current application theme. */
+.wb-menu{position:fixed;z-index:1200;min-width:192px;max-height:calc(100vh - 20px);overflow:auto;
+  background:color-mix(in srgb,var(--dock) 90%,transparent);backdrop-filter:blur(28px) saturate(140%);border:1px solid var(--glass-stroke,var(--edge));
+  border-radius:16px;padding:6px;box-shadow:inset 0 1px #fff1,0 18px 50px #03091666}
+.wb-menu button{display:flex;align-items:center;justify-content:flex-start;gap:13px;width:100%;padding:0 14px;height:35px;background:transparent;color:var(--ink);font:490 13px var(--sans);border-radius:10px}
+.wb-menu button svg{width:16px;height:16px;color:var(--muted)}
+.wb-menu button:is(:hover,:focus-visible){background:var(--soft);color:var(--accent)}
+.wb-menu hr{border:0;border-top:1px solid var(--edge);margin:5px 8px}
+.wb-tools{display:flex;flex-direction:column;gap:17px;min-width:0;color:var(--copy);padding:4px 0}
+.wb-tools b,.wb-tools output{font-weight:540;color:var(--ink)}
+.wb-tools small{color:var(--muted);font-size:12px}
+.wb-tools :is(input,select){min-width:0;max-width:100%;font:inherit;border-radius:9px}
+.wb-tools input[type=checkbox]{width:15px;height:15px;margin:0 5px 0 0;vertical-align:-2px;accent-color:var(--accent)}
+.wb-tools input[type=range]{accent-color:var(--accent);padding:0;height:20px}
+.wb-tools input[type=color]{width:100%;height:32px;padding:2px;cursor:pointer}
+.wb-row{display:flex;gap:12px;align-items:center;min-width:0;flex-wrap:wrap}
+.wb-row>input{flex:1}
+.wb-row .link{overflow-wrap:anywhere;text-align:left;max-width:100%}
+.wb-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 20px}
+.wb-fields>label,.wb-tools>label{min-width:0;display:grid;gap:7px;color:var(--muted);font-size:12px}
+.wb-fields label :is(input,select),.wb-tools>label select{width:100%;color:var(--ink);font-size:13px}
+.wb-list{max-height:min(38vh,320px);overflow:auto;scrollbar-width:thin}
+.wb-list:empty{display:none}
+.wb-list .wb-row,.wb-event{padding:9px 2px;gap:10px;border-bottom:1px solid var(--edge)}
+.wb-event{background:none;text-align:left;display:grid;grid-template-columns:1fr 1fr auto;width:100%;color:var(--muted);font:480 13px var(--sans)}
+.wb-event:hover{background:var(--hover)}.wb-event em{color:var(--accent);font-style:normal}
+#dialog:has(.wb-tools){width:min(575px,94vw)}
+#dialog:has(#wb-edit){width:min(648px,94vw)}
+#dialog:has(.wb-large){width:min(850px,94vw)}
+.wb-large>.frame-card,#wb-sample>.frame-card{width:100%;height:min(390px,53vh);padding:24px;display:flex;pointer-events:none}
+.wb-large .frame-line{height:53%;inset-inline:28px}
+#wb-sample>.frame-card{height:128px;padding:13px 22px}
+.wb-colors{grid-template-columns:repeat(5,minmax(0,1fr))}
+.wb-palettes{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.wb-palettes button{border:0;background:none;display:grid;color:var(--copy);gap:7px;font-size:12px;justify-items:center;align-content:start;padding:0}
+.wb-palettes button:before{content:"";height:32px;width:100%;border-radius:9px;background:radial-gradient(ellipse 50% 112% at 80% 42%,var(--c),transparent 80%),linear-gradient(120deg,var(--a),var(--b));box-shadow:inset 0 0 0 1px #fff2}
+.wb-palettes button:hover:before{outline:1px solid var(--accent);outline-offset:2px}
+:root #main #sample-tile #demo-play,:root #main .playbar #play{background:var(--accent);color:#102130!important}
+#main :is(#demo-play,#play) svg{color:inherit!important}
+#main :is(#demo-play,#play) .lucide-play{fill:currentColor!important}
+#main #wb-timeline{color:var(--muted);margin-left:3px}
+#main #wb-time-view{width:26px;height:26px}
+#main #wb-timeline:hover,#main #wb-time-view:hover{color:var(--accent)}
+#sample-tile #frame-cards{grid-auto-columns:minmax(min(172px,100%),1fr);overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+#frame-cards .frame-card{cursor:grab}
+#frame-cards .frame-card:active{cursor:grabbing}
+#frame-cards .frame-card .frame-label{white-space:nowrap;overflow:hidden}
+#frame-cards .frame-line{pointer-events:none}
+:root body :is(#frame-cards,#wb-sample,.wb-large) .frame-card.wb-custom{
+  --card-ink:var(--wb-ink);color:var(--wb-ink);isolation:isolate;
+  background:linear-gradient(118deg,#ffffff06,transparent 74%,#ffffff0a),color-mix(in srgb,var(--wb-base) var(--wb-alpha),transparent);
+  backdrop-filter:blur(var(--wb-blur)) saturate(137%);border:1px solid #e4f2ff38;
+  box-shadow:inset 0 1px #fff2,inset 0 -1px #ffffff0b,0 8px 35px #02050a14}
+:root body :is(#frame-cards,#wb-sample,.wb-large) .frame-card.wb-custom:before{
+  content:"";position:absolute;inset:-10%;pointer-events:none;z-index:-1;opacity:var(--wb-power);filter:blur(calc(4px + var(--wb-blur) * .4));
+  background:radial-gradient(ellipse calc(var(--wb-size) * .56) var(--wb-size) at var(--wb-x) var(--wb-y),var(--wb-light),transparent 88%),
+    radial-gradient(ellipse var(--wb-size) calc(var(--wb-size) * 1.65) at calc(var(--wb-x) - 5%) calc(var(--wb-y) + 19%),var(--wb-main),transparent 91%),
+    radial-gradient(ellipse 45% 75% at 80% 110%,var(--wb-main),transparent)}
+.frame-card.wb-custom .frame-value strong{font-size:min(var(--wb-font),32cqh)}
+.frame-card.wb-custom .frame-line{color:var(--wb-line)}
+.frame-card.wb-custom .frame-line path{stroke-width:var(--wb-width);stroke-dasharray:var(--wb-dash)}
+.wb-split{position:fixed;z-index:9;touch-action:none;user-select:none;opacity:0;transition:opacity .14s}
+.wb-split:hover,.wb-split.dragging,.wb-split:focus-visible{opacity:1}
+.wb-split.right{width:9px;transform:translateX(-40%);cursor:col-resize}
+.wb-split.top{height:10px;transform:translateY(-55%);cursor:row-resize}
+.wb-split:before{content:"";position:absolute;border-radius:20px;background:var(--accent)}
+.wb-split.right:before{inset:30% 3px}.wb-split.top:before{inset:3px 36%}
+body .wb-max{position:fixed!important;inset:calc(var(--h) + 8px) var(--wb-right,14px) 12px 14px!important;z-index:30!important;width:auto!important;height:auto!important;max-height:none!important;box-shadow:0 0 0 20px var(--light)!important}
+body.wb-size-strip #sample-tile>*,body.wb-size-strip #sample-tile .scene-tools{--frames-h:clamp(102px,var(--wb-strip),31cqh)}
+body.wb-size-log #overview #log-home{flex:0 0 min(var(--wb-log),47vh)}
+body.wb-size-out #output #big-log{flex:0 0 min(var(--wb-out),55vh)}
+body.wb-size-table #tables #table-content{flex:0 0 min(var(--wb-table),54vh)}
+@container (min-width:681px){
+  body.wb-size-left #project:not(.has-files):not(.focus-view){grid-template-columns:clamp(190px,var(--wb-left),42%) minmax(0,1fr)}
+  body.wb-size-inspector #project:not(.has-files):not(.focus-view){grid-template-rows:var(--tool) minmax(110px,1fr) minmax(150px,min(var(--wb-inspector),69vh))}
+  body.wb-size-panel #overview:not(.log-only) #panels{grid-template-columns:minmax(245px,clamp(30%,var(--wb-panel),68%)) minmax(245px,1fr)}
+}
+@container viewport (min-width:480px) and (max-width:674px) and (min-height:590px){
+  #sample-tile>*{--frames-h:108px}
+  #sample-tile #frame-cards{position:absolute;inset:auto 10px 10px;height:var(--frames-h);display:grid;grid-auto-flow:column;grid-auto-columns:minmax(164px,1fr);gap:8px}
+  #sample-tile:has(#frame-cards:not(.hide)) :is(#stage,.scene-tools){bottom:calc(var(--frames-h) + 115px)}
+  #sample-tile:has(#frame-cards:not(.hide)) #transport{bottom:calc(var(--frames-h) + 20px)}
+  #sample-tile .frame-card{padding:9px 13px 0;border-radius:16px}
+  #sample-tile .frame-value strong{font-size:20px}
+  #sample-tile #demo-trends{display:inline-flex;grid-area:2/2;margin-right:88px;z-index:1;width:26px;height:26px}
+}
+@container viewport (max-width:530px){#main #wb-timeline{display:none}}
+@media(max-width:1190px){:root .titlebar .top-actions{gap:2px}:root .titlebar .top-actions .icon{width:24px}:root .titlebar>.sep{display:none}}
+@media(max-width:1090px){:root .titlebar #rail .nav{padding-inline:9px}:root .titlebar .brand{font-size:15px}:root .titlebar .top-actions .btn{padding-inline:6px}}
+
+#metrics .metric.wb-metric :is(.value,.metric-top,.metric-bottom,.value small,.metric-top svg){color:var(--ink)}
+#metrics .metric.wb-metric:after{content:"";position:absolute;inset:-16%;pointer-events:none;filter:blur(14px);opacity:.78;background:radial-gradient(ellipse 19% 30% at 78% 35%,var(--bloom),transparent 90%),radial-gradient(ellipse 30% 53% at 80% 68%,var(--pool),transparent 88%)}
+.wb-palettes button{grid-template-columns:minmax(0,1fr);justify-content:stretch}
+.wb-row .push{flex:1}
+#tm-export #tm-progress:empty{display:none}

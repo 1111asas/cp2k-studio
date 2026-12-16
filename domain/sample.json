@@ -1,0 +1,123 @@
+{
+  "status": "loaded",
+  "step": null,
+  "completed": null,
+  "total": null,
+  "startStep": null,
+  "progress": null,
+  "etaSeconds": null,
+  "secondsPerStep": null,
+  "timeFs": null,
+  "temperature": null,
+  "energy": null,
+  "energyLabel": "势能",
+  "energyUnit": "Ha",
+  "residual": null,
+  "residualKind": null,
+  "residualLabel": "SCF 收敛指标",
+  "runType": "REFTRAJ",
+  "scfIteration": null,
+  "scfCycle": 0,
+  "scfCycleRows": 0,
+  "scfConverged": null,
+  "scfConvergence": null,
+  "scfEnergy": null,
+  "kineticEnergy": null,
+  "totalEnergy": null,
+  "conservedEnergy": null,
+  "energyDrift": null,
+  "pressure": null,
+  "cellVolume": null,
+  "warnings": 0,
+  "lastWarning": null,
+  "diagnostic": null,
+  "error": null,
+  "series": {
+    "energy": [],
+    "temperature": [],
+    "kineticEnergy": [],
+    "totalEnergy": [],
+    "conservedEnergy": [],
+    "timeFs": [],
+    "energyDrift": [],
+    "pressure": [],
+    "cellVolume": [],
+    "scfEnergy": [],
+    "scfDelta": [],
+    "scfSeconds": [],
+    "residual": [],
+    "scf": [],
+    "secondsPerStep": [],
+    "distance": [
+      {
+        "x": 1,
+        "y": 4
+      },
+      {
+        "x": 2,
+        "y": 2
+      },
+      {
+        "x": 3,
+        "y": 3
+      },
+      {
+        "x": 4,
+        "y": 3.55
+      },
+      {
+        "x": 5,
+        "y": 4.1
+      },
+      {
+        "x": 6,
+        "y": 3.45
+      },
+      {
+        "x": 7,
+        "y": 3.1
+      },
+      {
+        "x": 8,
+        "y": 2.45
+      },
+      {
+        "x": 9,
+        "y": 2.1
+      },
+      {
+        "x": 10,
+        "y": 4
+      },
+      {
+        "x": 11,
+        "y": 4
+      },
+      {
+        "x": 12,
+        "y": 4
+      }
+    ]
+  },
+  "title": "五水分子 · QM/MM",
+  "project": "5H2O_adaptive",
+  "source": "5H2O_adaptive.xyz",
+  "trajectory": "5H2O_adaptive.xyz",
+  "method": "QM/MM",
+  "durationFs": null,
+  "periodic": "XYZ",
+  "cell": [
+    20,
+    20,
+    20
+  ],
+  "atomCount": 15,
+  "frameCount": 12,
+  "distanceLabel": "O7 – O10 距离",
+  "distanceUnit": "Å",
+  "distanceAtoms": [
+    7,
+    10
+  ],
+  "log": "CP2K 2026.2 · 5H2O_adaptive.xyz\n参考构型    O7 – O10 距离 (Å)\n       1    4.000\n       2    2.000\n       3    3.000\n       4    3.550\n       5    4.100\n       6    3.450\n       7    3.100\n       8    2.450\n       9    2.100\n      10    4.000\n      11    4.000\n      12    4.000"
+}
