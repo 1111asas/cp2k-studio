@@ -15,7 +15,11 @@ files = set(root.glob("*.cjs"))
 files.update(root / file for file in [
     ".gitignore", "package.json", "open-vmd.tcl", "README.md", "LICENSE",
     "THIRD_PARTY.md", "CHANGELOG.md", "AGENT_GUIDE.md",
-    "docs/workspace.png", "docs/analysis.png", "CONTRIBUTING.md",
+    "CONTRIBUTING.md", "docs/cover.png", "docs/carbon.png",
+    "docs/engine.png", "docs/dynamics.png", "docs/structure.png",
+    "docs/scf.png", "docs/keywords.png", "docs/jobs.png", "docs/imports.png",
+    "docs/ssh.png", "docs/slurm.png", "docs/mcp.png", "docs/api.png",
+    "docs/model-menu.png", "docs/groups.png", "docs/rdf.png", "docs/rdf-result.png",
     "docs/start.md", "docs/input.md", "docs/analysis.md", "docs/ssh.md",
     "docs/en.md", "docs/faq.md",
 ])

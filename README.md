@@ -1,67 +1,63 @@
-<div align="center">
+![CP2K Studio · Graphical Interface for CP2K](docs/cover.png)
 
-# CP2K Studio
+<p align="center">
+  <a href="https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-2.0.8-ui-cp2k-Setup.exe"><strong>Windows 安装包</strong></a>　·　
+  <a href="https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-2.0.8-ui-cp2k-Portable.zip">便携版</a>　·　
+  <a href="https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-2.0.6-SSH-1080p.mp4">演示视频</a>　·　
+  <a href="docs/start.md">使用文档</a>　·　
+  <a href="docs/en.md">English</a>
+</p>
 
-**面向 Windows 的 CP2K 图形界面（GUI），从官方算例上手，支持 SSH 远程计算和 MCP 接入。**
+**CP2K Studio 是面向 Windows 的开源 CP2K 图形界面，支持本机计算、SSH 远程计算和 MCP 接入。** 导入结构后，就能在面板里设置计算参数，生成完整的 `.inp` 文件。面板和输入原文可以对照查看，方便初学者熟悉 CP2K 的关键词和文件结构。
 
-[下载安装包](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-2.0.8-ui-cp2k-Setup.exe)　·　[便携版](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-2.0.8-ui-cp2k-Portable.zip)　·　[演示视频](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-2.0.6-SSH-1080p.mp4)　·　[English](docs/en.md)
-
-</div>
-
-CP2K Studio 把输入编辑、作业提交和轨迹分析放在同一个桌面窗口里。初次接触 CP2K，可以从自带的水分子算例入手，对照图形面板和 `.inp` 原文理解参数。已有的计算目录也能直接打开。计算可在本机运行，也可通过 SSH 提交到服务器。Codex、Claude Code 和 Antigravity 可通过 MCP 操作工作台。
-
-![CP2K Studio 工程视图与结构预览](docs/workspace.png)
+已经在集群上跑起来的计算也能直接接入。Studio 会把输入、日志、能量和轨迹关联起来，按计算步显示曲线和结构。Codex、Claude Code 和 Antigravity 可以通过 MCP 读取这份数据，在工作台里定位构型、选择原子和绘图。
 
 ## 核心功能
 
-### 图形化输入与计算设置
+### 输入编辑与计算设置
 
-- 从结构文件、轨迹中的某一帧或已有 CP2K 输入建立计算，内置官方 H₂O 和 H₂O-32 算例。
-- 在参数面板设置计算类型、泛函、基组、赝势、SCF 求解方法和分子动力学参数。
-- 在完整参数树中查找关键词、预览输入差异，支持导入与计算程序版本匹配的 XML 定义。
+- 从结构文件、已有输入或轨迹中的一帧建立计算，设置晶胞、周期边界、泛函、基组、赝势和 SCF 求解方法。
+- 完整参数树支持按关键词搜索、查看默认值和预览原文差异。不同版本的 CP2K 可导入对应的 XML 输入定义。
 
-### 远程计算与作业管理
+### 远程服务器与作业管理
 
-- 通过 SSH 浏览服务器目录、编辑输入、上传和下载文件。可保存多个服务器配置，支持 OpenSSH 别名、私钥和密码。
-- 使用 Slurm 提交集群作业，或在普通 Linux 服务器上通过 nohup 后台运行。关闭窗口后，重新连接即可继续监控。
-- 检测当前账户的队列，识别自定义作业名和独立运行目录。日志匹配不明确时，可按 JobID 手动关联目录。
+- 通过 SSH 管理多台服务器，浏览远程目录、编辑输入，在 Slurm 集群或普通 Linux 服务器上提交后台计算。
+- 「检测计算」能找到从终端或其他程序提交的作业，关联输入、日志和轨迹。关闭 Studio 后，远程作业继续运行。
+
+### 结构、轨迹与数据分析
+
+- 结构视图与曲线按 MD 步号关联。温度或能量出现异常时，可以查看对应的原子构型。
+- 按元素、原子编号或自定义分组统计键长、键角、配位数和径向分布函数（RDF），导出 Excel 数据、矢量图和高清结构图。
 
 ### MCP 与内置助手
 
-- Codex、Claude Code 和 Antigravity 可通过本机 MCP 查询计算进度、切换轨迹帧、选择原子和调用分析工具。
-- 右侧助手支持本地摘要、OpenAI 兼容接口、Anthropic、Ollama 和本机 Codex CLI。
-- 工作台操作使用独立的 `@` 指令。普通对话不会切换页面，计算提交和停止由用户在 GUI 中确认。
+- 右侧助手和外部 MCP 客户端共用工作台指令。`@最高 温度` 定位温度最高时的结构，`@RDF对比 Si O 100` 对比首尾各 100 帧的 Si–O 径向分布。
+- 只有独立的 `@` 指令会操作界面。普通对话保留当前视图，计算提交和停止在桌面端确认。
 
-### 轨迹与数据分析
-
-- 联动显示三维结构、计算日志和曲线，查看 SCF 残差、温度、能量和步耗时。
-- 按元素或自定义分组选择原子，分析距离、键角、配位数和径向分布函数（RDF），对比轨迹的不同时间段。
-- 调整晶胞显示、模型材质和配色，导出高清结构图、科研曲线和 Excel 数据。
-
-![结构、时间轴与计算曲线联动](docs/analysis.png)
+![在右侧助手中发送 @选中 1 4，结构视图标出两个原子及其间距](docs/carbon.png)
 
 ## 快速开始
 
-1. 从 [Releases](https://github.com/1111asas/cp2k-studio/releases/latest) 下载 Windows x64 安装包，或完整解压便携版并运行 `CP2K Studio.exe`。
-2. 在「打开 → 识别计算目录」载入已有结果，或从「新建计算」选择官方算例。
-3. 本机计算在「设置 → 计算引擎」检测环境。远程计算从左上角「本机 → 添加服务器」连接，再到「计算设置」提交。
+1. **安装**　Windows x64 安装包提供开始菜单入口。便携版完整解压后运行 `CP2K Studio.exe`。
+2. **工程**　「打开 → 识别计算目录」载入已有结果。「新建计算」从结构或输入文件创建草稿。
+3. **计算**　「设置 → 计算引擎」配置本机程序。左上角「本机 → 添加服务器」配置 SSH。「计算设置 → 准备运行」显示工作目录和并行参数。
 
-查看结果和编辑输入可离线使用。内置 CP2K 2026.2 SSMP 通过 WSL2 运行，需要 x86-64 Linux 发行版。本机多进程计算可配置外部 MPI 版本。远程计算使用服务器上的 CP2K。
+编辑输入和分析结果可离线使用。内置 CP2K 2026.2 SSMP 通过 WSL2 运行。远程计算使用服务器上的 CP2K，本机无需安装 WSL2。
 
 ## 文档索引
 
-| 模块 | 说明 | 链接 |
+| 模块 | 说明 | 文档 |
 | --- | --- | --- |
-| 安装与入门 | WSL2、并行设置、单水分子算例和结果核对 | [入门教程](docs/start.md) |
-| 工程与参数 | 结构导入、输入原文、参数树和轨迹输出 | [计算设置](docs/input.md) |
-| 服务器 | SSH 认证、Slurm 资源、作业检测与重连 | [远程计算](docs/ssh.md) |
-| MCP 与助手 | 客户端连接、模型服务和指令示例 | [接入指南](AGENT_GUIDE.md) |
-| 分析与导出 | 实时监控、原子分组、RDF 和绘图 | [分析教程](docs/analysis.md) |
-| 故障排查 | 引擎、只读输入、日志与轨迹匹配 | [常见问题](docs/faq.md) |
-| 开发 | 环境准备、测试、构建和打包 | [构建说明](packaging/README.md) |
+| 安装与使用 | 运行环境、工程文件、计算提交与结果查看 | [通用流程](docs/start.md) |
+| 计算设置 | 结构导入、参数面板、关键词检索、轨迹输出 | [输入文件](docs/input.md) |
+| 远程计算 | SSH 认证、Slurm 资源、作业检测、断线重连 | [服务器配置](docs/ssh.md) |
+| 数据分析 | 轨迹、原子分组、RDF、绘图与数据导出 | [分析工具](docs/analysis.md) |
+| MCP 与助手 | 客户端连接、模型接口、工作台指令 | [接入说明](AGENT_GUIDE.md) |
+| 故障排查 | 引擎、只读输入、远程任务与文件匹配 | [故障排查](docs/faq.md) |
+| 开发 | 依赖、测试、Windows 构建与打包 | [构建说明](packaging/README.md) |
 
 ## 相关资源与许可
 
-[更新日志](CHANGELOG.md) · [官方算例来源](examples/README.md) · [水分子结果包](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/SSH-H2O-Replay.zip) · [视频说明](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-2.0.6-Credits.txt) · [贡献指南](CONTRIBUTING.md) · [反馈问题](https://github.com/1111asas/cp2k-studio/issues)
+[版本与下载](https://github.com/1111asas/cp2k-studio/releases/latest) · [更新日志](CHANGELOG.md) · [官方算例来源](examples/README.md) · [视频说明](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-2.0.6-Credits.txt) · [贡献指南](CONTRIBUTING.md) · [问题反馈](https://github.com/1111asas/cp2k-studio/issues)
 
-CP2K Studio 是独立维护的社区项目，采用 [GPL-2.0-or-later](LICENSE) 许可。[CP2K](https://github.com/cp2k/cp2k) 和其他依赖保留各自的[许可证与署名](THIRD_PARTY.md)。发行页提供工作台源码、对应版本的 CP2K 源码和 SHA-256 校验值。
+CP2K Studio 是独立维护的社区项目，采用 [GPL-2.0-or-later](LICENSE) 许可。结构截图中的 [C₆₀ 坐标](https://github.com/cp2k/cp2k/blob/v2026.2/tests/Fist/sample_xyz/c60.xyz)来自 CP2K 官方测试集。CP2K 与其他依赖的许可见[第三方声明](THIRD_PARTY.md)。

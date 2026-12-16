@@ -1,45 +1,47 @@
-[中文首页](../README.md)
+![CP2K Studio · Graphical Interface for CP2K](cover.png)
 
-# CP2K Studio
+[中文首页](../README.md) · [Windows installer](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-2.0.8-ui-cp2k-Setup.exe) · [Portable ZIP](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-2.0.8-ui-cp2k-Portable.zip) · [Demo video](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-2.0.6-SSH-1080p.mp4) · [Releases](https://github.com/1111asas/cp2k-studio/releases/latest)
 
-CP2K Studio is an independent Windows x64 desktop interface for [CP2K](https://github.com/cp2k/cp2k). Its current interface is in Chinese. Use it to prepare inputs, run calculations on a local machine or Linux cluster, monitor convergence, and inspect structures alongside their trajectories.
+**CP2K Studio is an open-source Windows GUI for CP2K with SSH, Slurm and MCP support.** The parameter editor shows how settings map to the original `.inp` file, so new users can learn CP2K syntax while working with their own structures. Existing inputs, result directories and running jobs open in the same workspace.
 
-[Windows installer](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-2.0.8-ui-cp2k-Setup.exe) · [Portable ZIP](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-2.0.8-ui-cp2k-Portable.zip) · [Demo video](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-2.0.6-SSH-1080p.mp4) · [Checksums and source](https://github.com/1111asas/cp2k-studio/releases/latest)
+The desktop interface is in Chinese. The menu names below match the Windows application.
 
-![Five water molecules in the desktop workspace](workspace.png)
+## Installation and compute environments
 
-## Try the viewer without installing a solver
+The installer creates a Start menu entry. The portable version runs from `CP2K Studio.exe` in the extracted directory. Both Windows x64 packages are unsigned. Input editing and result analysis work offline.
 
-Run Setup or fully extract the portable ZIP and start `CP2K Studio.exe`. Both Windows packages are unsigned. Download and extract the [H₂O replay](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/SSH-H2O-Replay.zip). Choose 打开 → 识别计算目录 (Open → Identify calculation directory) and select the H2O folder. In 分析 (Analysis), inspect six frames from a five-step NVE run. The temperature at the last step is about 263.20 K.
+| Environment | Configuration |
+| --- | --- |
+| Bundled CPU engine | CP2K 2026.2 SSMP runs on an initialized x86-64 Linux distribution under WSL2. It uses one process and a configurable number of OpenMP threads. |
+| External CP2K | 设置 → 计算引擎 (Settings → Engine) accepts a Windows or WSL executable, a data directory and a matching MPI launcher. |
+| Remote Linux server | 本机 → 添加服务器 (Local → Add server) accepts a host, port, username and key or password, or an existing Windows OpenSSH alias. Only the server needs CP2K. |
 
-The startup scene is a separate set of 12 QM/MM reference geometries. Select atoms 7 and 10 to inspect the oxygen distance. Use a sufficiently sampled trajectory with a verified cell and periodicity for quantitative RDF analysis.
+## Input editor
 
-## Run locally
+新建计算 (New calculation) accepts structure files, existing inputs and individual trajectory frames. The editor covers cell geometry, boundary conditions, basis sets, pseudopotentials, SCF methods and molecular dynamics. 完整参数树 (Keyword tree) searches the CP2K input definition and previews changes before applying them to the draft.
 
-The bundled CP2K 2026.2 SSMP executable requires WSL2 and an initialized x86-64 Linux distribution. Choose 设置 → 计算引擎 (Settings → Engine) and click 检测运行环境 (Detect environment). Start with one MPI process and one OpenMP thread. Increase OpenMP threads for local parallelism or configure an external MPI build with a compatible launcher.
+![Keyword search and a proposed change to EPS_SCF](keywords.png)
 
-Choose 新建计算 → 官方示例 · H₂O (New calculation → H₂O). Inspect the five MD steps, 0.1 fs time step and basis files. Click 准备运行 (Prepare), review the working directory and preflight report, then 确认启动 (Start). Use 任务 (Jobs) to inspect the log. An attached job shows a read-only snapshot. 返回编辑草稿 restores the previous draft.
+## Job submission and monitoring
 
-## Use SSH
+准备运行 (Prepare run) shows the working directory, parallel resources and file dependencies. 确认启动 (Confirm launch) starts the job. Remote jobs run under Slurm or nohup and continue after Studio disconnects.
 
-Open 本机 → 添加服务器 (Local → Add server). Use a Windows OpenSSH alias with the port and username left blank, or enter the host, port, username and a key or password. Verify the host fingerprint on the first direct connection. In 计算与调度 (Compute and scheduler), choose Slurm or nohup, set the remote CP2K executable and data directory if needed, and enter the site's module commands. The Linux host needs Bash, GNU utilities and a working CP2K installation.
+任务 → 检测计算 (Jobs → Detect calculations) lists external processes or the current account’s Slurm jobs. A job with a custom name or no output yet remains visible. 关联目录 (Link directory) associates a job ID with the directory where CP2K writes its files. External jobs open in read-only mode.
 
-Use 浏览远程目录 (Browse remote directory) and 识别此目录 (Identify this directory) for existing results. For new jobs choose 准备远程运行 (Prepare remote run), review resources and a fresh directory, then confirm. Reconnect with the same profile to follow a submitted job. Studio can stop its own verified jobs. External processes are attached read-only.
+打开 → 识别计算目录 (Open → Identify calculation directory) groups existing inputs, output logs, energy records and position trajectories. The analysis view links structures to recorded MD steps. It supports atom groups, distances, angles, coordination numbers, radial distribution functions and data export.
 
-## Connect Codex, Claude Code or Antigravity
+## MCP and the assistant
 
-Open 设置 → 智能体 · MCP, select 启用连接 (Enable) and 测试连接 (Test), then click 连接 (Connect) beside the desired Windows client. Reload its MCP configuration and keep Studio open. Send `@trajectory` and then `@frame 2` as separate messages. The most recently focused workspace should respond. `@status` reads the current summary and `@scan` looks for running calculations. Only complete explicit commands control the interface. Launch and stop jobs in Studio.
+设置 → 智能体 · MCP (Settings → Agents · MCP) contains the local connection controls for Codex, Claude Code and Antigravity. 启用连接 enables the bridge, 测试连接 checks it, and 连接 adds Studio to the selected Windows client’s configuration. The client loads the entry on restart or configuration reload.
 
-The film includes a conceptual Codex workflow and illustrative reaction data. It does not report an observed chemical reaction. See the [credits](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-2.0.6-Credits.txt).
+The sidebar and external clients use explicit `@` commands. For example, `@scan` lists current calculations, `@status` returns the active job summary and `@frame 20` displays a saved frame. Ordinary conversation leaves the view unchanged. Job submission and termination require confirmation in Studio.
 
-## Development
+![Studio's client configuration for Codex, Claude Code and Antigravity](mcp.png)
 
-The desktop code is licensed under [GPL-2.0-or-later](../LICENSE). See [third-party notices](../THIRD_PARTY.md) for CP2K, data and bundled dependencies. For a local unit test in WSL with Node.js 22, run the following from the source root.
+## Documentation and license
 
-```bash
-npm ci --prefix agent-sdk
-node agent-sdk/bundle.cjs
-npm test
-```
+[Installation](start.md) · [Inputs](input.md) · [Remote jobs](ssh.md) · [Analysis](analysis.md) · [MCP and model providers](../AGENT_GUIDE.md) · [Troubleshooting](faq.md)
 
-[Build instructions](../packaging/README.md) · [Contributing](../CONTRIBUTING.md) · [Report an issue](https://github.com/1111asas/cp2k-studio/issues)
+Studio is an independent community project licensed under [GPL-2.0-or-later](../LICENSE). [Third-party notices](../THIRD_PARTY.md) cover CP2K, data files and other dependencies.
+
+[Build instructions](../packaging/README.md) · [Contributing](../CONTRIBUTING.md) · [Issue tracker](https://github.com/1111asas/cp2k-studio/issues)
