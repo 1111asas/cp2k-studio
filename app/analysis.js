@@ -304,6 +304,39 @@ window.StudioScience=(()=>{
       }],['查看数据',null,true]]);
     for(const rect of all('#ta-heat [data-cell]'))rect.onclick=wrap(()=>{$('dialog').close();return locate(cells[+rect.dataset.cell].frame);});
   }
+  function chartPreview(series,xLabel,yLabel,escapeHtml){
+    let xmin=Infinity,xmax=-Infinity,ymin=Infinity,ymax=-Infinity;
+    for(const data of series)for(const {x,y} of data.points){
+      if(!Number.isFinite(x)||!Number.isFinite(y))continue;
+      xmin=Math.min(xmin,x);xmax=Math.max(xmax,x);ymin=Math.min(ymin,y);ymax=Math.max(ymax,y);
+    }
+    if(!Number.isFinite(xmin))return '';
+    const xPos=x=>xmax===xmin?355:76+558*(x-xmin)/(xmax-xmin);
+    const yPos=y=>ymax===ymin?87:150-124*(y-ymin)/(ymax-ymin);
+    let html='<svg class="ta-chart" role="img" aria-label="'+escapeHtml(yLabel)+'" viewBox="0 0 660 198">'+
+      '<path d="M76 26V150H634" stroke="currentColor" opacity=".45" fill="none"/>'+
+      '<text x="76" y="15">'+escapeHtml(yLabel)+'</text><text x="355" y="190" text-anchor="middle">'+escapeHtml(xLabel)+'</text>';
+    const tick=(x,y,v,anchor)=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'">'+short(v)+'</text>';
+    html+=tick(xPos(xmin),167,xmin,'middle')+tick(68,yPos(ymin)+4,ymin,'end');
+    if(xmax!==xmin)html+=tick(634,167,xmax,'middle');
+    if(ymax!==ymin)html+=tick(68,30,ymax,'end');
+    for(const [i,data] of series.entries()){
+      const color=i?'var(--ink)':'var(--accent)';
+      const samples=[],step=Math.max(1,Math.ceil(data.points.length/2400));
+      for(let k=0;k<data.points.length;k++){
+        const {x,y}=data.points[k];
+        if(k%step&&k!==data.points.length-1||!Number.isFinite(x)||!Number.isFinite(y))continue;
+        samples.push([xPos(x).toFixed(2),yPos(y).toFixed(2)]);
+      }
+      if(samples.length===1)html+='<circle cx="'+samples[0][0]+'" cy="'+samples[0][1]+'" r="3" fill="'+color+'"/>';
+      else html+='<polyline fill="none" stroke="'+color+'" stroke-width="1.8" '+(i?'stroke-dasharray="6 3" ':'')+'points="'+samples.join(' ')+'"/>';
+      if(series.length>1){
+        const lx=493+i*79;
+        html+='<path d="M'+lx+' 11h22" stroke="'+color+'" stroke-width="2" '+(i?'stroke-dasharray="6 3"':'')+'/><text x="'+(lx+28)+'" y="15">'+(i?'末段':'首段')+'</text>';
+      }
+    }
+    return html+'</svg>';
+  }
   function publish(c,o,r,other){
     const {x,y}=resultLabels(c,o,r),isRdf=radial.includes(o.mode),pick=makePick(c,r,o);
     const suffix=o.mode==='planar'?' · '+o.plane:fromCoordinates.includes(o.mode)?' · '+o.axes:'';
@@ -332,7 +365,8 @@ window.StudioScience=(()=>{
         const curves=pair.map(d=>({name:d.name,xLabel,yLabel,points:d.points.map(p=>({x:p.upper,y:p.coordination}))}));
         StudioGraphs.overlay(curves,{title:o.tag+' · '+yLabel,xLabel,yLabel,radial:true,cutoff:o.cutoff});
       };
-      r.summary='首段 '+r.summary+'。末段 '+describe(o.mode,other,c,o);
+      other.summary=describe(o.mode,other,c,o);
+      r.summary='首段 '+r.summary+'。末段 '+other.summary;
     }
     if(isRdf){
       r.summary=radialSummary(o,r,other)+r.summary;
@@ -342,8 +376,28 @@ window.StudioScience=(()=>{
         if(other)column('末段 · '+name,()=>other.reference.coordination);
       }
     }
-    CPPlots.showSeries((other?'首段 · ':'')+title,x,y,r.points);
+    const inlineResult=o.inline?$('ta-inline-result'):null;
+    CPPlots.showSeries((other?'首段 · ':'')+title,x,y,r.points,{reveal:!inlineResult});
     if(other)sheet.data.columns[1]=first+y;
+    const note=isRdf?'峰谷用 5 箱三角窗口辅助定位，短轨迹的局部起伏会影响峰谷位置。'+
+      (r.reference?'固定半径按原始距离严格小于该值计数。':other?'首尾累计值按相同分箱上界比较。':'候选首谷的邻居数按该箱上界统计。'):'';
+    const escapeHtml=v=>typeof esc==='function'?esc(v):String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    if(inlineResult&&typeof inlineResult.querySelector==='function'){
+      const btns=[['查看数据表',()=>go('tables'),true]];
+      if(compare)btns.push(['首尾对比',()=>compare()]);
+      if(compareCoordination)btns.push(['累计'+cn,()=>compareCoordination()]);
+      if(r.closest)btns.push(['最近原子对',async()=>{await StudioTimeline.locate(r.closest.frame);const v=window.modelViewer();reveal(v,r.closest.indices);v.fitSelection();}]);
+      if(r.peaks?.peak&&pick)btns.push(['定位首峰',()=>pick(r.peaks.peak.x)]);
+      if(r.joint)btns.push(['二维热图',()=>openMap()]);
+      const chart=r.joint?'':chartPreview(other?[r,other]:[r],x,y,escapeHtml);
+      inlineResult.innerHTML='<div class="ta-result"><b>'+escapeHtml(title)+'</b>'+chart+'<p>'+escapeHtml(r.summary)+'</p><div class="ta-meta">'+escapeHtml(note)+'</div><div class="row ta-actions"></div></div>';
+      const bar=inlineResult.querySelector('.ta-actions');
+      for(const [lbl,fn,pri] of btns){
+        const b=document.createElement('button');b.className='btn'+(pri?' primary':'');b.textContent=lbl;b.onclick=wrap(fn);bar.append(b);
+      }
+      inlineResult.hidden=false;
+      inlineResult.scrollIntoView?.({block:'nearest'});
+    }
     const detail=()=>{
       const actions=[['关闭']];
       if(compare)actions.push(['首尾对比',()=>{$('dialog').close();compare();return false;},true]);
@@ -352,8 +406,6 @@ window.StudioScience=(()=>{
         await StudioTimeline.locate(r.closest.frame);const v=window.modelViewer();reveal(v,r.closest.indices);v.fitSelection();
       }]);
       if(r.peaks?.peak&&pick)actions.push(['定位首峰',()=>pick(r.peaks.peak.x),true]);
-      const note=isRdf?'峰谷用 5 箱三角窗口辅助定位，短轨迹的局部起伏会影响峰谷位置。'+
-        (r.reference?'固定半径按原始距离严格小于该值计数。':other?'首尾累计值按相同分箱上界比较。':'候选首谷的邻居数按该箱上界统计。'):'';
       modal('分析结果','<div id="ta-result"><b>'+esc(title)+'</b><p>'+esc(r.summary)+'</p><div class="ta-meta">'+esc(note)+'</div></div>',actions);
     };
     const openMap=()=>heatmap(r,async frame=>{
@@ -368,7 +420,7 @@ window.StudioScience=(()=>{
       sheet.file.text=[data.columns.map(s=>'"'+s.replaceAll('"','""')+'"').join(','),...data.rows.map(row=>row.join(','))].join('\n');
     }
     sheet.data.warnings=[r.summary];paintTable();
-    if(compare)compare();
+    if(compare&&!inlineResult)compare();
     if(r.joint)openMap();
     if(binned.includes(o.mode)&&!r.events&&o.mode!=='joint')toast('范围内没有命中的样本，请核对分组与截断半径。');
   }
@@ -423,33 +475,54 @@ window.StudioScience=(()=>{
     }
     const result=await works[0].result(breathe);result.timed=timed;
     const other=count?await works[1].result(breathe):null;
-    if(other)result.comparison=other;
+    const frameRange=(start,size)=>({first:r.first+start*r.stride,last:r.first+(start+size-1)*r.stride,stride:r.stride});
+    result.range=frameRange(0,count||r.frames);
+    if(other){other.range=frameRange(r.frames-count,count);result.comparison=other;}
     if(!result.points.length)throw Error('所选范围没有有效样本。');
+    if(opts.active&&!opts.active())throw Error('分析已取消。');
     if(context().key!==c.key)throw Error('读取期间轨迹已切换，请重新分析。');
     if(c.demo&&!source?.file&&(!trajectory||trajectory.example))await loadSample(previewFrame);
     publish(c,o,result,other);return result;
   }
 
-  function open(initial,restore){
+  let mountedSignature='';
+  function mountInline(host,initial,restore){
+    if(!host)return;
     let c;
-    try{c=context();}catch{return modal('轨迹分析','请先打开轨迹或带位置数据的计算目录。',[['取消'],['打开轨迹',()=>{setTimeout(wrap(()=>importFiles('data')),0);},true]]);}
-    pause();pausePreview();
+    try{c=context();}catch{
+      mountedSignature='';host.sheetRef=null;
+      host.innerHTML='<div class="card ta-empty"><strong>未载入位置轨迹</strong><p class="meta">请先打开轨迹或带位置数据的计算目录，再运行 RDF、配位、距离、键角或 MSD 统计。</p><button type="button" class="btn primary" id="ta-open-traj">打开结构与轨迹</button></div>';
+      host.querySelector('#ta-open-traj').onclick=wrap(()=>importFiles('data'));
+      return;
+    }
     const {n,symbols,indices:ids,unique}=c;
+    const scope=window.StudioTimeline?.state?.(c.demo?sampleMeta:c.ref)||{};
+    const signature=JSON.stringify([inferenceKey(c),n,ids,scope.first,scope.last,groups(c).map(g=>g.name)]);
+    if(!initial&&!restore&&signature===mountedSignature&&host.querySelector('#ta-form')){
+      // Preserve the completed graph and the user's settings while returning from the table.
+      if(host.sheetRef!==sheet){
+        const prior=host.querySelector('#ta-inline-result');
+        if(prior){prior.hidden=true;prior.replaceChildren();}
+        host.sheetRef=null;
+      }
+      return;
+    }
+    mountedSignature=signature;host.sheetRef=null;
     const mode=initial||(ids.length===3?'angle':c.geo.dim>=2?'rdf':ids.length===2?'distance':'distribution');
     const input=(label,id,v,min,max,step=1,optional=false)=>`<label class="field"><span>${label}</span><input type="number" ${optional?'':'required'} id="ta-${id}" value="${v}" min="${min}" max="${max}" step="${step}"></label>`;
     const select=(label,id,items,value)=>`<label class="field"><span>${label}</span><select id="ta-${id}">${options(items,value)}</select></label>`;
     const choices=items=>Object.entries(items).map(([value,label])=>({value,label}));
     const target=[...new Set([...unique,...groups(c).map(g=>g.name),...(unique.includes('O')&&unique.some(s=>['H','D','T'].includes(s))?reserved:['基底','溶液']),'全部',...(ids.length?['已选']:[])])];
     const atom=i=>Math.min(symbols.length,(ids[i]??i)+1);
-    const fmt=c.axes||'无周期',scope=window.StudioTimeline?.state?.(c.demo?sampleMeta:c.ref)||{};
+    const fmt=c.axes||'无周期';
     const planes=['XY','XZ','YZ'].filter(p=>[...p].every(s=>c.axes.includes(s)));
     const labels=['原子 A','原子 B','原子 C'];
     const defaults={coordination:2.5,bondAngle:2,bondLength:2,hbond:3};
     const pair=pairModes.includes(mode);
     const preferred=mode==='hbond'&&unique.includes('O')?'O':null;
     const min=(c.scene.origin||[0,0,0])[2],max=min+(c.scene.lengths?.[2]||30);
-    modal('轨迹分析',`<div id="ta-form">
-      <div class="ta-meta"><span>${esc(c.ref.name||'当前轨迹')}　·　${n} 帧　·　${symbols.length} 原子　·　${fmt}</span><button class="link" id="ta-groups">原子分组</button></div>
+    host.innerHTML=`<div class="card ta-inline-card"><div id="ta-form">
+      <div class="ta-meta"><span>${esc(c.ref.name||'当前轨迹')}　·　${n} 帧　·　${symbols.length} 原子　·　${fmt}</span><div class="row"><button type="button" class="link" id="ta-groups">原子分组</button><button type="button" class="btn primary" id="ta-run">生成曲线</button></div></div>
       <div class="ta-fields">${select('分析类型','mode',choices(trajectoryKinds),mode)}
         ${select('统计对象','pair',choices({elements:'元素 / 原子组',indices:'指定原子编号'}),ids.length===2?'indices':'elements')}</div>
       <div class="ta-fields" id="ta-atoms">${labels.map((s,i)=>input(s,'atom'+i,atom(i),1,symbols.length)).join('')}</div>
@@ -465,7 +538,8 @@ window.StudioScience=(()=>{
       <div id="ta-radial"><div class="ta-checks"><label><input type="checkbox" id="ta-layer">按空间分层</label><label><input type="checkbox" id="ta-compare">首尾对比</label></div>
         <div class="ta-fields" id="ta-layers">${select('应用于','apply',choices({both:'两组',a:'中心组',b:'邻居组'}),'both')}${select('方向','layer-axis',['X','Y','Z'],'Z')}${input('下限 / Å','min',min,-1e9,1e9,'any')}${input('上限 / Å','max',max,-1e9,1e9,'any')}</div>
         <div class="ta-fields" id="ta-windows">${input('首段与末段各取多少帧','count','',1,n)}${input('统一配位半径 / Å','coord-radius','',.000001,100000,'any',true)}</div></div>
-      <div id="ta-note" class="note"></div><div id="ta-progress" role="status"></div></div>`,[['取消'],['生成曲线',calculate,true]]);
+      <div id="ta-note" class="note"></div><div id="ta-progress" role="status"></div><div id="ta-error" class="flash error" hidden></div>
+      <div id="ta-inline-result" hidden></div></div></div>`;
     const form=$('ta-form'),get=id=>$('ta-'+id),number=id=>get(id).valueAsNumber;
     const field=(id,on)=>show(get(id).parentElement,on);
     get('dt').placeholder='读取时间戳';
@@ -528,26 +602,35 @@ window.StudioScience=(()=>{
     });
     configure();
     async function calculate(){
-      $('dialog-error')?.remove();
+      get('error').hidden=true;
       for(const el of form.querySelectorAll('input'))if(el.offsetWidth&&!el.reportValidity())return false;
-      const mode=get('mode').value,rdf=radial.includes(mode),active=()=>$('dialog').open&&form.isConnected;
+      const mode=get('mode').value,rdf=radial.includes(mode),active=()=>page==='science'&&form.isConnected&&!host.classList.contains('hide');
       const byId=!get('atoms').classList.contains('hide');
       const opts={mode,a:get('a').value,b:get('b').value,cutoff:number('cutoff'),bins:number('bins'),plane:get('plane').value,
         first:number('first'),last:number('last'),stride:number('stride'),axis:+get('axis').value,axes:get('axes').value,
         normalization:get('norm').value,dt:get('dt').value&&mode!=='rmsf'?number('dt'):undefined,
         scale:number('scale'),formula:get('formula').value.trim(),dh:number('dh'),minAngle:number('min-angle'),
-        compareFrames:rdf&&get('compare').checked?number('count'):0,active,
+        compareFrames:rdf&&get('compare').checked?number('count'):0,active,inline:true,
         progress:(i,n)=>{get('progress').textContent='正在分析　'+i+' / '+n;}};
       if(opts.compareFrames&&get('coord-radius').value)opts.coordRadius=number('coord-radius');
       if(rdf&&get('layer').checked)opts.layer={min:number('min'),max:number('max'),apply:get('apply').value,axis:'XYZ'.indexOf(get('layer-axis').value)};
       if(byId)opts.indices=[0,1,2].slice(0,['angle','joint'].includes(mode)?3:2).map(i=>number('atom'+i)-1);
       const controls=[...form.querySelectorAll('input,select,button')];
       controls.forEach(el=>el.disabled=true);
-      try{get('progress').textContent='正在读取轨迹…';await sleep();if(active())await run(opts);}
-      catch(e){if(!active())return false;get('progress').textContent='';throw e;}
-      finally{controls.forEach(el=>el.disabled=false);}
+      try{
+        get('progress').textContent='正在读取轨迹…';await sleep();
+        if(active()){await run(opts);host.sheetRef=sheet;}
+      }catch(e){if(!active())return false;get('error').textContent=displayError(e);get('error').hidden=false;}
+      finally{if(form.isConnected)get('progress').textContent='';controls.forEach(el=>el.disabled=false);}
     }
+    get('run').onclick=calculate;
   }
-  return {open,editGroups,groups,createGroup,availableGroups,resolveGroup,selectGroup,run,closest};
+  async function open(initial,restore){
+    pause();pausePreview();
+    if(page==='project'&&!liveScene&&!project.files.length&&!trajectory&&sampleMeta)await loadSample(previewFrame);
+    go('science');
+    window.StudioScience21?.setCategory?.('traj',initial,restore);
+  }
+  return {open,mountInline,editGroups,groups,createGroup,availableGroups,resolveGroup,selectGroup,run,closest};
 })();
 

@@ -137,5 +137,18 @@ function registerTerminal({handler,remote,getPrefs,getWindow,root,resources,suit
   });
   ipcMain.on('terminal-input',(event,text)=>{const s=get(event);if(s?.alive&&typeof text==='string')s.pty.write(text);});
   ipcMain.on('terminal-size',(event,c,r)=>{const s=get(event);if(s?.alive&&c>0&&r>0&&c<2000&&r<1500)try{s.pty.resize(c,r);}catch{}});
+      return async (name,args)=>{
+        if(name==='studio_terminals')return [...sessions.values()].map(s=>({id:s.id,shell:s.shell,alive:s.alive,detached:!!s.popup}));
+        const s=sessions.get(args.id)||(args.id==null&&sessions.size===1?[...sessions.values()][0]:null);
+        if(!s||s.wc.isDestroyed())throw Error('请通过 studio_terminals 选择已打开的终端。');
+        if(name==='studio_terminal_write'){
+          if(!s.alive)throw Error('终端会话已结束。');
+          s.pty.write(args.text);return {id:s.id,sent:true};
+        }
+        const count=Math.min(1000,Math.max(1,Number(args.lines)||100));
+        const raw=await s.wc.executeJavaScript(args.selection?'term.getSelection()':
+          '(()=>{const b=term.buffer.active,out=[];for(let i=b.length-1;i>=0&&out.length<'+count+';i--){const v=b.getLine(i)?.translateToString(true)||"";if(v||out.length)out.push(v)}return out.reverse().join("\\n")})()');
+        return {id:s.id,shell:s.shell,alive:s.alive,text:raw.slice(-100000).replace(/((?:password|token|api[_-]?key|authorization|bearer)\s*[:= ]\s*)(?:bearer\s+)?[^\s]+/gi,'$1***').replace(/sk-[\w-]{12,}/g,'***')};
+      };
 }
 module.exports={registerTerminal};

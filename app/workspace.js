@@ -36,13 +36,16 @@ function go(next){
   if(page==='input' && next!=='input') rememberRaw();
   if(next!=='structure'&&next!=='overview')pause();
   const moved=page!==next;page=next;
-  const analysis=['overview','structure','output','tables'].includes(page);
+  const analysis=['overview','structure','output','tables','science'].includes(page);
   all('.page').forEach(el=>show(el,el.id===page));all('.nav').forEach(el=>el.classList.toggle('active',el.dataset.page===(analysis?'overview':page)));
   all('[data-analysis]').forEach(el=>el.classList.toggle('active',el.dataset.analysis===page));
   show($('analysis-tabs'),analysis&&!isPanel);$('main').classList.toggle('analysis',analysis&&!isPanel);
   if(page==='project')paintLibrary();
+  if(page==='modeling')window.StudioModeling?.mount();
+  if(page==='workflow')window.StudioTasks?.mount(page);
+  if(page==='science')window.StudioScience21?.mount();
   $('pop-current').title=page==='project'?'新建独立工程窗口':'在独立窗口打开';
-  show($('pop-current'),!['settings','jobs','tables'].includes(page));
+  show($('pop-current'),!['settings','jobs','tables','modeling','workflow','science'].includes(page));
   for(const [id,home,full,route] of [['view-card','viewer-home','big-view','structure'],['graph-card','graph-home','big-graph','output'],['log-card','log-home','big-log','output']]){
     const dest=$(page==='tables'&&id==='graph-card'?'table-graph':page===route?full:home);if($(id).parentElement!==dest)dest.append($(id));
   }
@@ -50,7 +53,7 @@ function go(next){
   if(page==='jobs'){wrap(loadJobs)();if(scanResult&&!detecting)paintDetected();}if(page==='settings')renderSettings();
   if(page==='input')paintEditor();if(moved)$('main').scrollTop=0;
   $('crumb').textContent=page==='project'?project.title:page==='tables'?sheet?.file.name||'数据表':page==='input'?(displayedInput().config.project || '输入编辑器'):source?.project || trajectory?.name || project.title;
-  updateAssistantDoc();icons();requestAnimationFrame(()=>{view?.resize();plot();$('log').scrollTop=$('log').scrollHeight;});
+  updateAssistantDoc();window.StudioChat?.refreshWorkspace?.();icons();requestAnimationFrame(()=>{view?.resize();plot();$('log').scrollTop=$('log').scrollHeight;document.dispatchEvent(new Event('wb-refresh'));});
 }
 function spark(data,color){
   const a=data?.slice(-36).map(v=>v.y)||[];if(a.length<3)return '';

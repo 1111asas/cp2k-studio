@@ -18,7 +18,7 @@ CP2K Studio 工作台代码采用 GNU GPL 第 2 版或更高版本。源码根�
 - [Electron 45.7.0](https://github.com/electron/electron/releases/tag/v45.7.0) 以及 Chromium、Node.js 等随附组件。Windows 包保留 LICENSE、LICENSES.chromium.html。
 - [Lucide](https://lucide.dev/)、[Roboto](https://github.com/googlefonts/roboto)、[mp4-muxer](https://github.com/Vanilagy/mp4-muxer)。许可文本保存在源码 assets 和安装目录的对应文件中。
 - [xterm.js](https://github.com/xtermjs/xterm.js) 与 Fit 插件。许可文本保存在 assets/terminal 和 Windows 包的 resources/terminal。[node-pty](https://github.com/microsoft/node-pty) 1.1.0 许可文本位于 resources/terminal/node-pty/LICENSE。
-- [Vercel AI SDK](https://github.com/vercel/ai) 与依赖。源码提供 agent-sdk/package-lock.json、Apache-2.0.txt 和构建脚本，Windows 包包含 AI-SDK-LICENSES.txt。
+- [Pi Agent Core (@earendil-works/pi-agent-core) & Pi Coding Agent (@earendil-works/pi-coding-agent)](https://github.com/earendil-works/pi) 1.10.0 (MIT) 与 [Vercel AI SDK](https://github.com/vercel/ai) 与依赖。源码提供 agent-sdk/package-lock.json、Apache-2.0.txt、coding-tools.mjs 和构建脚本，Windows 包包含 AI-SDK-LICENSES.txt 与 PI-AGENT-LICENSE.txt（源码位于 agent-sdk/Pi-MIT.txt）。
 - VMD、OVITO、外部模型服务和命令行工具由用户自行选择和配置，发行包未附带这些程序或任何账户凭据。
 
 - [ssh2](https://github.com/mscdex/ssh2) 1.17.0 (MIT) provides SSH key and password sessions. Its bundled client and JS dependencies are recorded in AI-SDK-LICENSES.txt. System OpenSSH is used for configured aliases.

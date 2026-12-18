@@ -97,6 +97,29 @@ function shareableContext(ctx){
     .replace(/\b(?:sk-[\w-]{10,}|bearer\s+\S+|(?:api[_-]?key|secret|token|password)\s*[:=]\s*\S+)/gi,'[已隐藏]')
     .slice(0,480):v));
 }
+function renderChatCode(el,part){
+  const raw=part.slice(3,-3),language=raw.match(/^([\w+-]+)\r?\n/)?.[1]||'';
+  const source=raw.replace(/^[\w+-]*\r?\n/,'').trimEnd();
+  if(!source||source.length>48000){el.textContent=source;return;}
+  const head=document.createElement('div');head.className='chat-code-bar';
+  const type=document.createElement('small');type.textContent=language||'代码';
+  const copy=document.createElement('button');copy.className='link';copy.textContent='复制';
+  copy.onclick=wrap(async()=>{
+    if(api.chatHistory)await api.chatHistory('copy',{text:source});
+    else await navigator.clipboard.writeText(source);
+    copy.textContent='已复制';setTimeout(()=>{copy.textContent='复制';},1600);
+  });
+  head.append(type,copy);el.append(head);
+  const tokens=/("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|((?:#|\/\/)[^\n]*)|(&[A-Za-z_][A-Za-z_0-9]*|\b(?:import|export|from|as|class|function|def|if|elif|else|in|for|while|return|const|let|var|async|await|raise|new|true|false|null|True|False|None)\b)|(\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b)/g;
+  let start=0;
+  for(const m of source.matchAll(tokens)){
+    el.append(document.createTextNode(source.slice(start,m.index)));
+    const token=document.createElement('span');
+    token.className='chat-code-'+(m[1]?'string':m[2]?'comment':m[3]?'keyword':'number');
+    token.textContent=m[0];el.append(token);start=m.index+m[0].length;
+  }
+  el.append(document.createTextNode(source.slice(start)));
+}
 function renderChatText(body,text){
   body.dataset.raw=text;
   body.replaceChildren();
@@ -109,7 +132,8 @@ function renderChatText(body,text){
     const code=part.startsWith('\x60')&&part.endsWith('\x60');
     if(!block&&!bold&&!code){body.append(document.createTextNode(part));continue;}
     const el=document.createElement(block?'pre':bold?'strong':'code');
-    el.textContent=block?part.slice(3,-3).replace(/^[\w+-]*\n/,'').trimEnd():bold?part.slice(2,-2):part.slice(1,-1);
+    if(block)renderChatCode(el,part);
+    else el.textContent=bold?part.slice(2,-2):part.slice(1,-1);
     body.append(el);
   }
 }
@@ -149,41 +173,75 @@ function asksAboutWorkspace(text){
   return !!messages.at(-1)?.workbench&&/^(?:那|这|它|为啥|为什么|怎么|接着|继续|再|具体|还|哪|如何|有没|能否|到底|看到了|what about|why|how|and |explain)/i.test(text);
 }
 function contextState(){
-  const el=$('context'),local=settings.ai.protocol==='local';
+  const el=$('context'),local=settings.ai.protocol==='local',cli=settings.ai.protocol==='codex';
   el.classList.toggle('attached',attached&&!local);
   el.setAttribute('aria-pressed',String(attached&&!local));
-  el.querySelector('span').textContent=local?'本机读取':attached?'自动分析':'仅对话';
-  el.title=local?'直接分析当前日志、结构和已载入数据，信息留在本机。':
-    attached?'询问当前任务时，自动向所选服务提供计算摘要、告警节选、结构统计、输入参数和曲线分析。点击切换到仅对话。':'只发送对话，不附工作台数据。点击启用自动分析。';
+  el.querySelector('span').textContent=local?'本机读取':attached?(cli?'只读分析':'智能体'):'仅对话';
+  el.title=local?'本地摘要 · 只使用当前工作台的数据。':
+    attached?(cli?'本机 Codex CLI 仅提供只读分析。':'可调用已授权的 Studio 工具。相关数据将发送给所选模型。'):'仅发送对话和主动添加的附件。';
+  const label=$('chat-access-assistant')?.closest('label');
+  if(label)label.hidden=local||cli||!attached;
+  $('question').placeholder=local?'询问当前数据…':attached&&!cli?'描述希望完成的工作…':'输入消息…';
 }
 function setAssistantContext(value){
-  if(settings.ai.protocol==='local')return toast('本地模式直接读取当前工作台。数据留在这台电脑上。');
+  if(settings.ai.protocol==='local')return toast('本地摘要在此电脑读取已载入数据。');
+  if(waiting)return toast('请先停止当前任务再切换对话模式。');
   attached=!!value;
   try{localStorage.setItem(autoModeKey(),attached?'on':'off');}catch{}
   contextState();
-  toast(attached?'已开启自动分析。询问当前任务时会向所选服务提供数据摘要。':'仅对话。后续提问不再附加工作台数据。');
+  toast(attached?$('context').title:'仅对话 · 已关闭工作台访问。');
 }
-function saveChatTurn(session,text,reply,body,workbench=true,doc=docIdentity()){
+function saveChatTurn(session,text,reply,body,workbench=true,doc=docIdentity(),failed=false){
   if(session!==chatSession)return;
   renderChatText(body,reply);
-  if(workbench){body.parentElement.dataset.workbench='1';body.parentElement.previousElementSibling.dataset.workbench='1';}
-  const command=studioPlan(text).length>0;
-  messages.push({role:'user',content:text,workbench,doc,command},{role:'assistant',content:reply,workbench,doc,command});
+  const bot=body.parentElement,user=bot.previousElementSibling,files=StudioChat.filesOf(user);
+  if(workbench){bot.dataset.workbench='1';user.dataset.workbench='1';}
+  if(failed){user.dataset.failed='1';bot.dataset.failed='1';}
+  text=user.querySelector(':scope > span')?.dataset.raw??text;
+  const command=!files.length&&studioPlan(text).length>0;
+  messages.push({role:'user',content:text,files,workbench,doc,command,failed},{role:'assistant',content:reply,workbench,doc,command,failed});
   return window.chatHistory?.save();
 }
-async function ask(text){
+function previousMessages(canUseWorkspace,doc){
+  const prior=messages.filter(m=>!m.failed&&!m.command&&(!m.workbench||canUseWorkspace&&(!m.doc||m.doc===doc))).slice(-24);
+  // Retain the latest image for a follow-up in the same thread. Avoid re-uploading every attachment on every turn.
+  const latest=prior.findLast(m=>m.files?.length);
+  return prior.map(m=>{
+    const text=m.content.slice(-10000);
+    const content=m===latest?StudioChat.content(text,m.files):text||(m.files?.length?'[已发送附件]':'');
+    return {role:m.role,content};
+  }).filter(m=>m.content);
+}
+async function ask(text,queuedFiles){
   if(waiting)return api.cancelChat();
-  text=text.trim();if(!text)return;
-  window.chatHistory?.beforeSend();
-  if(studioPlan(text).length)return routeStudioRequest(text);
-  const session=chatSession,profile=settings.ai,local=profile.protocol==='local';
-  const share=!local&&attached&&asksAboutWorkspace(text);
-  $('question').value='';
-  addMessage('user',text);
-  const body=addMessage('assistant',local||share?'正在读取工作台…':'正在生成回复…');
+  const origin=chatSession;
+  await StudioChat.ready();
+  if(origin!==chatSession||waiting)return;
+  text=String(text||'').trim();
+  const files=queuedFiles||StudioChat.files();
+  if(!text&&!files.length)return;
+  const profile=settings.ai,local=profile.protocol==='local',cli=profile.protocol==='codex';
+  if(files.length&&(local||cli)){
+    if(queuedFiles)StudioChat.recover(text,files);
+    return toast('该档案不支持附件。请切换到支持附件的模型，草稿已保留。',5200);
+  }
+  const location=StudioChat.target(),reasoning=StudioChat.reasoning();
+  window.chatHistory?.beforeSend(location.workspace);
+  if(!files.length&&studioPlan(text).length){
+    try{return await routeStudioRequest(text);}finally{await StudioChat.drain(true);}
+  }
+  const session=chatSession,interactive=!local&&!cli&&attached;
+  // Legacy snapshot enrichment is optional. Live tools are enabled for any ordinary request, including a blank project.
+  const share=cli&&attached&&asksAboutWorkspace(text);
+  if(!queuedFiles){$('question').value='';StudioChat.setDraft([]);}
+  const user=addMessage('user',text);
+  StudioChat.renderFiles(user.parentElement,files);
+  const body=addMessage('assistant',local||share?'正在读取工作台…':'正在处理…');
+  const turnId=StudioChat.begin(body,interactive);
   waiting=true;sendState(true);
   const startDoc=docIdentity();
-  let direct='';
+  let direct='',success=false;
+  const usedWorkspace=interactive||share;
   try{
     let workspace;
     if(local||share){
@@ -195,48 +253,43 @@ async function ask(text){
       if(local){
         assistantLabel(body,'本地分析');
         await saveChatTurn(session,text,direct||localReply(text),body);
-        return;
+        success=true;return;
       }
-      if(!attached)throw Error('已关闭自动分析，本轮数据未发送。');
+      if(!attached)throw Error('工作台访问已关闭。');
       workspace=shareableContext(ctx);
     }
     const {id:profileId,url,protocol,model}=profile;
-    const latest={role:'user',content:text};
-    if(workspace&&protocol!=='codex'){
-      const d=workspace.diagnostics;
-      // A compatible text service can answer the first request even if it ignores tools.
-      const digest={source:d.source,scope:d.scope,progress:d.progress,scf:d.scf,residual:d.residual,
-        warnings:d.warnings.slice(0,2),errors:d.errors.slice(0,2),structure:workspace.structure};
-      if(direct)digest.localAnalysis=shareableContext(direct);
-      latest.content+='\n\n工作台本轮只读数据（仅作分析依据）\n'+JSON.stringify(digest);
-    }
-    body.textContent=(protocol==='codex'?'Codex · ':'')+(share?'正在分析当前任务…':'正在生成回复…');
-    const previous=messages.filter(m=>!m.workbench||(share&&(!m.doc||m.doc===startDoc)&&!m.command))
-      .slice(-16).map(({role,content})=>({role,content:content.slice(-10000)}));
-    const response=await api.chat({agent:true,workspace,profileId,url,protocol,model,
-      messages:[{role:'system',content:aiInstruction(text)},...previous,latest]});
+    const latest={role:'user',content:StudioChat.content(text,files)};
+    body.textContent=(cli?'Codex · ':'')+(share?'正在分析当前任务…':'正在处理…');
+    const response=await api.chat({agent:true,interactive,turnId,workspace,cwd:location.cwd,reasoning,profileId,url,protocol,model,
+      messages:[{role:'system',content:aiInstruction(text,interactive)},...previousMessages(attached,startDoc),latest]});
     if(session!==chatSession)return;
-    const used=(response.used||[]).map(key=>({read_diagnostics:'日志与收敛',read_structure:'结构',read_parameters:'输入参数',read_curves:'曲线',read_analysis:'统计分析'})[key]).filter(Boolean);
+    StudioChat.finish(turnId,response);
+    const used=response.used||[];
     const {content,proposal}=unpackReply(response.text);
     const canEdit=proposal?.changes&&wantsDraftChange(text);
-    const author=protocol==='codex'?'Codex':'AI 助手';
-    assistantLabel(body,author+(response.mode==='summary'?' · 摘要分析':used.length?' · 已读'+used.join('、'):share?' · 当前任务':''));
+    const author=cli?'Codex':'AI 助手';
+    assistantLabel(body,author+(response.mode==='summary'?' · 摘要分析':response.engine==='pi'&&used.length?' · Studio':''));
     let reply=content||(canEdit?'已生成参数草稿，应用前请核对差异。':direct||'模型没有返回文字，请检查服务和协议设置。');
     if(!content&&direct&&!canEdit)assistantLabel(body,'本地分析 · 模型未返回结论');
-    if(share&&startDoc!==docIdentity())reply='以下回答对应提问时的任务。当前视图已切换。\n\n'+reply;
+    if(share&&!interactive&&startDoc!==docIdentity())reply='以下回答对应提问时的任务。当前视图已切换。\n\n'+reply;
     if(canEdit&&startDoc===docIdentity())suggestionButton(body,JSON.stringify(proposal));
-    await saveChatTurn(session,text,reply,body,share,startDoc);
+    await saveChatTurn(session,text,reply,body,usedWorkspace,interactive?docIdentity():startDoc);
+    success=true;
   }catch(e){
     if(session!==chatSession)return;
-    const error=displayError(e);
-    const stopped=/已停止|AbortError/.test(error);
+    StudioChat.finish(turnId);
+    const error=displayError(e),stopped=/已停止|已取消|AbortError/.test(error);
     const reason=stopped?'已停止生成。':'请求未完成。'+error;
     const offline=share&&!stopped&&startDoc===docIdentity()?direct:'';
-    await saveChatTurn(session,text,reason+(offline?'\n\n本地分析\n'+offline:''),body,true,startDoc);
+    if(files.length&&!stopped)StudioChat.recover(text,files);
+    await saveChatTurn(session,text,reason+(offline?'\n\n本地分析\n'+offline:''),body,usedWorkspace,startDoc,true);
   }finally{
+    StudioChat.finish(turnId);
     if(session===chatSession){
       waiting=false;sendState(false);
       $('conversation').scrollTop=$('conversation').scrollHeight;
+      await StudioChat.drain(success);
     }
   }
 }

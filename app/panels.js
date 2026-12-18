@@ -4,7 +4,7 @@ const names={structure:'结构与轨迹',log:'计算日志',output:'计算曲线
 function docIdentity(){return (source?.file||source?.project||'')+'|'+(trajectory?.file||'')+'|'+(activeStructure?.segment??0);}
 function captureContext(route,light=false){
   const pack={route,identity:docIdentity(),title:names[route]+' · '+(source?.project||project.title),source,snap,logText,chartKey,currentFrame};
-  if(route==='ai'||!route)pack.chatStructure=assistantStructure();
+  if(route==='ai'||!route){pack.chatStructure=assistantStructure();pack.chatTarget=window.StudioChat?.target?.();}
   if(!light && !['ai','input'].includes(route))pack.trajectory=trajectory;
   if(route==='input'||route==='ai'){rememberRaw();pack.draft=draft;pack.group=group;pack.baseId=draftBaseId;}
   if(route==='input'&&taskBinding())pack.taskInput={name:taskBinding().doc.name,text:taskBinding().doc.base,show:!!taskDocument()};
@@ -38,7 +38,11 @@ function loadContext(ctx,first){
   if(locked && !first)return;
   const previous=frameKey;frameKey=ctx.identity;
   source=ctx.source;snap=ctx.snap;logText=ctx.logText;
-  if(panelRoute==='ai')window.detachedChatStructure=ctx.chatStructure||null;
+  if(panelRoute==='ai'){
+    window.detachedChatStructure=ctx.chatStructure||null;
+    window.detachedChatTarget=ctx.chatTarget;
+    window.StudioChat?.refreshWorkspace?.();
+  }
   if(first||previous!==frameKey)chartKey=ctx.chartKey;
   if(!ctx.light && panelRoute!=='input'&&panelRoute!=='ai'){
     const tr=ctx.trajectory;

@@ -1,6 +1,6 @@
 ![CP2K Studio · Graphical Interface for CP2K](cover.png)
 
-[中文首页](../README.md) · [Windows installer](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-2.0.8-ui-cp2k-Setup.exe) · [Portable ZIP](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-2.0.8-ui-cp2k-Portable.zip) · [Demo video](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-SSH-GitHub-1080p.mp4) · [Releases](https://github.com/1111asas/cp2k-studio/releases/latest)
+[中文首页](../README.md) · [Windows installer](https://github.com/1111asas/cp2k-studio/releases/download/v2.1.2/CP2K-Studio-2.1.2-ui-cp2k-Setup.exe) · [Portable ZIP](https://github.com/1111asas/cp2k-studio/releases/download/v2.1.2/CP2K-Studio-2.1.2-ui-cp2k-Portable.zip) · [Demo video](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-SSH-GitHub-1080p.mp4) · [Releases](https://github.com/1111asas/cp2k-studio/releases/latest)
 
 **CP2K Studio is an open-source Windows GUI for CP2K with SSH, Slurm and MCP support.** The parameter editor shows how settings map to the original `.inp` file, so new users can learn CP2K syntax while working with their own structures. Existing inputs, result directories and running jobs open in the same workspace.
 
@@ -41,7 +41,11 @@ The installer creates a Start menu entry. The portable version runs from `CP2K S
 
 设置 → 智能体 · MCP (Settings → Agents · MCP) contains the local connection controls for Codex, Claude Code and Antigravity. 启用连接 enables the bridge, 测试连接 checks it, and 连接 adds Studio to the selected Windows client’s configuration. The client loads the entry on restart or configuration reload.
 
-The sidebar and external clients use explicit `@` commands. For example, `@scan` lists current calculations, `@status` returns the active job summary and `@frame 20` displays a saved frame. Ordinary conversation leaves the view unchanged. Job submission and termination require confirmation in Studio.
+The built-in assistant uses Pi Agent Core. With a compatible model endpoint, it can inspect images, work on a structure and check the result in the same conversation. A local project or a folder chosen in the chat bar enables Pi Coding Agent file and shell tools. The legacy Codex CLI profile is for text-only analysis.
+
+External MCP clients see 30 tools by default. Use `studio_search_api`, `studio_describe` and `studio_call` to access the full catalog. Assistant and MCP permissions are independent. The default allows reversible workspace edits and asks before running code, saving files, changing the execution environment, submitting or stopping jobs. Read-only mode blocks changes. Full access expires when Studio exits.
+
+The modeling editor previews hydrogen placement for neutral single-bond sites. Contact cleanup moves fragments without optimizing their energy. The Analysis page combines trajectory statistics, electronic data and reaction paths.
 
 ![Studio's client configuration for Codex, Claude Code and Antigravity](mcp.png)
 

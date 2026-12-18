@@ -422,3 +422,10 @@
   #project:not(.has-files) .file-row{padding:7px;gap:4px}
   #ai .suggestions button{font-size:13px}
 }
+
+:root[data-palette=abyss][data-finish=glass] #layout{background:radial-gradient(ellipse 68% 58% at 28% -8%,#143952 0%,transparent 82%),radial-gradient(ellipse 75% 54% at 82% 108%,#0f353b 0%,transparent 81%),#070f1a}
+:root[data-palette=amber][data-finish=glass] #layout{background:radial-gradient(ellipse 66% 56% at 26% -6%,#3b2620 0%,transparent 82%),radial-gradient(ellipse 72% 50% at 84% 106%,#2f1c2b 0%,transparent 80%),#0e0c0d}
+:root[data-palette=nebula][data-finish=glass] #layout{background:radial-gradient(ellipse 70% 58% at 28% -8%,#2b214d 0%,transparent 82%),radial-gradient(ellipse 74% 52% at 80% 108%,#1b2b4a 0%,transparent 80%),#0b0a15}
+:root[data-palette=frostlight]{--field:#ffffff;--split:#edf2fa;--on-accent:#ffffff;--edge:#6c8ab42e;--copy:#24344d;--muted:#526580;--glass-stroke:#ffffffd9;--rim:inset 0 1px #ffffffe6;--surface-glass:linear-gradient(135deg,#ffffffb5,#f4f8ff70 89%)}
+:root[data-palette=frostlight][data-finish=glass] #layout{background:radial-gradient(ellipse 68% 58% at 25% -6%,#cfe2ff 0%,transparent 82%),radial-gradient(ellipse 72% 54% at 82% 106%,#d7f3f7 0%,transparent 82%),#e7eff9}
+:root[data-palette=frostlight][data-finish=glass] #ai{background:radial-gradient(ellipse 98% 40% at 106% 1%,#84b6ff33,transparent 85%),radial-gradient(ellipse 93% 32% at -14% 95%,#6ad0dc26,transparent 76%),#f2f7fed6}

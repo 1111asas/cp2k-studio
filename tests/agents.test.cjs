@@ -25,7 +25,7 @@ test('only complete @ commands control views, model and analysis; indices start 
     const action={name:'studio_'+name,args};
     assert.deepEqual(studioIntent(text),action,text);
     assert.deepEqual(studioPlan(text),[action],text);
-    assert.deepEqual(validate(action.name,{...args,command:text}),{name:action.name,args:{...args,command:text}},text);
+    if(name!=='identify_folder')assert.deepEqual(validate(action.name,args),action,text);
   }
   assert.deepEqual(studioPlan('@接入 2；@温度').map(a=>a.name),['studio_attach','studio_curve']);
   assert.deepEqual(studioPlan('@选中 2, 4，@盒子 @已选').map(a=>a.name),['studio_select','studio_model','studio_selection']);
@@ -78,7 +78,7 @@ test('conflicting user entries and invalid configuration files are not overwritt
     assert.throws(()=>configureClient(claude));assert.equal(fs.readFileSync(claude.file,'utf8'),before);
   }
 });
-test('tool validation does not allow filesystem paths, terminal commands or calculation control',async()=>{
+test('tool validation rejects unknown properties, malformed arguments and invalid operation names',async()=>{
   for(const [name,args] of [['studio_stop',{}],['studio_view',{view:'terminal'}],['studio_select',{atoms:[0]}],
     ['studio_identify_folder',{path:'Q:\\path'}],['studio_attach',{number:-1}],['studio_frame',{frame:1.2}],['studio_curve',{quantity:'anything'}]])
     assert.throws(()=>validate(name,args));
@@ -104,16 +104,12 @@ test('stdio handshake, tools/list, tools/call and disconnect reach an isolated l
   send({method:'notifications/initialized'});send({id:2,method:'tools/list'});
   const list=(await read()).result.tools;
   assert.ok(list.some(t=>t.name==='studio_show_current'));
-  for(const tool of list){
-    const check=new RegExp(tool.inputSchema.properties.command.pattern);
-    for(const value of ['@计算','＠计算',' @轨迹'])assert.ok(check.test(value),tool.name);
-    for(const value of ['显示轨迹','例子 @计算'])assert.equal(check.test(value),false);
-  }
-  send({id:3,method:'tools/call',params:{name:'studio_show_current',arguments:{command:'@计算'}}});
+  for(const tool of list)assert.ok(!tool.inputSchema.properties.command);
+  send({id:3,method:'tools/call',params:{name:'studio_show_current',arguments:{}}});
   const response=await read();assert.equal(response.result.isError,false,JSON.stringify(response));
   assert.equal(JSON.parse(response.result.content[0].text).n,1);
-  assert.deepEqual(actions,[{name:'studio_show_current',args:{command:'@计算'}}]);
-  bridge.disable();await assert.rejects(callStudio(dir,'studio_status',{command:'@进度'}),/启用连接/);
-  send({id:4,method:'tools/call',params:{name:'studio_status',arguments:{command:'@进度'}}});
+  assert.deepEqual(actions,[{name:'studio_show_current',args:{}}]);
+  bridge.disable();await assert.rejects(callStudio(dir,'studio_status',{}),/启用连接/);
+  send({id:4,method:'tools/call',params:{name:'studio_status',arguments:{}}});
   assert.equal((await read()).result.isError,true);assert.equal(actions.length,1);
 });

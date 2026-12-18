@@ -91,11 +91,11 @@ function createBridge(dir,dispatch){
     fs.mkdirSync(dir,{mode:0o700,recursive:true});
     const server=listener=net.createServer(socket=>{
       let pending='',received=false;
-      socket.on('error',()=>{});socket.setEncoding('utf8');socket.setTimeout(46000,()=>socket.destroy());
+      socket.on('error',()=>{});socket.setEncoding('utf8');socket.setTimeout(305000,()=>socket.destroy());
       socket.on('data',async chunk=>{
         if(received)return;
         pending+=chunk;
-        if(pending.length>16384)return socket.destroy();
+        if(pending.length>32*1024*1024)return socket.destroy();
         if(!pending.includes('\n'))return;
         received=true;
         try{
@@ -122,43 +122,50 @@ function createBridge(dir,dispatch){
     listener=null;ready=null;
     try{fs.unlinkSync(session);}catch{}
   }
-  return {start,stop,touch,enabled:()=>fs.existsSync(enabled),
+  return {id,start,stop,touch,enabled:()=>fs.existsSync(enabled),
     enable:async()=>{await start();fs.writeFileSync(enabled,'1',{mode:0o600});touch();},
     disable:()=>{if(fs.existsSync(enabled))fs.unlinkSync(enabled);stop();}};
 }
-function registerAgents({app,handler,getWindow}){
+function registerAgents({app,handler,getWindow,dialog,terminal}){
   const profile=app.getPath('userData'),dir=path.join(profile,'studio-mcp');
   const qa=!app.isPackaged&&process.env.CP2K_STUDIO_QA==='local';
   const launcher={command:process.execPath,args:[path.join(__dirname,'mcp-stdio.cjs'),dir],env:{ELECTRON_RUN_AS_NODE:'1'}};
   const targets=()=>clients(qa?path.join(profile,'test-clients'):os.homedir(),qa?{}:process.env,launcher);
   let lastCall=null;
   const pending=new Map();
-  async function dispatch(action,external=false){
+  async function dispatch(action,external=false,signal){
     const win=getWindow();
     if(!win||win.isDestroyed()||win.webContents.isLoadingMainFrame())throw Error('Studio 窗口正在初始化，请稍后再试。');
     if(external){
       lastCall={name:action.name,time:Date.now()};
-      if(!['studio_status','studio_selection'].includes(action.name)&&!qa){
-        if(win.isMinimized())win.restore();
-        win.show();win.focus();
-      }
+
     }
     const id=token();
     return new Promise((resolve,reject)=>{
-      const timeout=setTimeout(()=>{pending.delete(id);reject(Error('Studio 操作超时，请在窗口中查看。'));},42000);
-      pending.set(id,(result,error)=>{
-        clearTimeout(timeout);pending.delete(id);
-        if(error)reject(Error(error));else resolve(result);
-      });
-      win.webContents.send('workspace-message',{type:'studio-agent',id,...action,external});
+      const cancel=reason=>{
+            if(!pending.has(id))return;
+            if(!win.isDestroyed())win.webContents.send('workspace-message',{type:'studio-agent-cancel',id});
+            pending.get(id)(null,reason);
+          };
+          const onAbort=()=>cancel('操作已取消。');
+          const timeout=setTimeout(()=>cancel('Studio 操作超时，请在窗口中查看。'),295000);
+          pending.set(id,(result,error)=>{
+            signal?.removeEventListener('abort',onAbort);
+            clearTimeout(timeout);pending.delete(id);
+            if(error)reject(Error(error));else resolve(result);
+          });
+          signal?.addEventListener('abort',onAbort,{once:true});
+          if(signal?.aborted)return onAbort();
+          win.webContents.send('workspace-message',{type:'studio-agent',id,...action,external});
     });
   }
-  const bridge=createBridge(dir,dispatch);
+  const controls=require('./automation-host.cjs').createHost({app,handler,dialog,getWindow,terminal,dispatch});
+      const bridge=createBridge(dir,controls.external);
   const autoStart=()=>{if(bridge.enabled())bridge.start().then(bridge.touch).catch(()=>{});};
   autoStart();app.on('browser-window-focus',autoStart);app.once('before-quit',bridge.stop);
   handler('agentStatus',()=>({enabled:bridge.enabled(),clients:targets(),lastCall}));
   handler('agentConfigure',async(action,key)=>{
-    if(action==='test')return callStudio(dir,'studio_status',{command:'@进度'});
+    if(action==='test')return callStudio(dir,'studio_status',{workspaceId:bridge.id});
     if(action==='disable')bridge.disable();
     else if(action==='enable')await bridge.enable();
     else{
@@ -170,7 +177,12 @@ function registerAgents({app,handler,getWindow}){
     }
     return {enabled:bridge.enabled()};
   });
-  handler('agentAction',(name,args)=>dispatch(validate(name,args)));
+  handler('agentAction',(name,args)=>{
+        const parsed=require('./app/agent-tools.js').studioIntent(args?.command);
+        if(!parsed||parsed.name!==name)throw Error('预设名称无效。');
+        return controls.preset({...parsed,args:{...parsed.args,command:args.command},preset:true});
+      });
   handler('agentResult',(id,data,error)=>pending.get(id)?.(data,error));
+  return controls;
 }
 module.exports={registerAgents,createBridge,clients,configureClient,changeText};

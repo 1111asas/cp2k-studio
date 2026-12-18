@@ -1,7 +1,7 @@
 const {contextBridge,ipcRenderer,webFrame}=require('electron');
 const allowed=['init','config','themeBar','codexAvailable','benchmarkInput','loadSample','open','save','pick','check','launch','progress','watch','reveal','external','chat','cancelChat','importAI','exportAI','snapshot','recent','history','getPath','openPath','showFolder'];
 allowed.push('chatHistory','releaseNotes','structureSources','resourcesInfo','preflight','watchTrajectory','findViewers','terminal','identifyFolder','agentStatus','agentConfigure','agentResult','agentAction','discover','attachLog','files','xyzFrame','readProject','saveProject','definition','popup','getWindow','dock','stop','newWorkspace','chooseLibrary','readLibrary');
-allowed.push('terminalDock','remote');
+allowed.push('terminalDock','remote','steerChat','automationPermissions','updates','workflowAction','automationCatalog','exportPNG','chooseDirectory');
 contextBridge.exposeInMainWorld('studio',{
  ...Object.fromEntries(allowed.map(method=>[method,(...params)=>ipcRenderer.invoke(method,...params)])),
  zoomLevel:()=>webFrame.getZoomFactor(),

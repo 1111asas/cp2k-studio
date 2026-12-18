@@ -10,12 +10,12 @@ const examples=[
   ['把载体原子设置为灰色半透明，只突出显示配体和H₂。',{op:'style',group:'载体',color:'#959ba3',opacity:.28,focus:['配体','H2']}],
   ['将当前结构渲染成白底高清论文插图。',{op:'paper'}]
 ];
-for(const [line,result] of examples)test('Studio and MCP require explicit @ for '+result.op,async()=>{
+for(const [line,result] of examples)test('only the local preset parser accepts @ for '+result.op,async()=>{
   for(const prefix of ['@','＠',' @ ']){
     const command=prefix+line;
     assert.deepEqual(parse(command),result);
     assert.equal(studioPlan(command)[0].name,'studio_command');
-    assert.equal(validate('studio_command',{command}).name,'studio_command');
+    assert.throws(()=>validate('studio_command',{command}));
   }
   for(const command of [line,'讨论 @'+line,'「@'+line+'」','@'+line+'\n说明一下','@'+line+' 是否合适？','user@example.com']){
     assert.deepEqual(studioPlan(command),[]);
@@ -23,8 +23,10 @@ for(const [line,result] of examples)test('Studio and MCP require explicit @ for 
     assert.equal(r.error.code,-32602);
   }
 });
-test('every MCP tool rejects missing, mismatched and extra commands',()=>{
-  for(const tool of tools){assert.ok(tool.inputSchema.required.includes('command'));assert.throws(()=>validate(tool.name,{}));}
+test('MCP uses structured arguments only and rejects injected text commands',()=>{
+  for(const tool of tools){assert.ok(!('command' in tool.inputSchema.properties));assert.throws(()=>validate(tool.name,{command:'@进度'}));}
+  assert.equal(validate('studio_status',{}).name,'studio_status');
+  assert.equal(validate('studio_view',{view:'structure'}).args.view,'structure');
   assert.throws(()=>validate('studio_view',{command:'@计算',view:'structure'}));
   assert.throws(()=>validate('studio_select',{command:'@选中 1',atoms:[2]}));
   assert.throws(()=>validate('studio_command',{command:'@轨迹 @帧 2'}));

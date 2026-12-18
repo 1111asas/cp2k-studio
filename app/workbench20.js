@@ -12,7 +12,7 @@ window.StudioWorkbench=(()=>{
   };
   const ranges={alpha:[25,100,91,'底色不透明度'],blur:[0,40,23,'磨砂'],x:[0,100,77,'光斑 X'],y:[0,100,39,'光斑 Y'],size:[10,95,43,'柔光范围'],power:[0,100,88,'亮度'],width:[.5,4,1.4,'线宽'],font:[15,40,27,'字号'],digits:[0,10,3,'小数位']};
   const fields={base:'底色',main:'主色',light:'辅助色',ink:'文字',line:'曲线'};
-  const sizes={left:[190,540],inspector:[155,900],strip:[102,320],panel:[25,75],log:[95,700],out:[100,800],table:[130,800],zoom:[80,135],dock:[255,510]};
+  const sizes={left:[190,540],inspector:[155,900],strip:[102,320],panel:[25,75],log:[95,700],out:[100,800],table:[130,800],zoom:[80,135],dock:[255,510],modelLeft:[210,560],wfLeft:[200,520],wfOut:[90,420],sciDetail:[80,460]};
   const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}};
   const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
   const keys=['temperature','energy','kineticEnergy','secondsPerStep','totalEnergy','conservedEnergy','cellVolume','pressure','timeFs','energyDrift'];
@@ -350,8 +350,14 @@ window.StudioWorkbench=(()=>{
     split('panel','模型与曲线','#viewer-home','right',x=>100*(x-rect('panels').left)/rect('panels').width,()=>rect('graph-home').left>rect('viewer-home').left+100);
     for(const [name,id,label] of [['log','log-home','概览日志'],['out','big-log','日志'],['table','table-content','数据表']])
       split(name,label+'高度','#'+id,'top',(_,y)=>rect(id).bottom-y);
+    split('modelLeft','建模栏宽度','#modeling .m21-editor','right',x=>x-rect('modeling').left-14,()=>$('modeling')&&!$('modeling').classList.contains('hide')&&!$('modeling').classList.contains('m21-collapsed')&&$('main').clientWidth>680);
+    split('wfLeft','步骤栏宽度','#workflow .wf-sequence','right',x=>x-rect('workflow').left-18,()=>$('workflow')&&!$('workflow').classList.contains('hide')&&$('main').clientWidth>760);
+    split('wfOut','执行结果高度','#workflow #wf-response','top',(_,y)=>rect('wf-response').bottom-y,()=>$('workflow')&&!$('workflow').classList.contains('hide'));
+    split('sciDetail','数值表高度','#science .sci-detail','top',(_,y)=>rect('science').bottom-y-12,()=>$('science')&&!$('science').classList.contains('hide')&&!!document.querySelector('#science .sci-detail[open]'));
     if(!isPanel)apply(false);
     icons();
   }
-  return {mount,pick,decorate,showCards,palette,layout,cards,keys,desc,metrics,metricEditor,available:()=>available,exitMax:()=>{if(active)maximize();}};
+  return {presets,menu,inspect:()=>({config:structuredClone(config),sizes,palettes:Object.keys(presets),keys}),patch:value=>{
+          config=clean({...config,...value,size:{...config.size,...value.size}});apply();
+        },mount,pick,decorate,showCards,palette,layout,cards,keys,desc,metrics,metricEditor,available:()=>available,exitMax:()=>{if(active)maximize();}};
 })();

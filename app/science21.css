@@ -1,0 +1,75 @@
+#science{min-height:420px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+#science.hide,#science .hide{display:none!important}
+#science #sci-panel-21,#science #science-traj{display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}
+#science .sci-cats{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-radius:14px;border:1px solid var(--line);background:var(--dock)}
+#science .sci-cats .btn{min-height:30px;padding:4px 14px;border-radius:999px;font-size:13px}
+#science .sci-cats .btn.active{background:var(--accent);color:var(--on-accent);border-color:transparent;font-weight:600}
+#science .sci-cat-note{font-size:12px;color:var(--muted)}
+#science .sci-controls,#sci-opts,#sci-opts label,#science .sci-head,#sci-legend,#sci-legend span{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#science .sci-controls{padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:var(--dock)}
+#sci-opts{gap:10px 18px}
+#sci-opts label{color:var(--muted);font-size:12px;gap:6px}
+#science :is(select,input:not([hidden])){height:31px;border-radius:8px;border:1px solid var(--line);padding:0 8px;background:var(--field);color:var(--ink)}
+#science input:not([hidden]){width:90px}
+#science #sci-kind{width:auto;min-width:160px}
+#science #sci-opts label select{width:auto;min-width:90px}
+#science #sci-opts label{flex-wrap:nowrap;white-space:nowrap}
+#science .sci-body{position:relative;isolation:isolate;flex:1 0 320px;display:flex;flex-direction:column;gap:10px;padding:15px 18px;border-radius:16px}
+#science .sci-head{justify-content:space-between}
+#sci-file{font-size:15px;font-weight:560;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sci-status{display:flex;flex-wrap:wrap;gap:6px;font-size:12px;line-height:1.5;color:var(--ink)}
+#sci-hint,#sci-legend{font-size:12px;line-height:1.6;color:var(--muted);overflow-wrap:anywhere}
+#sci-legend{max-height:62px;overflow:auto}
+#sci-legend span{gap:5px}
+#sci-legend i{display:inline-block;width:12px;height:3px;border-radius:4px}
+#sci-legend[hidden]{display:none}
+#science .sci-stage{flex:1;min-height:220px;position:relative;border-radius:12px;overflow:hidden}
+#sci-chart{width:100%;height:100%;display:block;position:absolute;inset:0;touch-action:none}
+#science .sci-detail{flex:0 0 auto;padding:11px 18px;min-height:40px;display:block;border-radius:16px}
+#science .sci-detail[open]>div{height:var(--wb-sciDetail,180px);max-height:460px;overflow:auto}
+#science .sci-detail summary{cursor:pointer;color:var(--muted);font-size:12px}
+#sci-data{border-collapse:collapse;width:100%;font:12px/1.5 var(--mono)}
+#sci-data :is(td,th){padding:6px 12px;text-align:left;border-bottom:1px solid var(--line)}
+#sci-snippet{width:100%;resize:vertical;margin-top:18px;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--field);font:12px/1.6 var(--mono)}
+#science .ta-inline-card,#science .ta-empty{padding:18px 20px;border-radius:16px}
+#science .ta-inline-card{overflow:auto;min-height:0}
+#science .ta-chart{display:block;width:100%;max-height:310px;margin:14px auto 8px;color:var(--muted);font:12px var(--mono)}
+#science .ta-chart text{fill:currentColor}
+#science .ta-result{line-height:1.6;overflow-wrap:anywhere}
+#science .ta-empty{display:grid;place-items:center;gap:10px;text-align:center;min-height:220px;align-content:center}
+#science #ta-form{display:flex;flex-direction:column;gap:12px}
+#science #ta-form input[type=number],#science #ta-form input:not([type=checkbox]),#science #ta-form select{width:100%;min-width:0;box-sizing:border-box}
+#science #ta-form input[type=checkbox]{width:15px;height:15px;accent-color:var(--accent)}
+#science #ta-inline-result{padding:12px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--accent) 32%,var(--line));background:color-mix(in srgb,var(--accent) 10%,transparent)}
+#science .ta-actions{margin-top:10px;gap:8px;flex-wrap:wrap}
+:root[data-finish=glass] #science :is(.sci-cats,.sci-controls,.ta-inline-card,.ta-empty){
+  border-color:color-mix(in srgb,var(--glass-stroke,var(--line)) 85%,transparent);
+  backdrop-filter:blur(24px) saturate(140%);
+  background:radial-gradient(ellipse 46% 160% at 96% 0%,color-mix(in srgb,var(--accent) 20%,transparent),transparent 85%),linear-gradient(125deg,color-mix(in srgb,var(--dock) 88%,transparent),color-mix(in srgb,var(--bar) 92%,transparent));
+  box-shadow:inset 0 1px #ffffff20,0 6px 22px #02061233;
+}
+:root[data-finish=glass] #science :is(.sci-body,.sci-detail){
+  border-color:color-mix(in srgb,var(--glass-stroke,var(--line)) 85%,transparent);
+  backdrop-filter:blur(24px) saturate(142%);
+  background:
+    radial-gradient(ellipse 52% 38% at 98% 4%,color-mix(in srgb,var(--accent) 22%,transparent),transparent 88%),
+    radial-gradient(ellipse 46% 38% at 2% 96%,#637ce81e,transparent 86%),
+    linear-gradient(155deg,color-mix(in srgb,var(--dock) 88%,transparent),color-mix(in srgb,var(--bar) 92%,transparent));
+  box-shadow:inset 0 1px #ffffff1e,inset 0 -1px #ffffff08,0 12px 32px #0206123d;
+}
+:root[data-finish=glass] #science .sci-stage{
+  background:radial-gradient(ellipse 75% 65% at 50% 10%,color-mix(in srgb,var(--accent) 14%,transparent),transparent 85%),color-mix(in srgb,var(--split,var(--bar)) 72%,transparent);
+  border:1px solid color-mix(in srgb,var(--glass-stroke,var(--line)) 65%,transparent);
+}
+:root[data-finish=glass] #science :is(select,input:not([hidden]):not([type=checkbox]),#sci-snippet){
+  background:color-mix(in srgb,var(--field,var(--light)) 78%,transparent);border-color:color-mix(in srgb,var(--glass-stroke,var(--line)) 70%,transparent);box-shadow:inset 0 1px #ffffff0d;
+}
+:root[data-finish=glass] #sci-data thead th{
+  position:sticky;top:0;background:color-mix(in srgb,var(--dock) 92%,transparent);backdrop-filter:blur(10px);border-bottom-color:color-mix(in srgb,var(--glass-stroke,var(--line)) 80%,transparent);
+}
+:root[data-finish=glass] #sci-data tbody tr:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+:root[data-palette=frostlight][data-finish=glass] #science :is(.sci-cats,.sci-controls,.sci-body,.sci-detail,.ta-inline-card,.ta-empty){
+  box-shadow:inset 0 1px #ffffff,0 10px 28px #3c588418;
+}
+:root[data-finish=frost] #science :is(.sci-cats,.sci-controls,.sci-body,.sci-detail,.ta-inline-card,.ta-empty){background:linear-gradient(125deg,#ffffff0a,transparent 65%),var(--dock);backdrop-filter:blur(16px)}
+:root[data-finish=solid] #science :is(.sci-cats,.sci-controls,.sci-body,.sci-detail,.ta-inline-card,.ta-empty){backdrop-filter:none;box-shadow:none}

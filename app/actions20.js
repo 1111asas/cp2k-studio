@@ -49,7 +49,7 @@ async function executeStudioCommand(req){
   }
   if(op==='plot')return StudioGraphs.plot(req.metrics);
   if(op==='comparePanel'){
-    StudioScience.open('rdf',{'ta-compare':true});
+    await StudioScience.open('rdf',{'ta-compare':true});
     return {message:'已打开首尾对比，请选择中心组和邻居组。'};
   }
   if(op==='createGroup'){

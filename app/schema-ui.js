@@ -223,6 +223,6 @@
     try{load(xml);}catch(err){get('query').disabled=true;get('info').textContent='尚未载入内核定义';error(err.message);}
     return view;
   }
-  root.SchemaUI={mount};
+  root.SchemaUI={mount,readModel};
 })(window);
 

@@ -9,6 +9,7 @@ function addRecords(items){
   recentTab=false;paintLibrary();
 }
 function paintLibrary(){
+  window.StudioChat?.refreshWorkspace?.();
   $('project-name').textContent=project.title;
   show($('start-tiles'),true);
   $('project-path').textContent=project.remoteDir||project.path||'本地工作空间  ·  '+project.files.length+' 个文件';
@@ -53,7 +54,8 @@ function clearContext(){
 async function openProject(file,rec){
   const loaded=rec?.remotePath?await StudioRemote.readProject(rec):await api.readProject(file);
   const apply=async()=>{
-    project={title:loaded.title,files:loaded.files,path:loaded.path,remoteId:loaded.remoteId,remotePath:loaded.remotePath,remoteDir:loaded.remoteDir};
+    const next={title:loaded.title,files:loaded.files,path:loaded.path,remoteId:loaded.remoteId,remotePath:loaded.remotePath,remoteDir:loaded.remoteDir};
+    window.StudioModeling?.restore(loaded.models,next);project=next;
     clearContext();recentTab=false;settings=await api.init();
     draft={base:loaded.draft||CPInputs.template,config:CPInputs.parse(loaded.draft||CPInputs.template),dirty:false,
       guided:!!loaded.guided,name:loaded.title,dir:loaded.path.replace(/[\\/][^\\/]+$/,'')};
@@ -65,11 +67,12 @@ async function openProject(file,rec){
 async function saveProject(local=false){
   const result=prepared(false);
   const target=draft.newStandalone?{title:draft.config.project||draft.name,files:[]}:project;
-  const data={...target,draft:result.text,guided:!!draft.guided};
+  const owner=project;
+  const data={...target,draft:result.text,models:window.StudioModeling?.archive(),guided:!!draft.guided};
   if(local!==true&&StudioRemote.active())return StudioRemote.saveProjectFile(data);
   if(target.remotePath)data.path=undefined;
   const file=await api.saveProject(data);
-  if(file){project={...target,path:file,remoteId:undefined,remotePath:undefined,remoteDir:undefined};draft.newStandalone=false;settings=await api.init();draft.dirty=false;paintLibrary();toast('工程已保存。输入草稿已嵌入，数据以相对路径引用。');}
+  if(file&&project===owner){project={...target,path:file,remoteId:undefined,remotePath:undefined,remoteDir:undefined};window.CPWorkflow?.transfer(owner,project);window.StudioModeling?.transfer(owner,project);draft.newStandalone=false;settings=await api.init();draft.dirty=false;paintLibrary();toast('工程已保存。输入草稿已嵌入，数据以相对路径引用。');}
 }
 async function importFiles(kind,paths,local=false){
   const remote=!paths&&!local&&StudioRemote.active();

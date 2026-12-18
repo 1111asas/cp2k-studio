@@ -7,8 +7,12 @@ mkdir -p .build
 studio="$PWD"
 app_cache="$studio/.build"
 electron_version='45.7.0'
-if [[ ! -x agent-sdk/node_modules/.bin/esbuild || ! -f agent-sdk/node_modules/ssh2/lib/client.js ]]; then
+if [[ ! -x agent-sdk/node_modules/.bin/esbuild || ! -f agent-sdk/node_modules/ssh2/lib/client.js ||
+      ! -f agent-sdk/node_modules/@earendil-works/pi-coding-agent/dist/core/tools/index.js ||
+      ! -f agent-sdk/node_modules/minimatch/package.json ||
+      ! -f .build/agent-install.sha256 ]] || ! sha256sum --check --status .build/agent-install.sha256; then
   npm ci --prefix agent-sdk --no-fund --no-audit
+  sha256sum agent-sdk/package.json agent-sdk/package-lock.json > .build/agent-install.sha256
 fi
 if [[ ! -f .build/node_modules/@electron/asar/package.json || ! -f .build/node_modules/rcedit/bin/rcedit-x64.exe ]]; then
   npm install --prefix .build --ignore-scripts --no-fund --no-audit @electron/asar@3.4.1 rcedit@4.0.1

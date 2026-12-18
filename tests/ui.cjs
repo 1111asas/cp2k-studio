@@ -20,7 +20,12 @@ module.exports=async(win,app)=>{
     fs.writeFileSync(path.join(__dirname,'../.build/'+name+'.png'),(await win.webContents.capturePage()).toPNG());
   };
   await ready("document.body.dataset.ready==='yes'");
-  assert.equal(await run("settings.version"),'2.0.6-ui-cp2k');
+      const selected=process.env.CP2K_QA_ONLY;
+      if(['chat21','model21','studio21','science21'].includes(selected)){
+        await require('./'+selected+'-ui.cjs')({run,win,app,wait:sleep,ready,click,assert,capture});
+        console.log('PASS '+selected);app.exit(0);return;
+      }
+  assert.equal(await run("settings.version"),require('../package.json').version+require('../package.json').versionSuffix);
   assert.ok(await run("document.title.includes('CP2K Studio') && getComputedStyle($('ai')).display!=='none'"));
   assert.ok(await run("sampleMeta.frames===12 && sampleMeta.atoms===15 && $('mini-view').querySelector('canvas').width>0"));
   await run('pausePreview(); seekPreview(0)');await capture('official-home');
@@ -74,6 +79,6 @@ module.exports=async(win,app)=>{
   assert.ok(await run("readDraft().text.includes('NGRIDS 5') && draft.dirty"));
   await capture('official-parameters');
   await run('draft.dirty=false');console.log('PASS indexed LibXC, native parameter form, preview and apply');
-  assert.ok((await run('api.releaseNotes()')).includes('2.0.6-ui-cp2k'));
+  assert.ok((await run('api.releaseNotes()')).includes(require('../package.json').version+require('../package.json').versionSuffix));
   app.exit(0);
 };

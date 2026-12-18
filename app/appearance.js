@@ -11,7 +11,11 @@ const StudioAppearance=(()=>{
     nord:['北境蓝 · Nord','#242933','#2e3440','#343c4a','#3b4252','#4c566a','#bcc8d8','#eceff4','#88c0d0','#303947'],
     mocha:['摩卡 · Mocha','#11111b','#181825','#1e1e2e','#29293d','#454560','#bac2de','#cdd6f4','#cba6f7','#28283d'],
     fir:['云杉绿','#101d1c','#172625','#1d2d2c','#243937','#36504c','#a5bdb5','#e2eeeb','#83d5ae','#243431'],
-    coal:['碳黑','#101113','#161719','#1b1d1f','#242628','#393b3f','#a4a9b0','#e7e9ec','#9cc8ff','#1e2023']
+    coal:['碳黑','#101113','#161719','#1b1d1f','#242628','#393b3f','#a4a9b0','#e7e9ec','#9cc8ff','#1e2023'],
+    abyss:['深海青岚','#0b1522','#070f1a','#101d2e','#182a42','#2c476b','#9cb8d4','#eaf7ff','#57e2e5','#0b1829'],
+    amber:['暮光琥珀','#161213','#0e0c0d','#1e1819','#2a2123','#4c3a3e','#c4aeb2','#fff5ee','#ffb870','#1a1416'],
+    nebula:['星云暗紫','#131120','#0b0a15','#1a172c','#25203d','#423a66','#b2abd6','#f2eeff','#b8a4ff','#151226'],
+    frostlight:['晴霜明镜','#e8eff8','#dde6f3','#f5f8fd','#e7eef8','#b5c7df','#4e617c','#162235','#2563eb','#f4f7fc']
   };
   const props=['bar','light','dock','strip','line','muted','ink','accent','scene'];
   const accents=['#9ee7ff','#b2b7ff','#d2f99c','#edb46c','#88c0d0','#cba6f7','#83d5ae','#9cc8ff','#ef9d9f'];
@@ -21,9 +25,9 @@ const StudioAppearance=(()=>{
     let v={};try{v=JSON.parse(localStorage.getItem(key))||{};}catch{}
     return {theme:Object.hasOwn(presets,v.theme)?v.theme:'orbit',
       finish:['glass','frost','solid'].includes(v.finish)?v.finish:'glass',
-      scene:valid(v.scene)?v.scene:'',accent:accents.includes(v.accent)?v.accent:''};
+      scene:valid(v.scene)?v.scene:'',accent:valid(v.accent)?v.accent:''};
   }
-  let state=read(),lastBar;
+  let state=read(),lastBar,lastStage={bg:'#111e34',dark:true,glow:'#385471'};
   function apply(){
     const el=document.documentElement,colors=presets[state.theme].slice(1);
     if(state.accent)colors[7]=state.accent;
@@ -36,9 +40,12 @@ const StudioAppearance=(()=>{
     el.classList.toggle('theme-active',state.theme!=='orbit'||!!state.accent);
     el.classList.toggle('scene-flat',!!state.scene||state.theme!=='orbit');
     el.classList.toggle('scene-bright',!dark);
-    const glow=state.scene?null:state.theme==='orbit'?'#385471':state.theme==='iris'?'#505264':null;
+    const glowMap={orbit:'#385471',iris:'#505264',abyss:'#235e6e',amber:'#5e3d34',nebula:'#493d75',frostlight:'#bfd5f2'};
+    const glow=state.scene?null:(glowMap[state.theme]||null);
+    lastStage={bg:colors[8],dark,glow};
     view?.setBackground(colors[8],dark,glow);
     samplePreview?.setBackground(colors[8],dark,glow);
+    window.StudioModeling?.setTheme?.(colors[8],dark,glow);
     if(lastBar!==colors[0]&&!isPanel){
       lastBar=colors[0];
       api.themeBar?.(lastBar).catch(()=>{});
@@ -119,5 +126,9 @@ const StudioAppearance=(()=>{
   window.addEventListener('storage',e=>{if(e.key===key){state=read();apply();sync();}});
   document.addEventListener('change',e=>{if(e.target.closest('.material-picker'))sync();});
   window.addEventListener('storage',e=>{if(e.key==='cp2k.viewer.material.v1')queueMicrotask(sync);});
-  return {apply,render};
+  return {apply,render,stageTheme:()=>({...lastStage}),inspect:()=>({...state,themes:Object.fromEntries(Object.entries(presets).map(([k,v])=>[k,v[0]]))}),update:patch=>{
+        if(patch.theme&&!Object.hasOwn(presets,patch.theme))throw Error('未知主题。');
+        if([patch.accent,patch.scene].some(c=>c&&!valid(c)))throw Error('颜色格式应为 #RRGGBB。');
+        save(patch);
+      }};
 })();

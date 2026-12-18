@@ -9,7 +9,7 @@ function mountChatHistory(){
     const {id,name,protocol,model,url}=settings.ai;
     return {id,name,protocol,model,url};
   };
-  const blank=()=>({profile:profile(),pending:Promise.resolve()});
+  const blank=()=>({profile:profile(),workspace:StudioChat.scope(),pending:Promise.resolve()});
   let thread=blank(),ticket=0,searchTimer;
   const raw=node=>node?.dataset.raw??node?.innerText??node?.textContent??'';
   function transcript(){
@@ -17,8 +17,8 @@ function mountChatHistory(){
       const role=node.classList.contains('user')?'user':'assistant';
       const body=node.querySelector(':scope > span')||node.querySelector('[data-raw]');
       const label=node.querySelector(':scope > b')?.textContent;
-      return {role,content:raw(body),label,workbench:node.dataset.workbench==='1'};
-    }).filter(row=>row.content);
+      return {role,content:raw(body),label,workbench:node.dataset.workbench==='1',failed:node.dataset.failed==='1',files:StudioChat.filesOf(node),steps:node.chatSteps};
+    }).filter(row=>row.content||row.files.length);
   }
   function hideMenu(){menu.hidden=true;menu.replaceChildren();}
   function hideHistory(){
@@ -34,8 +34,9 @@ function mountChatHistory(){
     $('chat-readonly')?.remove();question.value='';
     if(persistent)$('chat-history-toggle').title='历史对话';
   }
-  function beforeSend(){
-    if(thread.readonly||JSON.stringify(thread.profile)!==JSON.stringify(profile()))welcome();
+  function beforeSend(workspace=StudioChat.scope()){
+    if(thread.readonly||thread.workspace!==workspace||JSON.stringify(thread.profile)!==JSON.stringify(profile()))welcome();
+    thread.workspace=workspace;
     hideHistory();hideMenu();
   }
   function save(){
@@ -46,8 +47,8 @@ function mountChatHistory(){
     // Capture content now and serialize writes per conversation. Starting another
     // chat while the IPC request is pending never redirects its reply to that chat.
     target.pending=target.pending.then(async()=>{
-      const {id,revision,profile}=target;
-      const result=await api.chatHistory('save',{id,revision,profile,entries});
+      const {id,revision,profile,workspace}=target;
+      const result=await api.chatHistory('save',{id,revision,profile,entries,workspace});
       Object.assign(target,result);
       if(thread!==target)return;
       $('chat-history-toggle').title='历史对话 · 已保存到本机';
@@ -58,7 +59,10 @@ function mountChatHistory(){
     });
     return target.pending;
   }
-  window.chatHistory={reset,beforeSend,save};
+  function scopeChanged(){
+    if(persistent&&$('chat-history-panel')&&!$('chat-history-panel').hidden)list();
+  }
+  window.chatHistory={reset,beforeSend,save,scopeChanged};
   function newChat(){clear.click();question.focus();}
   async function restore(id){
     if(waiting)return toast('请先等待回复或停止生成。');
@@ -66,11 +70,14 @@ function mountChatHistory(){
     const item=await api.chatHistory('load',{id,profile:current});
     if(ticket!==request||waiting||JSON.stringify(current)!==JSON.stringify(profile()))return;
     welcome();
-    thread={id,revision:item.revision,profile:current,readonly:!item.sameService,pending:Promise.resolve()};
-    if(!item.sameService){
+    const workspace=ChatWorkspace.normalize(item.workspace);
+    const sameScope=workspace===StudioChat.scope();
+    thread={id,revision:item.revision,profile:current,workspace,readonly:!item.sameService||!sameScope,pending:Promise.resolve()};
+    if(thread.readonly){
       const note=document.createElement('div');
       note.id='chat-readonly';note.setAttribute('role','status');
-      note.textContent='仅查看 · '+item.provider+'。继续提问会开启新对话，历史内容保留在本机。';
+      note.textContent='仅查看 · '+(sameScope?item.provider:'来自其他目录')+'。继续提问会开启新对话。';
+      note.title=item.workspace||'未选择目录';
       box.before(note);
     }
     // Restoring plain messages must never replay instructions or old action buttons.
@@ -85,13 +92,15 @@ function mountChatHistory(){
       body.dataset.raw=entry.content;
       if(entry.role==='assistant'&&window.renderChatText)window.renderChatText(body,entry.content);
       else body.textContent=entry.content;
+      if(entry.failed)node.dataset.failed='1';
+      StudioChat.renderFiles(node,entry.files);StudioChat.renderSteps(node,entry.steps);
       prior.append(node);
     }
     box.replaceChildren(prior);
     let command=false;
-    messages=item.sameService?item.entries.map(({role,content,workbench})=>{
-      if(role==='user')command=studioPlan(content).length>0;
-      return {role,content,workbench,command};
+    messages=!thread.readonly?item.entries.map(({role,content,workbench,files,failed})=>{
+      if(role==='user')command=!files?.length&&studioPlan(content).length>0;
+      return {role,content,workbench,command,files,failed};
     }):[];
     box.scrollTop=box.scrollHeight;question.focus();
   }
@@ -107,7 +116,8 @@ function mountChatHistory(){
     await thread.pending;
     if(request!==ticket)return;
     try{
-      const rows=await api.chatHistory('list',{query:search.value});
+      const scoped=!!$('chat-history-scope')?.dataset.scoped;
+      const rows=await api.chatHistory('list',{query:search.value,...(scoped?{workspace:StudioChat.scope()}:{})});
       if(request!==ticket)return;
       $('chat-history-count').textContent=rows.length+' 条';
       target.replaceChildren();
@@ -121,7 +131,7 @@ function mountChatHistory(){
         const open=document.createElement('button');open.className='chat-history-open';open.dataset.chatId=row.id;
         if(row.id===thread.id)open.setAttribute('aria-current','true');
         const title=document.createElement('span');title.textContent=row.title;open.title=row.title;
-        const meta=document.createElement('small');meta.textContent=when(row.updated)+'　·　'+row.provider;
+        const meta=document.createElement('small');meta.textContent=when(row.updated)+'　·　'+row.provider;meta.title=row.workspace||'未选择目录';
         open.append(title,meta);open.onclick=wrap(()=>restore(row.id));
         const remove=document.createElement('button');remove.className='icon chat-history-delete';
         remove.title='删除对话';remove.setAttribute('aria-label','删除对话 '+row.title);remove.innerHTML=icon('trash-2');
@@ -152,7 +162,7 @@ function mountChatHistory(){
   async function openHistory(){
     hideMenu();
     const panel=$('chat-history-panel'),toggle=$('chat-history-toggle'),search=$('chat-history-search');
-    panel.style.top=dock.querySelector('.ai-head').offsetHeight+'px';
+    panel.style.top=(dock.querySelector('.ai-head').offsetHeight+(dock.querySelector('#chat-workspace-bar')?.offsetHeight||0))+'px';
     panel.hidden=false;box.inert=true;$('composer').inert=true;
     toggle.classList.add('active');toggle.setAttribute('aria-expanded','true');
     search.value='';search.focus();$('chat-history-items').textContent='正在读取本机记录…';
@@ -161,12 +171,13 @@ function mountChatHistory(){
   if(persistent){
     clear.insertAdjacentHTML('beforebegin','<button class="icon" id="chat-history-toggle" title="历史对话" aria-label="历史对话" aria-expanded="false" aria-controls="chat-history-panel">'+icon('history')+'</button>');
     dock.insertAdjacentHTML('beforeend','<section id="chat-history-panel" hidden aria-label="历史对话">'+
-      '<div class="chat-history-head"><b>历史对话</b><span id="chat-history-count"></span><button class="link" id="chat-history-new">'+icon('square-pen')+'新对话</button><button class="icon" id="chat-history-close" aria-label="返回对话" title="返回对话">'+icon('x')+'</button></div>'+
+      '<div class="chat-history-head"><b>历史对话</b><span id="chat-history-count"></span><button class="link" id="chat-history-scope" title="切换仅看当前目录或全部对话">全部对话</button><button class="link" id="chat-history-new">'+icon('square-pen')+'新对话</button><button class="icon" id="chat-history-close" aria-label="返回对话" title="返回对话">'+icon('x')+'</button></div>'+
       '<label class="chat-history-search">'+icon('search')+'<input type="search" id="chat-history-search" placeholder="搜索标题或消息" aria-label="搜索标题或消息"></label>'+
       '<div id="chat-history-items"></div><p class="chat-history-note">'+icon('hard-drive')+'对话保存在这台电脑上</p></section>');
     on('chat-history-toggle',()=>$('chat-history-panel').hidden?openHistory():hideHistory());
     on('chat-history-close',()=>{hideHistory();question.focus();});
     on('chat-history-new',newChat);
+    on('chat-history-scope',()=>{const b=$('chat-history-scope');const next=!b.dataset.scoped;if(next)b.dataset.scoped='1';else delete b.dataset.scoped;b.textContent=next?'当前目录':'全部对话';list();});
     $('chat-history-search').oninput=()=>{
       ++ticket;clearTimeout(searchTimer);searchTimer=setTimeout(list,140);
     };
@@ -211,7 +222,7 @@ function mountChatHistory(){
       item('paste','粘贴',async()=>{
         refocus();
         if(persistent){if(!await api.chatHistory('paste'))toast('请先点击输入框，再按 Ctrl+V 粘贴。');}
-        else insert(input,await navigator.clipboard.readText());
+        else if(input!==question||!await StudioChat.pasteBrowser())insert(input,await navigator.clipboard.readText());
       },false,'Ctrl+V');
       sep();item('select-all','全选',()=>{input.focus();input.select();},!input.value,'Ctrl+A');
     }else if(history){
@@ -232,7 +243,9 @@ function mountChatHistory(){
       if(text){
         item('copy-message','复制这条消息',()=>copy(text));
         item('quote','引用到输入框',()=>insert(question,(question.value?'\n':'')+(selected||text).split('\n').map(s=>'> '+s).join('\n')+'\n'));
-        if(node.classList.contains('user'))item('edit','重新编辑',()=>insert(question,(question.value?'\n':'')+text));
+      }
+      if(node?.classList.contains('user')){
+        item('edit','重新编辑',()=>{StudioChat.recover(text,StudioChat.filesOf(node));question.focus();});
       }
       if(box.querySelector('.message')){
         item('select-all','全选对话',()=>window.getSelection().selectAllChildren(box));

@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>CP2K Studio</title>
 <link rel="stylesheet" href="app.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="schema.css"><link rel="stylesheet" href="atelier.css"><link rel="stylesheet" href="model-tools.css"><link rel="stylesheet" href="plot-tools.css"><link rel="stylesheet" href="agent-tools.css"><link rel="stylesheet" href="tools.css"><link rel="stylesheet" href="press.css"><link rel="stylesheet" href="run-setup.css"><link rel="stylesheet" href="structure-setup.css"><link rel="stylesheet" href="assistant.css"><link rel="stylesheet" href="chat-history.css"><link rel="stylesheet" href="mention-menu.css"><link rel="stylesheet" href="terminal-dock.css"><link rel="stylesheet" href="appearance.css"><link rel="stylesheet" href="orbit.css"><link rel="stylesheet" href="orbit-parameters.css">
 <link rel="stylesheet" href="eclipse.css"><link rel="stylesheet" href="eclipse-data.css"><link rel="stylesheet" href="eclipse-panels.css">
-<link rel="stylesheet" href="material-lab.css"><link rel="stylesheet" href="render-export.css"><link rel="stylesheet" href="science20.css"><link rel="stylesheet" href="graph20.css"><link rel="stylesheet" href="render20.css"><link rel="stylesheet" href="workbench20.css"><link rel="stylesheet" href="remote.css"></head>
+<link rel="stylesheet" href="material-lab.css"><link rel="stylesheet" href="render-export.css"><link rel="stylesheet" href="science20.css"><link rel="stylesheet" href="graph20.css"><link rel="stylesheet" href="render20.css"><link rel="stylesheet" href="workbench20.css"><link rel="stylesheet" href="remote.css"><link rel="stylesheet" href="assistant21.css"><link rel="stylesheet" href="modeling21.css"><link rel="stylesheet" href="workspace21.css"><link rel="stylesheet" href="science21.css"></head>
 <body>
 <header class="titlebar">
   <svg class="brand-mark" viewBox="0 0 38 38" fill="none" aria-hidden="true">
@@ -19,7 +19,9 @@
 </div>
 <nav id="rail" aria-label="主工作区">
   <button data-page="project" class="nav active"><i data-lucide="panels-top-left"></i>工程</button>
+  <button data-page="modeling" class="nav"><i data-lucide="box"></i>建模</button>
   <button data-page="input" class="nav"><i data-lucide="sliders-horizontal"></i>计算设置</button>
+  <button data-page="workflow" class="nav"><i data-lucide="workflow"></i>工作流</button>
   <button data-page="jobs" class="nav"><i data-lucide="layers-3"></i>任务</button>
   <button data-page="overview" class="nav"><i data-lucide="chart-spline"></i>分析</button>
 </nav>
@@ -109,7 +111,7 @@
     </div>
   </section>
   <div id="analysis-tabs" class="hide"><div class="tabs">
-    <button data-analysis="overview">综合视图</button><button data-analysis="structure">结构与轨迹</button><button data-analysis="output">曲线与日志</button><button data-analysis="tables">数据表</button><button id="analyze-path" title="径向分布函数、距离、键角、配位数"><i data-lucide="chart-no-axes-combined"></i>轨迹分析</button></div><span class="push"></span><button class="link" data-action="all"><i data-lucide="folder-open"></i>打开数据</button></div>
+    <button data-analysis="overview">综合视图</button><button data-analysis="structure">结构与轨迹</button><button data-analysis="output">曲线与日志</button><button data-analysis="science">数据分析</button><button data-analysis="tables">数据表</button></div><span class="push"></span><button class="link" data-action="all"><i data-lucide="folder-open"></i>打开数据</button></div>
   <section id="tables" class="page hide">
     <div class="headline"><div class="head-left"><h1 id="table-title">数据表</h1><div class="meta" id="table-desc">打开 CSV、TSV、DAT、COLVAR 或 HILLS 文件</div></div><div class="row"><button class="btn" id="remap">列与分隔符</button><button class="btn" data-action="table"><i data-lucide="table-2"></i>导入表格</button></div></div>
     <div id="table-tools" class="row"><label>横轴</label><select id="x-col"></select><label>纵轴</label><select id="y-col"></select><button class="btn" id="table-csv">导出曲线</button></div>
@@ -174,7 +176,7 @@
     <section class="task-section"><div class="task-strip"><h2>启动记录</h2><span>最近 30 项</span><button class="icon" id="refresh-jobs" title="刷新启动记录"><i data-lucide="refresh-cw"></i></button></div><div id="job-list"></div></section>
   </section>
   <section id="settings" class="page fullpage hide">
-    <div class="headline"><div><h1>设置</h1><div class="meta" id="version"></div></div><div class="row"><button class="btn" id="release-notes"><i data-lucide="history"></i>更新日志</button><button class="btn primary" id="save-settings"><i data-lucide="check"></i>保存设置</button></div></div>
+    <div class="headline"><div><h1>设置</h1><div class="meta" id="version"></div></div><div class="row"><button class="btn" id="check-updates"><i data-lucide="refresh-cw"></i>检查更新</button><button class="btn" id="release-notes"><i data-lucide="history"></i>更新日志</button><button class="btn primary" id="save-settings"><i data-lucide="check"></i>保存设置</button></div></div>
     <div class="card editor"><div class="edit-top"><div class="tabs" id="settings-tabs"><button data-settings="engine">计算引擎</button><button data-settings="ai">AI 接口</button><button data-settings="appearance">外观</button><button data-settings="visual">外部查看器</button><button data-settings="agents">智能体 · MCP</button></div></div><div id="setting-fields"></div></div>
   </section>
 </main>
@@ -224,7 +226,7 @@
 <script src="../assets/lucide.min.js"></script><script src="../domain/inputs.js"></script><script src="../domain/monitor.js"></script><script src="../viewer/viewer.js"></script>
 <script src="../domain/imports.js"></script><script src="../domain/structure-input.js"></script><script src="../domain/catalog.js"></script><script src="../domain/schema.js"></script><script src="schema-ui.js"></script>
 <script src="workspace.js"></script><script src="editor.js"></script><script src="settings.js"></script><script src="library.js"></script><script src="panels.js"></script><script src="discovery.js"></script><script src="../domain/excel.js"></script><script src="../domain/graph20.js"></script><script src="plot-tools.js"></script><script src="graph20.js"></script>
-<script src="../domain/analysis.js"></script><script src="../domain/science20.js"></script><script src="analysis.js"></script><script src="model-tools.js"></script><script src="terminal-dock.js"></script><script src="tools.js"></script><script src="../domain/commands20.js"></script><script src="agent-tools.js"></script><script src="../domain/structure-setup.js"></script><script src="structure-setup.js"></script><script src="run-setup.js"></script><script src="../domain/diagnostics.js"></script><script src="assistant.js"></script><script src="chat-history.js"></script><script src="mention-menu.js"></script><script src="appearance.js"></script><script src="material-lab.js"></script><script src="eclipse.js"></script><script src="render-export.js"></script><script src="render20.js"></script>
+<script src="../domain/analysis.js"></script><script src="../domain/science20.js"></script><script src="analysis.js"></script><script src="model-tools.js"></script><script src="terminal-dock.js"></script><script src="tools.js"></script><script src="../domain/commands20.js"></script><script src="agent-tools.js"></script><script src="../domain/structure-setup.js"></script><script src="structure-setup.js"></script><script src="run-setup.js"></script><script src="../domain/diagnostics.js"></script><script src="../domain/chat-workspace.js"></script><script src="assistant21.js"></script><script src="assistant.js"></script><script src="chat-history.js"></script><script src="mention-menu.js"></script><script src="appearance.js"></script><script src="material-lab.js"></script><script src="eclipse.js"></script><script src="render-export.js"></script><script src="render20.js"></script>
 <script src="../assets/mp4-muxer.js"></script><script src="../domain/timeline20.js"></script><script src="timeline20.js"></script>
-<script src="workbench20.js"></script><script src="actions20.js"></script><script src="remote.js"></script><script src="startup.js"></script>
+<script src="workbench20.js"></script><script src="actions20.js"></script><script src="remote.js"></script><script src="../domain/modeling21.js"></script><script src="modeling21.js"></script><script src="update21.js"></script><script src="../domain/science21.js"></script><script src="science21.js"></script><script src="../domain/workflow21.js"></script><script src="workspace21.js"></script><script src="automation21.js"></script><script src="startup.js"></script>
 </body></html>

@@ -28,6 +28,7 @@ const StudioRemote=(()=>{
       if(page==='jobs')wrap(loadJobs)();
     }
     document.body.classList.toggle('server-mode',remote);
+    window.StudioChat?.refreshWorkspace?.();
     const button=$('remote-switch');
     button.innerHTML=icon(remote?'server':'monitor')+'<span>'+esc(name(server))+'</span>'+icon('chevron-down');
     button.title=remote?address(server)+' · '+scheduler()+' · 切换计算位置':'本机 · 连接 SSH 服务器';
@@ -409,7 +410,7 @@ const StudioRemote=(()=>{
     if(target.overwrite)modal('覆盖服务器上的输入？','<code>'+esc(target.path)+'</code>',[['取消'],['覆盖保存',write,true]]);
     else await write();
   }
-  async function follow(record,job){
+  async function follow(record,job,workflowContext){
     const id=active()?.id;
     const rec=job||await api.recent(record.file,'log');
     if(rec.attachError)toast('任务已提交，关联文件暂不可用 · '+rec.attachError,6000);
@@ -423,7 +424,14 @@ const StudioRemote=(()=>{
     const files=related?.files||[['input',opened.input],['log',opened.file]].filter(([,path])=>path).map(([kind,file])=>({
       kind,file,name:file.split(/[\\/]/).pop(),dir:opened.dir,remoteId:id,remotePath:join(record.remoteDir||root(),file.split(/[\\/]/).pop())}));
     if(job||!project.files.length||project.remoteId===id){
-      project={title:opened.project||record.project,dir:record.dir,remoteDir:record.remoteDir,remoteId:id,files:files.slice()};recentTab=false;paintLibrary();
+      const owner=project;
+      const next={title:opened.project||record.project,dir:record.dir,remoteDir:record.remoteDir,remoteId:id,files:files.slice()};
+      if(workflowContext&&job&&record.file===job.file){
+        StudioTasks.assertActive(workflowContext);
+        CPWorkflow.transfer(owner,next);
+        window.StudioModeling?.transfer(owner,next);
+      }
+      project=next;recentTab=false;paintLibrary();
     }
     await observe({...opened,...(detected?{detected}:{})},{startStep:record.startStep,totalSteps:record.totalSteps},keep);
   }
@@ -477,11 +485,11 @@ const StudioRemote=(()=>{
         files.push({...item,options:entry.options||{}});
       }
     }
-    return {title:doc.title||rec.name,draft:typeof doc.draft==='string'?doc.draft:undefined,env:doc.env,guided:!!doc.guided,files,
+    return {title:doc.title||rec.name,models:doc.models,draft:typeof doc.draft==='string'?doc.draft:undefined,env:doc.env,guided:!!doc.guided,files,
       path:rec.file,remotePath:path,remoteDir:dir,remoteId:host.id};
   }
   async function saveProjectFile(data){
-    const server=active(),snapshot=JSON.stringify(draft);
+    const server=active(),owner=project,snapshot=JSON.stringify(draft);
     if(!server)return;
     if(data.files.some(f=>!validFile(f))){
       return modal('工程包含本机或其他服务器的文件','请先上传并关联到当前服务器，或将工程文件保存在本机。',[['取消'],['保存到本机',()=>saveProject(true),true]]);
@@ -494,12 +502,14 @@ const StudioRemote=(()=>{
     const save=async()=>{
       if(server.id!==active()?.id||snapshot!==JSON.stringify(draft))throw Error('连接或草稿已改变，请重新保存工程。');
       const dir=parent(target.path);
-      const doc={format:projectType,version:1,title:data.title,draft:data.draft,guided:data.guided,env:data.env,
+      const doc={format:projectType,version:1,title:data.title,draft:data.draft,models:data.models,guided:data.guided,env:data.env,
         files:data.files.map(it=>({kind:it.kind,path:relative(dir,it.remotePath),options:it.options||{}}))};
       await call('write',{...target,text:JSON.stringify(doc,null,2)});
       const rec=await call('file',{path:target.path,kind:'project'});
       if(server.id!==active()?.id||snapshot!==JSON.stringify(draft))return;
+      if(project!==owner)return;
       project={title:data.title,files:data.files,path:rec.file,dir:rec.dir,remoteDir:dir,remotePath:target.path,remoteId:server.id};
+      window.CPWorkflow?.transfer(owner,project);window.StudioModeling?.transfer(owner,project);
       draft.dirty=false;draft.newStandalone=false;paintLibrary();toast('工程已保存到 '+target.path);
     };
     if(target.overwrite)return modal('覆盖服务器上的工程？','<code>'+esc(target.path)+'</code>',[['取消'],['覆盖保存',save,true]]);

@@ -1,6 +1,6 @@
 'use strict';
 const commandGrammar=typeof module==='object'&&module.exports?require('../domain/commands20.js'):CPCommands;
-const studioViewNames={project:'工程',jobs:'任务',overview:'综合视图',structure:'结构与轨迹',output:'曲线与日志',tables:'数据表',input:'计算设置'};
+const studioViewNames={project:'工程',jobs:'任务',overview:'综合视图',structure:'结构与轨迹',output:'曲线与日志',tables:'数据表',input:'计算设置',modeling:'建模',workflow:'工作流',science:'专业分析',settings:'设置'};
 const studioAnalyses={rdf:'径向分布函数',distance:'原子距离',angle:'键角',coordination:'配位数',distribution:'距离分布'};
 const studioActions={studio_command:'工作台指令',studio_show_current:'检测并显示当前计算',studio_attach:'接入检测结果',studio_status:'读取计算摘要',
   studio_view:'切换视图',studio_curve:'显示计算曲线',studio_selection:'查看已选原子',studio_select:'选择原子',studio_model:'调整模型显示',studio_frame:'跳转轨迹帧',
@@ -78,7 +78,7 @@ function studioSnapshot(){
     if(snap[key]!=null)values[key]=snap[key];
   }
   const state=source?.disconnected?'已断开':source?.unavailable?'日志暂不可用':source?.catchingUp?'正在读取日志':states[snap.status]||'等待数据';
-  let message=source?.file||source?.example?summary():'尚未接入计算。发送 @计算 检测后台任务，或发送 @目录 识别计算文件夹。';
+  let message=source?.file||source?.example?summary():'尚未接入计算。';
   if(source?.disconnected||source?.unavailable||source?.catchingUp)message=state+'。'+message;
   return {message,view:page,example:!!source?.example,state,values};
 }
@@ -108,7 +108,7 @@ async function performStudioAction({name,args}){
     const note=scanResult.warnings.length?' 部分进程信息不可用，可在任务页查看。':'';
     let message=joined?'已接入 '+jobs[0].title+' · '+jobs[0].location:
       !jobs.length?'未发现可访问的后台计算。可选择计算目录或手动打开日志。':
-      '检测到 '+jobs.length+' 项计算，请在任务页选择。'+(jobs.some(j=>j.canAttach)?'也可发送“@接入 '+jobs.find(j=>j.canAttach).number+'”。':'需要手动指定日志。');
+      '检测到 '+jobs.length+' 项计算，请在任务页选择。'+(jobs.some(j=>j.canAttach)?'可接入编号 '+jobs.find(j=>j.canAttach).number+'。':'需要手动指定日志。');
     if(!joined&&jobs.length)message+='\n'+jobs.slice(0,20).map(j=>j.number+'. '+j.title+' · '+(j.processes?j.processes+' 进程':j.location)+(j.canAttach?'':' · 手选日志')).join('\n');
     return {message:message+note,jobs:jobs.slice(0,100),attached:joined};
   }
@@ -149,7 +149,7 @@ async function performStudioAction({name,args}){
   if(name==='studio_model'){
     const v=window.modelViewer?.(),s=v?.getScene();
     if(!s)throw Error('请先打开一个模型。');
-    if(!['project','overview','structure'].includes(page))go('structure');
+    if(!['project','overview','structure','modeling'].includes(page))go('structure');
     const op=args.operation,colors={red:'#e85a54',blue:'#5a9ee8',green:'#63ba85',amber:'#f2af58'};
     if((op==='hide'||op==='isolate'||Object.hasOwn(colors,op))&&!s.indices.length)throw Error('请先选中原子。');
     if(op==='show_all')v.showAll();
@@ -162,8 +162,8 @@ async function performStudioAction({name,args}){
     return {message:({show_all:'已显示全部原子。',hide:'已隐藏选中的原子。',isolate:'当前只显示选中的原子。',box_on:'已显示晶胞边框。',box_off:'已隐藏晶胞边框。',reset_colors:'已恢复原子默认颜色。'})[op]||'已更新选中原子的颜色。'};
   }
   if(name==='studio_select'){
-    if(page!=='project'&&!trajectory)throw Error('请先打开结构或轨迹。');
-    if(!['project','overview','structure'].includes(page))go('structure');
+    if(page!=='project'&&page!=='modeling'&&!trajectory)throw Error('请先打开结构或轨迹。');
+    if(!['project','overview','structure','modeling'].includes(page))go('structure');
     const scene=window.modelScene?.(),model=window.modelViewer?.()||(page==='project'?sceneViewer():view);
     if(!model?.selectAtoms||!scene?.symbols?.length)throw Error('当前视图没有可选模型。');
     if(args.atoms.some(i=>i>scene.symbols.length||i<1))throw Error('原子编号范围为 1 至 '+scene.symbols.length+'。');
@@ -173,7 +173,8 @@ async function performStudioAction({name,args}){
     if(!Object.hasOwn(studioAnalyses,args.analysis)||typeof openTrajectoryAnalysis!=='function')throw Error('当前版本未提供这项分析。');
     if(!trajectory&&page!=='project')throw Error('请先打开轨迹。');
     await openTrajectoryAnalysis(args.analysis);
-    if(!$('dialog').open&&page!=='tables')throw Error('请载入适合这项分析的轨迹，并按界面提示选择原子。');
+    if(page!=='science'||!$('ta-form')||$('ta-mode')?.value!==args.analysis||$('science-traj')?.classList.contains('hide'))
+      throw Error('请载入适合这项分析的轨迹，并按界面提示选择原子。');
     return {message:'已打开「'+studioAnalyses[args.analysis]+'」，请核对分析范围。'};
   }
   if(name==='studio_identify_folder'){
@@ -216,15 +217,18 @@ async function routeStudioRequest(text){
 }
 function mountAgentTools(){
   mountMentionMenu();
+  const requests=new Map();
   if(!isPanel)api.listen?.(async data=>{
+    if(data.type==='studio-agent-cancel'){requests.get(data.id)?.abort();return;}
     if(data.type!=='studio-agent')return;
+    const controller=new AbortController();
+    requests.set(data.id,controller);
     try{
-      const parsed=studioIntent(data.args?.command);
-      if(!parsed||data.name!=='studio_command'&&(parsed.name!==data.name||Object.entries(parsed.args).some(([k,v])=>JSON.stringify(v)!==JSON.stringify(data.args[k]))))throw Error('缺少匹配的 @ 指令。');
-      const result=await performStudioAction(data);
-      if(data.external)toast('MCP · '+studioActions[data.name],2200);
+      const result=data.preset?await performStudioAction(data):await window.StudioAPI.dispatch(data.name,data.args,data.origin,
+        {workflowContext:data.workflowContext,signal:controller.signal});
       await api.agentResult(data.id,result);
     }catch(e){await api.agentResult(data.id,null,displayError(e));}
+    finally{requests.delete(data.id);}
   });
   const top=document.querySelector('.ai-head .row.narrow');
   if(!top)return;
@@ -232,7 +236,7 @@ function mountAgentTools(){
   b.className='icon';b.id='studio-tools';b.title='工作台操作与外部智能体';b.innerHTML=icon('plug');
   top.prepend(b);
   b.onclick=()=>modal('工作台操作','<div class="agent-shortcuts">'+
-    ['@计算','@进度','@目录','@已选','@残差','@RDF','@可用参数','@时间轴','@诊断','@原子分组','@科研绘图','@论文图'].map(t=>'<button class="btn" data-tool-request="'+t+'">'+t+'</button>').join('')+'</div><p class="note">输入 @ 选择工作台指令，发送后在本机执行。普通聊天不会切换页面。</p>',
+    ['@计算','@进度','@目录','@已选','@残差','@RDF','@可用参数','@时间轴','@诊断','@原子分组','@科研绘图','@论文图'].map(t=>'<button class="btn" data-tool-request="'+t+'">'+t+'</button>').join('')+'</div><p class="note">输入 @ 选择工作台指令，发送后在本机执行。</p>',
     [['关闭'],['连接外部智能体',()=>{if(isPanel){api.broadcast({type:'open-agent-settings'});return;}settingsTab='agents';go('settings');},true]]);
   $('dialog-body').addEventListener('click',wrap(async e=>{
     const request=e.target.closest('[data-tool-request]')?.dataset.toolRequest;
@@ -240,7 +244,7 @@ function mountAgentTools(){
     $('dialog').close();if(!waiting)await ask(request);
   }));
   if(!isPanel)api.listen?.(data=>{if(data.type==='open-agent-settings'){settingsTab='agents';go('settings');}});
-  $('question').placeholder='提问或输入 @';
+  $('question').placeholder='输入消息…';
 }
 async function renderAgentSettings(){
   const target=$('setting-fields');
@@ -251,12 +255,12 @@ async function renderAgentSettings(){
     if(settingsTab!=='agents')return;
     target.innerHTML=`<section class="agent-config">
       <h2 class="section-title">内置助手</h2>
-      <p>在右侧输入 @ 选择指令。单独发送“@轨迹”“@计算”“@接入 2”“@选中 3 5”或“@RDF”即可在本机执行，无需 API 密钥。普通对话不会切换页面。</p><p>常规接口由 Vercel AI SDK 驱动，也可以在 AI 接口中选择本机 Codex CLI。自动分析会将当前任务的摘要和相关统计提供给所选服务。切换为「仅对话」可关闭。对话历史保存在本机。</p>
+      <p>对话可直接调用工作台工具。操作权限在输入框下方设置。</p>
       <h2 class="section-title">外部智能体 · MCP</h2>
       <div class="agent-state"><b>${info.enabled?'本机连接已启用':'本机连接已关闭'}</b><span>${info.lastCall?'最近调用 '+esc(info.lastCall.name)+' · '+new Date(info.lastCall.time).toLocaleTimeString():'尚无调用'}</span>
         <button class="btn" id="agent-toggle">${info.enabled?'关闭连接':'启用连接'}</button>
         <button class="btn" id="agent-test" ${info.enabled?'':'disabled'}>测试连接</button></div>
-      <p>配置当前 Windows 用户的客户端。只有以 @ 开头的指令才能操作 Studio。用 @可用参数 查看当前工程的元素、分组、帧数和指标。只允许工作台工具，终端与计算启停保持独立。</p>
+      <p>连接后可用自然语言操作当前工作台，权限与内置助手分开设置。</p>
       <div id="agent-clients">${info.clients.map(client=>`<div class="agent-client">
         <div><b>${esc(client.label)}</b><code>${esc(client.file)}</code></div>
         <button class="btn" data-install="${client.key}">${icon('plug')}连接</button>
@@ -265,13 +269,14 @@ async function renderAgentSettings(){
       </div>`).join('')}</div>
       <p>点击“连接”写入或更新工作台条目，保留原有设置并在同目录备份。手动合并时先启用连接。配置后重启客户端或刷新 MCP 列表，使用时保持 Studio 开启。移动便携版后重新连接。</p>
       <div role="status" class="note" id="agent-feedback"></div></section>`;
+    window.StudioChat?.permissions("mcp",target.querySelector(".agent-state"));
     const report=(txt,err=false)=>{const el=$('agent-feedback');if(el){el.textContent=txt;el.className=err?'flash error':'flash ok';}};
     const apply=async(action,key)=>{
       try{
         const r=await api.agentConfigure(action,key);
         if(action==='test'){await renderAgentSettings();return report('已通过本机通道读取当前视图。'+r.message);}
         await renderAgentSettings();
-        report(({install:'已写入配置。请刷新客户端的 MCP 列表或重启客户端，然后发送“@计算”。',remove:'已移除这个客户端中的 Studio 条目。',disable:'已关闭本机连接，客户端配置保留。',enable:'本机连接已启用。'})[action]);
+        report(({install:'已写入配置。请刷新客户端的 MCP 列表或重启客户端。',remove:'已移除这个客户端中的 Studio 条目。',disable:'已关闭本机连接，客户端配置保留。',enable:'本机连接已启用。'})[action]);
       }catch(e){report(displayError(e),true);}
     };
     on('agent-toggle',()=>apply(info.enabled?'disable':'enable'));

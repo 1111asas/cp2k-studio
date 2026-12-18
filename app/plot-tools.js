@@ -307,13 +307,13 @@ const CPPlots=(()=>{
         viewport={...next,localIteration:q.localIteration,cycle:q.currentCycle};render();
       },true]]);
   }
-  function showSeries(name,xLabel,yLabel,points){
+  function showSeries(name,xLabel,yLabel,points,{reveal=true}={}){
     const rows=points.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)).map(({x,y})=>[x,y]);
     if(!rows.length)return toast('当前没有可画的有效数据。');
     const quoted=s=>'"'+String(s).replaceAll('"','""')+'"';
     const text=[quoted(xLabel)+','+quoted(yLabel),...rows.map(row=>row.join(','))].join('\n');
     sheet={file:{name,text},rec:{options:{}},data:{kind:'table',columns:[xLabel,yLabel],rows,numericColumns:[0,1],warnings:[]}};
-    currentTablePage=0;paintTable();go('tables');
+    currentTablePage=0;paintTable();if(reveal)go('tables');
   }
   function curveSheet(name,xLabel,yLabel,points){
     if(points.some(p=>p.iteration!=null))return {name,columns:['累计记录',yLabel,'SCF 循环','循环内迭代'],

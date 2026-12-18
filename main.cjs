@@ -195,8 +195,9 @@ function register() {
   handler('remote',remote.action);
   app.once('before-quit',remote.close);
   wirePanels();
-  require('./agents.cjs').registerAgents({app,handler,getWindow:()=>win});
-  require('./terminal.cjs').registerTerminal({handler,remote,getPrefs:()=>prefs,getWindow:()=>win,root,resources,suite,packaged:app.isPackaged});
+  require('./updates.cjs').registerUpdates({handler,dialog,owner,shell,net:require('electron').net,prefs:()=>prefs,save:writePrefs});
+      const automation=require('./agents.cjs').registerAgents({app,handler,getWindow:()=>win,dialog,terminal:(...args)=>termAPI(...args)});
+  const termAPI=require('./terminal.cjs').registerTerminal({handler,remote,getPrefs:()=>prefs,getWindow:()=>win,root,resources,suite,packaged:app.isPackaged});
   require('./viewers.cjs').registerViewers({handler,getPrefs:()=>prefs,resources,root,bundled:app.isPackaged,choose,types:fileKinds.visual[1],getWindow:()=>win});
   registerDocuments({handler,dialog,owner,allowed,openFile,saveRecent,prefs:()=>prefs,indexes});
   require('./structure-folder.cjs').registerStructureFolder({handler,dialog,owner,allowed});
@@ -205,6 +206,10 @@ function register() {
   handler('releaseNotes',()=>f.readFile(path.join(root,'CHANGELOG.md'),'utf8'));
   handler('resourcesInfo',(config,text)=>Preflight.resources(config||prefs,resources,app.getPath('temp'),text));
   handler('preflight',checkLaunch);
+  handler('chooseDirectory',async()=>{
+    const r=await dialog.showOpenDialog(owner(),{title:'选择助手工作目录',properties:['openDirectory']});
+    return r.canceled?null:r.filePaths[0];
+  });
   handler('newWorkspace',()=>{
     const child=spawn(process.execPath,app.isPackaged?[]:[root],{detached:true,stdio:'ignore',windowsHide:true});
     child.unref();
@@ -270,18 +275,45 @@ function register() {
   });
   handler('exportAI',async ai=>saveFile('cp2k-ai.json',JSON.stringify(AI.exportConfig(ai),null,2)));
   // A detached chat window controls only its own pending request.
-  const requests=new WeakMap();
+  const requests=new WeakMap(),steering=new WeakMap();
+  // A steering request is acknowledged only once the active Pi turn consumes it.
+  // If the turn finishes first, the renderer restores the unsent text as a draft.
+  ipcMain.handle('steerChat',(e,{turnId,text}={})=>{
+    if(!trusted(e))throw Error('不支持的窗口');
+    const session=steering.get(e.sender);
+    if(!session||session.turnId!==turnId||session.signal.aborted)return false;
+    if(typeof text!=='string'||!text.trim()||text.length>32000)throw Error('请用 32000 字以内的文字补充要求。');
+    if(session.queue.length)throw Error('上一条补充还在等待接收。');
+    return new Promise(resolve=>session.queue.push({text,resolve}));
+  });
   ipcMain.handle('chat',async (e,messages)=>{
     if(!trusted(e))throw Error('不支持的窗口');
     const sender=e.sender,controller=new AbortController(),close=()=>controller.abort();
+    let session;
     requests.get(sender)?.abort();requests.set(sender,controller);sender.once('destroyed',close);
     try{
-      return await AI.sendFromPrefs(prefs,safeStorage,messages,AbortSignal.any([controller.signal,AbortSignal.timeout(120000)]));
+      const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(messages?.interactive?900000:120000)]);
+      const bridge=messages?.agent&&messages?.interactive?automation.agent(signal,event=>{
+        if(!signal.aborted&&!sender.isDestroyed())sender.send('workspace-message',{type:'agent-progress',turnId:messages.turnId,event});
+      },messages?.cwd):undefined;
+      if(bridge&&messages.turnId){
+        session={turnId:messages.turnId,queue:[],signal};
+        steering.set(sender,session);
+        bridge.steer=()=>signal.aborted?[]:session.queue.splice(0).map(({text,resolve})=>{
+          resolve(true);
+          return {role:'user',content:text,timestamp:Date.now()};
+        });
+      }
+      return await AI.sendFromPrefs(prefs,safeStorage,messages,signal,bridge);
     }catch(error){
       if(controller.signal.aborted)throw Error('已停止生成。');
       if(error.name==='TimeoutError')throw Error('模型响应超时，请稍后再试。');
       throw error;
     }finally{
+      if(session){
+        if(steering.get(sender)===session)steering.delete(sender);
+        for(const entry of session.queue.splice(0))entry.resolve(false);
+      }
       sender.removeListener('destroyed',close);
       if(requests.get(sender)===controller)requests.delete(sender);
     }

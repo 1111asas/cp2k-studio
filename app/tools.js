@@ -129,7 +129,7 @@ function terminalPicker(){
 }
 function mountStudioTools(){
   TerminalDock.mount();
-  on('analyze-path',()=>openTrajectoryAnalysis());
+  if($('analyze-path'))on('analyze-path',()=>openTrajectoryAnalysis());
   if(!api.browserPreview)document.addEventListener('keydown',e=>{
     if(!isPanel&&e.ctrlKey&&!e.altKey&&e.code==='Backquote'&&!$('dialog').open){
       e.preventDefault();if(!e.repeat)wrap(e.shiftKey?terminalPicker:TerminalDock.toggle)();

@@ -1,8 +1,8 @@
 ![CP2K Studio · Graphical Interface for CP2K](docs/cover.png)
 
 <p align="center">
-  <a href="https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-2.0.8-ui-cp2k-Setup.exe"><strong>Windows 安装包</strong></a>　·　
-  <a href="https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-2.0.8-ui-cp2k-Portable.zip">便携版</a>　·　
+  <a href="https://github.com/1111asas/cp2k-studio/releases/download/v2.1.2/CP2K-Studio-2.1.2-ui-cp2k-Setup.exe"><strong>Windows 安装包</strong></a>　·　
+  <a href="https://github.com/1111asas/cp2k-studio/releases/download/v2.1.2/CP2K-Studio-2.1.2-ui-cp2k-Portable.zip">便携版</a>　·　
   <a href="https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-SSH-GitHub-1080p.mp4">演示视频</a>　·　
   <a href="docs/start.md">使用文档</a>　·　
   <a href="docs/en.md">English</a>
@@ -36,10 +36,15 @@
 - 结构视图与曲线按 MD 步号关联。温度或能量出现异常时，可以查看对应的原子构型。
 - 按元素、原子编号或自定义分组统计键长、键角、配位数和径向分布函数（RDF），导出 Excel 数据、矢量图和高清结构图。
 
+### 建模、工作流与专业分析
+
+- 内置建模工作区支持坐标编辑、晶胞与扩胞、切面、吸附、界面拼接及常见结构格式导入导出，工程同步保存建模版本历史。
+- 支持多步骤工作流编排（中文参数表单、批量变量、条件与失败续跑）以及 DOS/PDOS、电荷、CUBE 等值面/差分、NEB 与自由能直方图等专业分析。
+
 ### MCP 与内置助手
 
-- 右侧助手和外部 MCP 客户端共用工作台指令。`@最高 温度` 定位温度最高时的结构，`@RDF对比 Si O 100` 对比首尾各 100 帧的 Si–O 径向分布。
-- 只有独立的 `@` 指令会操作界面。普通对话保留当前视图，计算提交和停止在桌面端确认。
+- 内置助手接入 Pi Agent Core 与 Pi Coding Agent 工具，支持选定工作目录、切换推理等级、自然语言多步操作工作台与本地脚本协同，支持粘贴截图和附件；输入 `@` 仅用于快速调用内置本地预设。
+- 外部 MCP 客户端通过结构化工具（30 个核心工具与 `studio_call` / `studio_search_api` / `studio_describe` 等按需发现全部 60+ 项工作台能力）直接读取与操作工作台，并受只读、请求批准与会话完全访问三级权限控制。
 
 ## 快速开始
 

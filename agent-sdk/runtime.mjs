@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Studio exposes a frozen view of one turn, never a shell, filesystem or live renderer.
+// One provider transport for both Pi sessions and legacy read-only analysis.
+import {runLiveAgent,liveTransport} from './live-agent.mjs';
 import {ToolLoopAgent,isStepCount,tool} from 'ai';
 import {createOpenAICompatible} from '@ai-sdk/openai-compatible';
 import {createOpenAI} from '@ai-sdk/openai';
 import {createAnthropic} from '@ai-sdk/anthropic';
 import {z} from 'zod';
+import {sendWithReasoning} from '../reasoning.cjs';
 
 function transport(profile,endpoint,key,onRequest){
   // Use the exact URL approved in Settings, including user-specified path and query.
   // Do not import ambient model-service credentials or follow redirects.
+  const reasoningState={};
   return async (_url,init)=>{
     const headers=new Headers(init.headers);
     for(const name of ['authorization','x-api-key','x-organization','openai-organization','openai-project','x-goog-api-key'])headers.delete(name);
@@ -21,6 +24,11 @@ function transport(profile,endpoint,key,onRequest){
     if(profile.protocol==='ollama'){
       req.stream=false;
       for(const m of req.messages){
+        if(Array.isArray(m.content)){
+          const images=m.content.filter(p=>p.type==='image_url').map(p=>p.image_url.url.split(',')[1]);
+          if(images.length)m.images=images;
+          m.content=m.content.filter(p=>p.type==='text').map(p=>p.text).join('\n');
+        }
         if(m.tool_calls)for(const tc of m.tool_calls){
           if(typeof tc.function?.arguments==='string')tc.function.arguments=JSON.parse(tc.function.arguments);
         }
@@ -31,8 +39,11 @@ function transport(profile,endpoint,key,onRequest){
       }
     }
     onRequest();
-    const response=await fetch(endpoint,{method:'POST',body:JSON.stringify(req),headers,signal:init.signal,redirect:'error'});
-    if(!response.ok||!['ollama','chat'].includes(profile.protocol))return response;
+    const response=await sendWithReasoning(profile,req,body=>fetch(endpoint,{
+      method:'POST',body:JSON.stringify(body),headers,signal:init.signal,redirect:'error'
+    }),reasoningState);
+    if(!response.ok||!['ollama','chat'].includes(profile.protocol)||
+      /text\/event-stream/i.test(response.headers.get('content-type')||''))return response;
     let body=await response.json();
     if(profile.protocol==='ollama'){
       const message=body.message;
@@ -68,11 +79,14 @@ function toolsFor(context,used){
     read_curves:reader('curves','读取能量、温度、电位、残差或 q 曲线的最近数值、横坐标及单位。')
   };
 }
-export async function runAgent({profile,endpoint,key,messages,workspace,signal}){
+export async function runAgent({profile,endpoint,key,messages,workspace,signal,bridge}){
   let sent=0;
   const used=new Set();
+  const active=!!bridge?.tools?.length&&typeof bridge.call==='function';
+  const fetchProvider=transport(profile,endpoint,key,()=>{sent++;});
+  const live=active?liveTransport(fetchProvider,profile.protocol):null;
   const config={name:'studio',apiKey:key||'studio-no-key',baseURL:new URL(endpoint).origin,
-    fetch:transport(profile,endpoint,key,()=>{sent++;})};
+    fetch:live?.fetch||fetchProvider};
   const model=profile.protocol==='responses'?createOpenAI(config).responses(profile.model):
     profile.protocol==='anthropic'?createAnthropic(config).messages(profile.model):
     createOpenAICompatible(config).chatModel(profile.model);
@@ -86,6 +100,7 @@ export async function runAgent({profile,endpoint,key,messages,workspace,signal})
     prepareStep:({stepNumber})=>stepNumber>=3?{activeTools:[],toolChoice:'none'}:{}
   });
   try{
+    if(live)return await runLiveAgent({model,transport:live,profile,messages,bridge,signal});
     const result=await agent.generate({messages:messages.slice(1),abortSignal:signal});
     const text=result.text?.trim();
     if(!text)return {text:'',used:[...used],mode:'empty'};
@@ -94,8 +109,12 @@ export async function runAgent({profile,endpoint,key,messages,workspace,signal})
     if(signal?.aborted)throw signal.reason;
     // A few OpenAI-compatible proxies reject tool definitions. Keep the original
     // protocol for those providers and reuse the same already-approved snapshot.
-    if(workspace&&sent===1&&[400,404,415,422].includes(err.statusCode)&&
-      /tool|function[_ -]?call|unsupported (?:field|param)/i.test(String(err.message)+' '+String(err.responseBody))){
+    const withImages=messages.some(m=>Array.isArray(m.content)&&m.content.some(p=>p.type==='image'||p.type==='file'));
+    if(withImages&&[400,413,415,422].includes(err.statusCode))
+      throw Error('模型服务拒绝了含图片的请求（HTTP '+err.statusCode+'）。请核对图片大小和模型看图能力。');
+    if((workspace||active)&&sent===1&&[400,404,415,422].includes(err.statusCode)&&
+      /\btools?\b|function[_ -]?call|tool_choice/i.test(String(err.message)+' '+String(err.responseBody))){
+      if(active)throw Error('当前模型接口不接受工具调用。请切换支持工具的模型，或选择仅对话。');
       return {mode:'unsupported',used:[]};
     }
     if(err.statusCode)throw Error('模型服务返回 HTTP '+err.statusCode+'，请核对接口、模型及授权。');

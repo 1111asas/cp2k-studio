@@ -34,7 +34,7 @@ function mountModelTools(){
     if(!Object.hasOwn(materials,name))return;
     material=name;
     const config=name==='custom'?StudioMaterials.current():undefined;
-    view?.setMaterial(name,config);samplePreview?.setMaterial(name,config);
+    view?.setMaterial(name,config);samplePreview?.setMaterial(name,config);window.StudioModeling?.getViewer()?.setMaterial(name,config);
     for(const el of all('.material-picker select')){
       el.value=name;
       el.parentElement.dataset.material=name;
@@ -199,7 +199,7 @@ function mountModelTools(){
     const r=b.getBoundingClientRect();openMenu(v,r.left,r.bottom+3,b);
   });
   document.addEventListener('model-menu',e=>{
-    const v=e.target.id==='mini-view'?samplePreview:view;
+    const v=e.target.id==='m21-canvas'?window.StudioModeling?.getViewer():e.target.id==='mini-view'?samplePreview:view;
     if(v)openMenu(v,e.detail.x,e.detail.y);
   });
   document.addEventListener('pointerdown',e=>{

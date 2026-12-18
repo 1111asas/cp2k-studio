@@ -83,7 +83,7 @@ test('do not follow positions through a linked subdirectory created after launch
   await fs.mkdir(other);await fs.writeFile(path.join(other,'coord.xyz'),'1\n frame\nHe 1 0 0\n');
   try{await fs.symlink(other,path.join(dir,'runtime'),'junction');}
   catch(e){
-    if(process.platform==='win32'&&['EPERM','ENOSYS','EINVAL','ENOTSUP','EACCES'].includes(e.code))
+    if(process.platform==='win32'&&['EPERM','ENOSYS','EINVAL','ENOTSUP','EACCES','EISDIR'].includes(e.code))
       return t.skip('This Windows volume does not support junctions');
     throw e;
   }

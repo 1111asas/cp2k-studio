@@ -24,8 +24,8 @@ function registerDocuments({handler,dialog,owner,allowed,openFile,saveRecent,pre
       }else if(s.isFile()){allowed.add(p);out.push(describe(p,choice));}
     }return out;
   }
-  handler('identifyFolder',async()=>{
-    const pick=await dialog.showOpenDialog(owner(),{title:'选择计算目录或包含多个算例的上级目录',buttonLabel:'识别计算',properties:['openDirectory']});
+  handler('identifyFolder',async directory=>{
+    const pick=directory&&path.isAbsolute(directory)?{filePaths:[directory]}:await dialog.showOpenDialog(owner(),{title:'选择计算目录或包含多个算例的上级目录',buttonLabel:'识别计算',properties:['openDirectory']});
     if(pick.canceled)return null;
     const result=await require('./folder.cjs').scanFolder(pick.filePaths[0]);
     for(const job of result.jobs)for(const r of job.files)allowed.add(r.file);
@@ -73,13 +73,20 @@ function registerDocuments({handler,dialog,owner,allowed,openFile,saveRecent,pre
     const buf=await f.readFile(path.join(__dirname,'domain','bundled.xml.gz'));
     return {data:zlib.gunzipSync(buf).toString(),filename:''};
   });
-  handler('saveProject',async data=>{
-    const r=await dialog.showSaveDialog(owner(),{defaultPath:data.path||((data.title||'工作空间').replace(/[\\/:*?"<>|]/g,'_')+'.cp2ks'),filters:[{name:'CP2K Studio 工程',extensions:['cp2ks']}]});
+  handler('exportPNG',async (file,data,overwrite)=>{
+        if(!path.isAbsolute(file)||!file.toLowerCase().endsWith('.png')||!/^data:image\/png;base64,/.test(data))throw Error('需要 PNG 绝对路径及图片数据。');
+        const bytes=Buffer.from(data.split(',')[1],'base64');
+        await f.writeFile(file,bytes,{flag:overwrite?'w':'wx'});
+        return {file,bytes:bytes.length};
+      });
+      handler('saveProject',async data=>{
+        if(data.saveTo&&(!path.isAbsolute(data.saveTo)||!data.saveTo.toLowerCase().endsWith('.cp2ks')))throw Error('请指定工程文件的绝对路径。');
+    const r=data.saveTo?{filePath:data.saveTo}:await dialog.showSaveDialog(owner(),{defaultPath:data.path||((data.title||'工作空间').replace(/[\\/:*?"<>|]/g,'_')+'.cp2ks'),filters:[{name:'CP2K Studio 工程',extensions:['cp2ks']}]});
     if(r.canceled)return;
     const dir=path.dirname(r.filePath);
-    const document={format:'cp2k-studio',version:1,title:data.title,draft:data.draft,env:data.env,guided:data.guided,
+    const document={format:'cp2k-studio',version:1,title:data.title,draft:data.draft,models:data.models,env:data.env,guided:data.guided,
       files:data.files.map(item=>({path:path.relative(dir,item.file),kind:item.kind,options:item.options||{}}))};
-    await f.writeFile(r.filePath,JSON.stringify(document,null,2));
+    await f.writeFile(r.filePath,JSON.stringify(document,null,2),{flag:data.saveTo&&!data.overwrite?'wx':'w'});
     allowed.add(r.filePath);saveRecent(r.filePath);return r.filePath;
   });
   handler('readProject',async filename=>{
@@ -93,7 +100,7 @@ function registerDocuments({handler,dialog,owner,allowed,openFile,saveRecent,pre
       files.push({...info,missing:!await isFile(file),options:rec.options||{}});allowed.add(file);
     }
     allowed.add(filename);saveRecent(filename);
-    return {title:header.title||path.basename(filename),draft:header.draft,env:header.env,guided:header.guided,files,path:filename};
+    return {title:header.title||path.basename(filename),draft:header.draft,models:header.models,env:header.env,guided:header.guided,files,path:filename};
   });
 }
 module.exports={registerDocuments,kindOf,describe};

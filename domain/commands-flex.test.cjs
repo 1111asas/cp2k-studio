@@ -19,11 +19,11 @@ const inputs=[
   ['@建组 "位点 A" 1-4，9',{op:'createGroup',group:'位点 A',ids:'1-4,9'}],
   ['@论文图 透明 2460px',{op:'paper',background:'transparent',width:2460}]
 ];
-test('general selectors, intervals, metrics and rendering use the same explicit instructions on both paths',()=>{
+test('local preset grammar works independently of structured MCP calls',()=>{
   for(const [command,expected] of inputs){
     assert.deepEqual(parse(command),expected,command);
     assert.equal(studioPlan(command)[0].name,'studio_command',command);
-    assert.equal(validate('studio_command',{command}).args.command,command);
+    assert.throws(()=>validate('studio_command',{command}));
     for(const text of [command.slice(1),'讨论 '+command,'引用「'+command+'」',command+'\n@计算',command+'？']){
       assert.deepEqual(studioPlan(text),[],text);
       assert.throws(()=>validate('studio_command',{command:text}),text);
@@ -44,7 +44,7 @@ test('the GUI, monitor and MCP share the same native curve inventory',()=>{
   for(const quantity of fields){
     const command='@'+quantity;
     assert.deepEqual(studioPlan(command),[{name:'studio_curve',args:{quantity}}]);
-    assert.equal(validate('studio_curve',{command,quantity}).args.quantity,quantity);
+    assert.equal(validate('studio_curve',{quantity}).args.quantity,quantity);
     assert.deepEqual(studioPlan(command.slice(1)),[]);
   }
   assert.throws(()=>validate('studio_curve',{command:'@压力',quantity:'temperature'}));
