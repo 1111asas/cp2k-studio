@@ -21,6 +21,11 @@ files.update(root / file for file in [
     "docs/ssh.png", "docs/slurm.png", "docs/mcp.png", "docs/api.png",
     "docs/model-menu.png", "docs/groups.png", "docs/rdf.png", "docs/rdf-result.png",
     "docs/studio-cu111.png", "docs/studio-input.png", "docs/studio-trajectory.png",
+    "docs/showcase-workflow-dark.png", "docs/showcase-workflow-light.png",
+    "docs/showcase-modeling.png", "docs/showcase-analysis.png",
+    "docs/showcase-themes.png", "docs/showcase-diy.png",
+    "docs/arch-dark.svg", "docs/arch-light.svg",
+    "docs/arch-en-dark.svg", "docs/arch-en-light.svg", "docs/divider.svg",
     "docs/start.md", "docs/input.md", "docs/analysis.md", "docs/ssh.md",
     "docs/en.md", "docs/faq.md",
 ])

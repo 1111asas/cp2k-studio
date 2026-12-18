@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 390" width="1200" height="390" fill="none">
+  <defs>
+    <linearGradient id="bgLightEn" x1="0" y1="0" x2="1200" y2="390" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F2F6FC"/>
+      <stop offset="50%" stop-color="#F7F9FE"/>
+      <stop offset="100%" stop-color="#EFF5FB"/>
+    </linearGradient>
+    <radialGradient id="glowCyanLEn" cx="180" cy="100" r="280" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60A5FA" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#60A5FA" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowPeachLEn" cx="620" cy="95" r="280" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FB7185" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#FB7185" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowMintLEn" cx="1010" cy="130" r="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#34D399" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cardGlassLightEn" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#F8FAFC" stop-opacity="0.78"/>
+    </linearGradient>
+    <linearGradient id="dockGlassLightEn" x1="36" y1="242" x2="1164" y2="362" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EFF6FF" stop-opacity="0.92"/>
+      <stop offset="50%" stop-color="#F5F3FF" stop-opacity="0.90"/>
+      <stop offset="100%" stop-color="#ECFDF5" stop-opacity="0.92"/>
+    </linearGradient>
+    <linearGradient id="arrowGradLEn" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#2563EB" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#4F46E5" stop-opacity="0.95"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="1199" height="389" rx="20" fill="url(#bgLightEn)" stroke="#0F172A" stroke-opacity="0.09"/>
+  <rect x="1" y="1" width="1198" height="388" rx="19.5" fill="url(#glowCyanLEn)"/>
+  <rect x="1" y="1" width="1198" height="388" rx="19.5" fill="url(#glowPeachLEn)"/>
+  <rect x="1" y="1" width="1198" height="388" rx="19.5" fill="url(#glowMintLEn)"/>
+
+  <text x="38" y="34" fill="#64748B" font-family="'Segoe UI', system-ui, sans-serif" font-size="12" font-weight="600" letter-spacing="1.6">CP2K STUDIO UNIFIED WORKFLOW ARCHITECTURE</text>
+  <rect x="954" y="20" width="208" height="22" rx="11" fill="#2563EB" fill-opacity="0.10" stroke="#2563EB" stroke-opacity="0.24"/>
+  <text x="1058" y="35" text-anchor="middle" fill="#1D4ED8" font-family="'Segoe UI', system-ui, sans-serif" font-size="11.5" font-weight="600">GUI · CLI · MCP Closed Loop</text>
+
+  <!-- Card 01 -->
+  <rect x="36" y="54" width="258" height="148" rx="16" fill="url(#cardGlassLightEn)" stroke="#0F172A" stroke-opacity="0.10" stroke-width="1.1"/>
+  <rect x="54" y="70" width="38" height="22" rx="7" fill="#0284C7" fill-opacity="0.12" stroke="#0284C7" stroke-opacity="0.28"/>
+  <text x="73" y="85" text-anchor="middle" fill="#0369A1" font-family="'Cascadia Code', Consolas, monospace" font-size="12" font-weight="700">01</text>
+  <text x="102" y="86" fill="#0F172A" font-family="'Segoe UI', system-ui, sans-serif" font-size="16.5" font-weight="700">3D Modeling</text>
+  <line x1="54" y1="104" x2="276" y2="104" stroke="#0F172A" stroke-opacity="0.08"/>
+  <text x="54" y="130" fill="#1E293B" font-family="'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="500">Sketch Bonds · Smart H-Fill</text>
+  <text x="54" y="156" fill="#475569" font-family="'Segoe UI', system-ui, sans-serif" font-size="12">Slabs / Packing / Pre-optimization</text>
+  <text x="54" y="182" fill="#0284C7" font-family="'Segoe UI', system-ui, sans-serif" font-size="11.5" font-weight="500">Undo history &amp; structure snapshots</text>
+
+  <line x1="298" y1="128" x2="318" y2="128" stroke="url(#arrowGradLEn)" stroke-width="2"/>
+  <polygon points="316,123 324,128 316,133" fill="#4F46E5"/>
+
+  <!-- Card 02 -->
+  <rect x="326" y="54" width="258" height="148" rx="16" fill="url(#cardGlassLightEn)" stroke="#0F172A" stroke-opacity="0.10" stroke-width="1.1"/>
+  <rect x="344" y="70" width="38" height="22" rx="7" fill="#2563EB" fill-opacity="0.12" stroke="#2563EB" stroke-opacity="0.28"/>
+  <text x="363" y="85" text-anchor="middle" fill="#1D4ED8" font-family="'Cascadia Code', Consolas, monospace" font-size="12" font-weight="700">02</text>
+  <text x="392" y="86" fill="#0F172A" font-family="'Segoe UI', system-ui, sans-serif" font-size="16.5" font-weight="700">Inputs &amp; Compute</text>
+  <line x1="344" y1="104" x2="566" y2="104" stroke="#0F172A" stroke-opacity="0.08"/>
+  <text x="344" y="130" fill="#1E293B" font-family="'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="500">Keyword Tree · Live .inp Diff</text>
+  <text x="344" y="156" fill="#475569" font-family="'Segoe UI', system-ui, sans-serif" font-size="12">Local WSL2 / Remote SSH Slurm</text>
+  <text x="344" y="182" fill="#2563EB" font-family="'Segoe UI', system-ui, sans-serif" font-size="11.5" font-weight="500">GEO_OPT · CELL_OPT preflight checks</text>
+
+  <line x1="588" y1="128" x2="608" y2="128" stroke="url(#arrowGradLEn)" stroke-width="2"/>
+  <polygon points="606,123 614,128 606,133" fill="#4F46E5"/>
+
+  <!-- Card 03 -->
+  <rect x="616" y="54" width="258" height="148" rx="16" fill="url(#cardGlassLightEn)" stroke="#0F172A" stroke-opacity="0.10" stroke-width="1.1"/>
+  <rect x="634" y="70" width="38" height="22" rx="7" fill="#4F46E5" fill-opacity="0.12" stroke="#4F46E5" stroke-opacity="0.28"/>
+  <text x="653" y="85" text-anchor="middle" fill="#4338CA" font-family="'Cascadia Code', Consolas, monospace" font-size="12" font-weight="700">03</text>
+  <text x="682" y="86" fill="#0F172A" font-family="'Segoe UI', system-ui, sans-serif" font-size="16.5" font-weight="700">Workflows</text>
+  <line x1="634" y1="104" x2="856" y2="104" stroke="#0F172A" stroke-opacity="0.08"/>
+  <text x="634" y="130" fill="#1E293B" font-family="'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="500">Flow Graph · Batch Sweeps</text>
+  <text x="634" y="156" fill="#475569" font-family="'Segoe UI', system-ui, sans-serif" font-size="12">Hosted Slurm · Recovery Center</text>
+  <text x="634" y="182" fill="#4F46E5" font-family="'Segoe UI', system-ui, sans-serif" font-size="11.5" font-weight="500">Checkpoints &amp; cross-step comparison</text>
+
+  <line x1="878" y1="128" x2="898" y2="128" stroke="url(#arrowGradLEn)" stroke-width="2"/>
+  <polygon points="896,123 904,128 896,133" fill="#0D9488"/>
+
+  <!-- Card 04 -->
+  <rect x="906" y="54" width="258" height="148" rx="16" fill="url(#cardGlassLightEn)" stroke="#0F172A" stroke-opacity="0.10" stroke-width="1.1"/>
+  <rect x="924" y="70" width="38" height="22" rx="7" fill="#0D9488" fill-opacity="0.12" stroke="#0D9488" stroke-opacity="0.28"/>
+  <text x="943" y="85" text-anchor="middle" fill="#0F766E" font-family="'Cascadia Code', Consolas, monospace" font-size="12" font-weight="700">04</text>
+  <text x="972" y="86" fill="#0F172A" font-family="'Segoe UI', system-ui, sans-serif" font-size="16.5" font-weight="700">Analysis Hub</text>
+  <line x1="924" y1="104" x2="1146" y2="104" stroke="#0F172A" stroke-opacity="0.08"/>
+  <text x="924" y="130" fill="#1E293B" font-family="'Segoe UI', system-ui, sans-serif" font-size="13" font-weight="500">RDF · Coordination · Events</text>
+  <text x="924" y="156" fill="#475569" font-family="'Segoe UI', system-ui, sans-serif" font-size="12">DOS · Charges · CUBE · NEB · Free Energy</text>
+  <text x="924" y="182" fill="#0D9488" font-family="'Segoe UI', system-ui, sans-serif" font-size="11.5" font-weight="500">Frame-synced plots &amp; publication export</text>
+
+  <!-- Connectors -->
+  <line x1="165" y1="202" x2="165" y2="238" stroke="#0284C7" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <line x1="455" y1="202" x2="455" y2="238" stroke="#2563EB" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <line x1="745" y1="202" x2="745" y2="238" stroke="#4F46E5" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <line x1="1035" y1="202" x2="1035" y2="238" stroke="#0D9488" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <circle cx="165" cy="240" r="3.5" fill="#0284C7"/>
+  <circle cx="455" cy="240" r="3.5" fill="#2563EB"/>
+  <circle cx="745" cy="240" r="3.5" fill="#4F46E5"/>
+  <circle cx="1035" cy="240" r="3.5" fill="#0D9488"/>
+
+  <!-- Bottom Dock -->
+  <rect x="36" y="242" width="1128" height="120" rx="18" fill="url(#dockGlassLightEn)" stroke="#0F172A" stroke-opacity="0.11" stroke-width="1.2"/>
+  <line x1="600" y1="262" x2="600" y2="344" stroke="#0F172A" stroke-opacity="0.12" stroke-width="1"/>
+
+  <rect x="60" y="264" width="96" height="22" rx="7" fill="#0284C7" fill-opacity="0.12" stroke="#0284C7" stroke-opacity="0.28"/>
+  <text x="108" y="279" text-anchor="middle" fill="#0369A1" font-family="'Segoe UI', system-ui, sans-serif" font-size="11.5" font-weight="600">Pi Agent Core</text>
+  <text x="168" y="280" fill="#0F172A" font-family="'Segoe UI', system-ui, sans-serif" font-size="16.5" font-weight="700">Built-in AI Assistant</text>
+  <text x="60" y="310" fill="#1E293B" font-family="'Segoe UI', system-ui, sans-serif" font-size="13">Project Workspace · Reasoning Effort · Vision · Local Scripts</text>
+  <text x="60" y="337" fill="#475569" font-family="'Segoe UI', system-ui, sans-serif" font-size="12">Multi-step natural language control over structures, inputs &amp; jobs</text>
+
+  <rect x="628" y="264" width="88" height="22" rx="7" fill="#0D9488" fill-opacity="0.12" stroke="#0D9488" stroke-opacity="0.28"/>
+  <text x="672" y="279" text-anchor="middle" fill="#0F766E" font-family="'Segoe UI', system-ui, sans-serif" font-size="11.5" font-weight="600">MCP Bridge</text>
+  <text x="728" y="280" fill="#0F172A" font-family="'Segoe UI', system-ui, sans-serif" font-size="16.5" font-weight="700">External MCP Ecosystem</text>
+  <text x="628" y="310" fill="#1E293B" font-family="'Segoe UI', system-ui, sans-serif" font-size="13">Codex · Claude Code · Antigravity · 3-Tier Permissions</text>
+  <text x="628" y="337" fill="#475569" font-family="'Segoe UI', system-ui, sans-serif" font-size="12">30 core tools + studio_search_api / describe / call dynamic dispatch</text>
+</svg>

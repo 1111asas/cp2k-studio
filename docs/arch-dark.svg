@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 390" width="1200" height="390" fill="none">
+  <defs>
+    <linearGradient id="bgDark" x1="0" y1="0" x2="1200" y2="390" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#09101D"/>
+      <stop offset="50%" stop-color="#0D1628"/>
+      <stop offset="100%" stop-color="#0A1322"/>
+    </linearGradient>
+    <radialGradient id="glowCyan" cx="190" cy="110" r="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowIndigo" cx="620" cy="95" r="280" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#818CF8" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#818CF8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowTeal" cx="1010" cy="135" r="250" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#2DD4BF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowBottom" cx="600" cy="340" r="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cardGlassDark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#94A3B8" stop-opacity="0.03"/>
+    </linearGradient>
+    <linearGradient id="cardStrokeDark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E2E8F0" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#64748B" stop-opacity="0.14"/>
+    </linearGradient>
+    <linearGradient id="dockGlassDark" x1="36" y1="242" x2="1164" y2="362" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.10"/>
+      <stop offset="50%" stop-color="#818CF8" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#2DD4BF" stop-opacity="0.10"/>
+    </linearGradient>
+    <linearGradient id="arrowGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#818CF8" stop-opacity="0.95"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="0.5" y="0.5" width="1199" height="389" rx="20" fill="url(#bgDark)" stroke="#94A3B8" stroke-opacity="0.18"/>
+  <rect x="1" y="1" width="1198" height="388" rx="19.5" fill="url(#glowCyan)"/>
+  <rect x="1" y="1" width="1198" height="388" rx="19.5" fill="url(#glowIndigo)"/>
+  <rect x="1" y="1" width="1198" height="388" rx="19.5" fill="url(#glowTeal)"/>
+  <rect x="1" y="1" width="1198" height="388" rx="19.5" fill="url(#glowBottom)"/>
+
+  <!-- Header label -->
+  <text x="38" y="34" fill="#94A3B8" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" letter-spacing="1.6">CP2K STUDIO UNIFIED WORKFLOW ARCHITECTURE</text>
+  <rect x="976" y="20" width="186" height="22" rx="11" fill="#38BDF8" fill-opacity="0.12" stroke="#38BDF8" stroke-opacity="0.30"/>
+  <text x="1069" y="35" text-anchor="middle" fill="#7DD3FC" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600">GUI · CLI · MCP 协同闭环</text>
+
+  <!-- Top Tier: 4 Stage Cards (x: 36, 326, 616, 906; w=258, h=148, y=54) -->
+  <!-- Card 01 -->
+  <rect x="36" y="54" width="258" height="148" rx="16" fill="url(#cardGlassDark)" stroke="url(#cardStrokeDark)" stroke-width="1.1"/>
+  <rect x="54" y="70" width="38" height="22" rx="7" fill="#38BDF8" fill-opacity="0.18" stroke="#38BDF8" stroke-opacity="0.38"/>
+  <text x="73" y="85" text-anchor="middle" fill="#7DD3FC" font-family="'Cascadia Code', Consolas, monospace" font-size="12" font-weight="700">01</text>
+  <text x="102" y="86" fill="#F8FAFC" font-family="'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="17" font-weight="700">交互建模</text>
+  <line x1="54" y1="104" x2="276" y2="104" stroke="#94A3B8" stroke-opacity="0.16"/>
+  <text x="54" y="130" fill="#E2E8F0" font-family="'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="13.5" font-weight="500">3D 构型绘制 · 智能补氢</text>
+  <text x="54" y="156" fill="#94A3B8" font-family="'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="12.5">切面 / 吸附 / 混合填充 / 预优化</text>
+  <text x="54" y="182" fill="#7DD3FC" font-family="'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="11.5">撤销重做与工程版本历史</text>
+
+  <!-- Arrow 1->2 -->
+  <line x1="298" y1="128" x2="318" y2="128" stroke="url(#arrowGrad)" stroke-width="2"/>
+  <polygon points="316,123 324,128 316,133" fill="#818CF8"/>
+
+  <!-- Card 02 -->
+  <rect x="326" y="54" width="258" height="148" rx="16" fill="url(#cardGlassDark)" stroke="url(#cardStrokeDark)" stroke-width="1.1"/>
+  <rect x="344" y="70" width="38" height="22" rx="7" fill="#60A5FA" fill-opacity="0.18" stroke="#60A5FA" stroke-opacity="0.38"/>
+  <text x="363" y="85" text-anchor="middle" fill="#93C5FD" font-family="'Cascadia Code', Consolas, monospace" font-size="12" font-weight="700">02</text>
+  <text x="392" y="86" fill="#F8FAFC" font-family="'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="17" font-weight="700">参数与计算</text>
+  <line x1="344" y1="104" x2="566" y2="104" stroke="#94A3B8" stroke-opacity="0.16"/>
+  <text x="344" y="130" fill="#E2E8F0" font-family="'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="13.5" font-weight="500">参数树 · .inp 实时对照</text>
+  <text x="344" y="156" fill="#94A3B8" font-family="'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="12.5">WSL2 本机引擎 / SSH Slurm</text>
+  <text x="344" y="182" fill="#93C5FD" font-family="'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="11.5">GEO_OPT · CELL_OPT 预检与监控</text>
+
+  <!-- Arrow 2->3 -->
+  <line x1="588" y1="128" x2="608" y2="128" stroke="url(#arrowGrad)" stroke-width="2"/>
+  <polygon points="606,123 614,128 606,133" fill="#818CF8"/>
+
+  <!-- Card 03 -->
+  <rect x="616" y="54" width="258" height="148" rx="16" fill="url(#cardGlassDark)" stroke="url(#cardStrokeDark)" stroke-width="1.1"/>
+  <rect x="634" y="70" width="38" height="22" rx="7" fill="#818CF8" fill-opacity="0.20" stroke="#818CF8" stroke-opacity="0.40"/>
+  <text x="653" y="85" text-anchor="middle" fill="#C7D2FE" font-family="'Cascadia Code', Consolas, monospace" font-size="12" font-weight="700">03</text>
+  <text x="682" y="86" fill="#F8FAFC" font-family="'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="17" font-weight="700">多步工作流</text>
+  <line x1="634" y1="104" x2="856" y2="104" stroke="#94A3B8" stroke-opacity="0.16"/>
+  <text x="634" y="130" fill="#E2E8F0" font-family="'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="13.5" font-weight="500">流程图编排 · 批量并发</text>
+  <text x="634" y="156" fill="#94A3B8" font-family="'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="12.5">Slurm 托管衔接 · 恢复中心</text>
+  <text x="634" y="182" fill="#C7D2FE" font-family="'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="11.5">断点续算 · 跨步骤结果对比</text>
+
+  <!-- Arrow 3->4 -->
+  <line x1="878" y1="128" x2="898" y2="128" stroke="url(#arrowGrad)" stroke-width="2"/>
+  <polygon points="896,123 904,128 896,133" fill="#2DD4BF"/>
+
+  <!-- Card 04 -->
+  <rect x="906" y="54" width="258" height="148" rx="16" fill="url(#cardGlassDark)" stroke="url(#cardStrokeDark)" stroke-width="1.1"/>
+  <rect x="924" y="70" width="38" height="22" rx="7" fill="#2DD4BF" fill-opacity="0.18" stroke="#2DD4BF" stroke-opacity="0.38"/>
+  <text x="943" y="85" text-anchor="middle" fill="#99F6E4" font-family="'Cascadia Code', Consolas, monospace" font-size="12" font-weight="700">04</text>
+  <text x="972" y="86" fill="#F8FAFC" font-family="'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="17" font-weight="700">轨迹与分析</text>
+  <line x1="924" y1="104" x2="1146" y2="104" stroke="#94A3B8" stroke-opacity="0.16"/>
+  <text x="924" y="130" fill="#E2E8F0" font-family="'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="13.5" font-weight="500">RDF · 配位 · 事件筛选</text>
+  <text x="924" y="156" fill="#94A3B8" font-family="'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="12.5">DOS · 电荷 · CUBE · NEB · 自由能</text>
+  <text x="924" y="182" fill="#99F6E4" font-family="'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="11.5">步号同步联动 · 图表与数据导出</text>
+
+  <!-- Bidirectional Connectors to Bottom Intelligence Dock -->
+  <line x1="165" y1="202" x2="165" y2="238" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <line x1="455" y1="202" x2="455" y2="238" stroke="#60A5FA" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <line x1="745" y1="202" x2="745" y2="238" stroke="#818CF8" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <line x1="1035" y1="202" x2="1035" y2="238" stroke="#2DD4BF" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <circle cx="165" cy="240" r="3.5" fill="#38BDF8"/>
+  <circle cx="455" cy="240" r="3.5" fill="#60A5FA"/>
+  <circle cx="745" cy="240" r="3.5" fill="#818CF8"/>
+  <circle cx="1035" cy="240" r="3.5" fill="#2DD4BF"/>
+
+  <!-- Bottom Tier: Unified Intelligence & MCP Dock -->
+  <rect x="36" y="242" width="1128" height="120" rx="18" fill="url(#dockGlassDark)" stroke="url(#cardStrokeDark)" stroke-width="1.2"/>
+  <line x1="600" y1="262" x2="600" y2="344" stroke="#94A3B8" stroke-opacity="0.22" stroke-width="1"/>
+
+  <!-- Left Half: Built-in AI Assistant -->
+  <rect x="60" y="264" width="92" height="22" rx="7" fill="#38BDF8" fill-opacity="0.16" stroke="#38BDF8" stroke-opacity="0.35"/>
+  <text x="106" y="279" text-anchor="middle" fill="#7DD3FC" font-family="'Segoe UI', 'PingFang SC', sans-serif" font-size="11.5" font-weight="600">Pi Agent Core</text>
+  <text x="164" y="280" fill="#F8FAFC" font-family="'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="17" font-weight="700">内置 AI 助手</text>
+  <text x="60" y="310" fill="#E2E8F0" font-family="'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="13.5">选定工作目录 · 多档推理等级 · 视觉看图 · 本地脚本协同</text>
+  <text x="60" y="337" fill="#94A3B8" font-family="'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="12">自然语言多步操作画布、草稿与作业，截图与附件直接对话</text>
+
+  <!-- Right Half: External MCP Ecosystem -->
+  <rect x="628" y="264" width="84" height="22" rx="7" fill="#2DD4BF" fill-opacity="0.16" stroke="#2DD4BF" stroke-opacity="0.35"/>
+  <text x="670" y="279" text-anchor="middle" fill="#99F6E4" font-family="'Segoe UI', 'PingFang SC', sans-serif" font-size="11.5" font-weight="600">MCP Bridge</text>
+  <text x="724" y="280" fill="#F8FAFC" font-family="'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="17" font-weight="700">外部 MCP 生态 · 双向接入</text>
+  <text x="628" y="310" fill="#E2E8F0" font-family="'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="13.5">Codex · Claude Code · Antigravity · 三级权限控制</text>
+  <text x="628" y="337" fill="#94A3B8" font-family="'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif" font-size="12">30 个核心工具直连 + studio_search_api / describe / call 动态调用</text>
+</svg>
