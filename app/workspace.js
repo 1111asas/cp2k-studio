@@ -1,7 +1,11 @@
 'use strict';
 const $=id=>document.getElementById(id), all=(s,root=document)=>[...root.querySelectorAll(s)];
 const api=window.studio, esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const icon=name=>`<i data-lucide="${name}"></i>`, icons=()=>lucide.createIcons();
+const icon=name=>`<i data-lucide="${name}"></i>`, icons=()=>{
+  // Lucide keeps data-lucide on its SVGs. Only replace new placeholders.
+  if(!document.querySelector('i[data-lucide]'))return;
+  lucide.createIcons({root:{querySelectorAll:selector=>selector==='[data-lucide]'?document.querySelectorAll('i[data-lucide]'):[]}});
+};
 const show=(el,value)=>el.classList.toggle('hide',!value);
 const val=(n,k=2)=>Number.isFinite(n)?n.toFixed(k):'—';
 const sci=n=>Number.isFinite(n)?n.toExponential(2):'—';
@@ -12,6 +16,45 @@ const duration=seconds=>{
   return h>0?h+' 小时 '+m%60+' 分':m>0?m+' 分 '+t%60+' 秒':t+' 秒';
 };
 let settings, page='overview', snap={}, trajectory=null, source=null, view, player=null, currentFrame=0, watchId=0, chartKey='energy', logText='', toastId, queryData, jobId;
+// Keep monitoring and task state live while coalescing only expensive hidden-window painting.
+const StudioRenderGate=(typeof window!=='undefined'?window:globalThis).StudioRenderGate=(typeof window!=='undefined'?window:globalThis).StudioRenderGate||(()=>{
+  let hidden=false,resuming=false,flushes=0,skipped=0;
+  const pending=new Map();
+  let flushTimer=0;
+  const flush=()=>{
+    flushTimer=0;
+    if(hidden)return;
+    resuming=false;
+    const jobs=[...pending.values()];
+    pending.clear();
+    if(!jobs.length)return;
+    flushes++;
+    for(const job of jobs)try{job();}catch(error){console.error(error);}
+    if(typeof window!=='undefined'&&typeof Event==='function')window.dispatchEvent(new Event('resize'));
+  };
+  const queueFlush=()=>{
+    if(flushTimer)return;
+    const frame=(typeof window!=='undefined'&&window.requestAnimationFrame)||((fn)=>setTimeout(fn,0));
+    flushTimer=frame(()=>{setTimeout(flush,0);});
+  };
+  const setHidden=value=>{
+    value=!!value;
+    if(value){hidden=true;resuming=false;return;}
+    if(!hidden&&!resuming)return;
+    hidden=false;resuming=true;queueFlush();
+  };
+  if(typeof document!=='undefined'&&document?.addEventListener)
+    document.addEventListener('visibilitychange',()=>setHidden(document.visibilityState==='hidden'||document.hidden));
+  return {
+    get blocked(){return hidden||resuming;},
+    defer(key,job){
+      if(!hidden&&!resuming)return false;
+      pending.set(key,job);skipped++;return true;
+    },
+    setHidden,
+    inspect:()=>({hidden,pending:pending.size,resuming,flushes,skipped})
+  };
+})();
 const states={loaded:'已载入',completed:'已完成',running:'计算中',pending:'准备中',failed:'已出错',stopped:'已停止',idle:'等待数据'};
 const on=(selector,fn)=>$(selector).addEventListener('click',wrap(fn));
 function displayError(e){return String(e?.message||e).replace(/^Error invoking remote method '[^']+': (?:Error: )?/,'');}
@@ -30,8 +73,10 @@ function modal(title,markup,actions){
   }
   icons();if(!dlg.open)dlg.showModal();
 }
+let pendingPagePaint;
 function go(next){
   window.StudioWorkbench?.exitMax();
+  window.StudioPanes?.exitMax();
   if(next!=='project'){pausePreview();releaseScene();}
   if(page==='input' && next!=='input') rememberRaw();
   if(next!=='structure'&&next!=='overview')pause();
@@ -53,7 +98,15 @@ function go(next){
   if(page==='jobs'){wrap(loadJobs)();if(scanResult&&!detecting)paintDetected();}if(page==='settings')renderSettings();
   if(page==='input')paintEditor();if(moved)$('main').scrollTop=0;
   $('crumb').textContent=page==='project'?project.title:page==='tables'?sheet?.file.name||'数据表':page==='input'?(displayedInput().config.project || '输入编辑器'):source?.project || trajectory?.name || project.title;
-  updateAssistantDoc();window.StudioChat?.refreshWorkspace?.();icons();requestAnimationFrame(()=>{view?.resize();plot();$('log').scrollTop=$('log').scrollHeight;document.dispatchEvent(new Event('wb-refresh'));});
+  updateAssistantDoc();window.StudioChat?.refreshWorkspace?.();icons();
+  if(pendingPagePaint)cancelAnimationFrame(pendingPagePaint);
+  pendingPagePaint=requestAnimationFrame(()=>{
+    pendingPagePaint=null;
+    if(['structure','overview'].includes(page)||page==='project'&&liveScene)view?.resize();
+    if(['output','overview','tables'].includes(page))plot();
+    if(['output','overview'].includes(page))$('log').scrollTop=$('log').scrollHeight;
+    document.dispatchEvent(new Event('wb-refresh'));
+  });
 }
 function spark(data,color){
   const a=data?.slice(-36).map(v=>v.y)||[];if(a.length<3)return '';
@@ -62,6 +115,11 @@ function spark(data,color){
   return `<svg class="mini" viewBox="0 0 84 24" preserveAspectRatio="none"><path d="${d}L84 24H0Z" fill="${color}" opacity=".075"/><path d="${d}" stroke="${color}" stroke-width="1.5" fill="none" stroke-linejoin="round"/></svg>`;
 }
 const quantities={
+  optEnergy:['优化能量','Ha','#eeb570'],optSeconds:['优化用时','s','#7cc2b0'],
+  maxForce:['最大力分量','Ha/bohr','#81c3d8'],rmsForce:['均方根力','Ha/bohr','#c1a6e7'],
+  maxDisplacement:['最大位移','bohr','#7cc2b0'],rmsDisplacement:['均方根位移','bohr','#eeb570'],
+  maxForceLimit:['最大力阈值','Ha/bohr','#81c3d8'],rmsForceLimit:['均方根力阈值','Ha/bohr','#c1a6e7'],
+  maxDisplacementLimit:['最大位移阈值','bohr','#7cc2b0'],rmsDisplacementLimit:['均方根位移阈值','bohr','#eeb570'],
   energy:['势能','Ha','#eeb570'],temperature:['温度','K','#81c3d8'],residual:['残差','','#c1a6e7'],scf:['SCF 收敛指标','','#c1a6e7'],
   kineticEnergy:['动能','Ha','#81c3d8'],totalEnergy:['总能量（动能 + 势能）','Ha','#eeb570'],conservedEnergy:['守恒量','Ha','#95c98c'],
   timeFs:['模拟时间','fs','#b9bbca'],energyDrift:['每原子能量漂移','K','#eeb570'],pressure:['压力','bar','#81c3d8'],cellVolume:['晶胞体积','Å³','#7cc2b0'],
@@ -111,6 +169,7 @@ function sampleMetrics(record,ref){
   return cards.join('');
 }
 function refresh(){
+  if(StudioRenderGate.defer('workspace-refresh',refresh))return;
   if(page==='project')updateFrameCards();
   const s=snap, series=s.series || {}, example=source?.example, step=s.step;
   const pct=s.progress==null?null:Math.round(s.progress*1000)/10;
@@ -134,17 +193,26 @@ function refresh(){
   const finished=s.status==='completed';
   const singlePoint=['ENERGY','ENERGY_FORCE'].includes(s.runType||detected?.runType);
   const timing=singlePoint?'单点计算无 MD 步数':s.secondsPerStep==null?'等待单步耗时':val(s.secondsPerStep,1)+' s / 步';
-  const axisWord=s.step==null && s.scfIteration!=null?'SCF 迭代':'MD 步数';
+  const geometry={converged:'已收敛',max_steps:'达到步数上限',stopped:'已停止',failed:'异常退出',unknown:'缺少收敛记录',running:'优化中'}[s.geometryStatus];
+  const axisWord=geometry?'优化步数':s.step==null && s.scfIteration!=null?'SCF 迭代':'MD 步数';
   $('metrics').innerHTML=(example&&sampleMetrics(s,trajectory))||metric(axisWord,'activity','#eeb570',axisWord==='SCF 迭代'?s.scfIteration:(step==null?'—':s.completed),axisWord==='SCF 迭代'?'次':s.total==null?'':'/ '+s.total,axisWord==='SCF 迭代'?(s.scfConverged?'已收敛':'当前 SCF 循环'):progress)+
     metric(s.residualLabel||'收敛指标','chart-no-axes-combined','#c1a6e7',sci(s.residual),'',s.residual==null?'等待记录':'最近一次记录'+spark(series.residual,'#c1a6e7'))+
-    metric('离子温度','thermometer','#81c3d8',val(s.temperature,2),'K',s.temperature==null?CPPlots.temperatureNote():'MD 步 '+step+spark(series.temperature,'#81c3d8'))+
-    metric('预计剩余时间','clock-3','#abc0ca',finished?'00:00:00':s.etaSeconds==null?'—':Math.floor(s.etaSeconds/3600).toString().padStart(2,'0')+':'+new Date(Math.max(0,s.etaSeconds)*1000).toISOString().slice(14,19),'',timing);
+    (geometry?metric('最大力分量','move-diagonal-2','#81c3d8',sci(s.maxForce),'Ha/bohr','阈值 '+sci(s.maxForceLimit)+spark(series.maxForce,'#81c3d8')):metric('离子温度','thermometer','#81c3d8',val(s.temperature,2),'K',s.temperature==null?CPPlots.temperatureNote():'MD 步 '+step+spark(series.temperature,'#81c3d8')))+
+    (geometry?metric('几何优化','scan-line','#abc0ca',geometry,'',s.scfConverged==null?'等待 SCF 记录':s.scfConverged?'SCF 已收敛':'SCF 未收敛'):metric('预计剩余时间','clock-3','#abc0ca',finished?'00:00:00':s.etaSeconds==null?'—':Math.floor(s.etaSeconds/3600).toString().padStart(2,'0')+':'+new Date(Math.max(0,s.etaSeconds)*1000).toISOString().slice(14,19) ,'',timing));
   window.StudioWorkbench?.metrics();
   $('monitor-src').textContent=example?s.source||source.name||'CP2K 示例':source?.remotePath||source?.file||'打开 CP2K 输出或 .ener 文件后自动跟踪';
   $('monitor-src').title=$('monitor-src').textContent;
   const diag=example&&s.runType==='REFTRAJ'?[['构型数',trajectory?.frames],['原子数',trajectory?.atoms],['方法',s.method]]:[['核步',step],['本段',s.total?s.completed+' / '+s.total:null],['剩余时间',s.etaSeconds==null?null:duration(s.etaSeconds)],
     ['SCF 迭代',s.scfIteration],['SCF 收敛指标',s.scfConvergence==null?null:sci(s.scfConvergence)],
     ['SCF 状态',s.scfConverged==null?null:s.scfConverged?'已收敛':'未收敛'],['警告',s.warnings||null],['错误',s.error]];
+  if(geometry){
+    diag[0]=['优化步',step];
+    diag.unshift(['几何优化',geometry],['程序',states[s.status]],['任务',source?.taskStatus&&states[source.taskStatus]]);
+    if(!diag.some(([name])=>name==='SCF 状态'))diag.push(['SCF 状态',s.scfConverged==null?'待核实':s.scfConverged?'已收敛':'未收敛']);
+    for(const k of ['maxForce','rmsForce','maxDisplacement','rmsDisplacement'])if(s[k]!=null||s[k+'Limit']!=null)
+      diag.push([label(k),sci(s[k])+' / '+sci(s[k+'Limit'])+' '+quantities[k][1]]);
+  }
+  window.StudioAnalysis22?.update();
   $('diagnostics').innerHTML=diag.filter(x=>x[1]!=null).map(x=>`<span>${esc(x[0])}<b>${esc(x[1])}</b></span>`).join('');
   CPPlots.updateQuantities();
   $('range-btn').disabled=!source?.file || example || !!source?.disconnected;
@@ -161,7 +229,10 @@ function showLog(){
   }).join('\n');
   if(sticky)el.scrollTop=el.scrollHeight;
 }
-function plot(){CPPlots.render();}
+function plot(){
+  if(StudioRenderGate.defer('workspace-plot',plot))return;
+  CPPlots.render();
+}
 function mountPlot(){CPPlots.mount();}
 let frameEpoch=0;
 function updateFrameSlider(index,count){
@@ -187,8 +258,8 @@ function setFrame(n,quiet=false){
   }else view.frame(currentFrame);
   if(liveScene&&previewMeta===trajectory)showPreviewPosition(currentFrame);
   $('frame-index').textContent=`${currentFrame+1} / ${trajectory.frames} 帧`;
-  const step=trajectory.steps?.[currentFrame]; $('frame-index').title=step!=null?'MD 步 '+step:'';
-  $('traj-src').textContent=trajectory.name+' · '+trajectory.atoms+' 原子'+(step!=null?' · MD 步 '+step:'');
+  const step=trajectory.steps?.[currentFrame]; $('frame-index').title=step!=null?(snap.geometryStatus?'优化步 ':'MD 步 ')+step:'';
+  $('traj-src').textContent=trajectory.name+' · '+trajectory.atoms+' 原子'+(step!=null?(snap.geometryStatus?' · 优化步 ':' · MD 步 ')+step:'');
   drawCursor();if(!quiet)syncFrame();return request;
 }
 function pause(){clearInterval(player);player=null;$('play').title='播放轨迹';$('play').innerHTML=icon('play');icons();}
@@ -212,13 +283,23 @@ async function loadSample(initialFrame=0){
   const ex=exampleCache||await api.loadSample();++watchId;source={project:ex.sample.project,example:true,name:ex.sample.source};snap=ex.sample;chartKey=Object.keys(quantities).find(key=>snap.series?.[key]?.length)||'energy';logText=snap.log||'';activeStructure=null;
   loadXYZ(ex.xyz,ex.sample.trajectory,'sample',true,{cell:ex.sample.cell,periodic:ex.sample.periodic,wrap:!!ex.sample.periodic&&ex.sample.periodic!=='NONE'});if(samplePreview?.getVisualState)view.restoreVisualState(samplePreview.getVisualState());setFrame(initialFrame,true);refresh();go('overview');publishContext();
 }
+// Bound parsing work per animation turn while the initial log catches up.
+async function feedMonitor(parser,chunk,key){
+  let last=performance.now();
+  for(let i=0;i<chunk.length;i+=16384){
+    if(key!==watchId)return false;
+    parser.feed(chunk.slice(i,i+16384));
+    if(performance.now()-last>10){await new Promise(resolve=>setTimeout(resolve,0));last=performance.now();}
+  }
+  return key===watchId;
+}
 async function observe(file,opts={},keep=false){
   const key=++watchId;
   source={...file,project:file.project||file.name,observed:!file.state,opts};
   if(!keep)clearXYZ();
   chartKey='energy';logText='';let parser,position,oldState,skipPartial;
   const format=/\.ener$/i.test(file.file)?'ener':'out';
-  const reset=()=>{position={offset:0};parser=CPMonitor.create({...opts,format});logText='';skipPartial=false;source.recentOnly=false;};
+  const reset=()=>{position={offset:0};parser=CPMonitor.create({...opts,format,runType:file.runType||file.detected?.runType});logText='';skipPartial=false;source.recentOnly=false;};
   reset();snap=parser.snapshot();refresh();go('overview');publishContext();
   let liveVersion='',trajectoryWarning=false;
   let energyPosition={offset:0},energyParser;
@@ -230,10 +311,11 @@ async function observe(file,opts={},keep=false){
       const [p,status,extra]=await Promise.all([api.watch(file.file,position),file.state?api.progress(file.file):null,
         energy?api.watch(energy,energyPosition).catch(()=>null):null]);
       if(key!==watchId)return;
+      source.taskStatus=status?.state;
       if(extra&&!extra.missing){
         if(!energyParser||extra.reset)energyParser=CPMonitor.create({...opts,format:'ener'});
         energyPosition={offset:extra.offset,id:extra.id};
-        if(extra.chunk)energyParser.feed(extra.chunk);
+        if(extra.chunk&&!await feedMonitor(energyParser,extra.chunk,key))return;
       }
       if(p.reset)reset();
       const changed=source.unavailable!==!!p.missing;
@@ -247,7 +329,8 @@ async function observe(file,opts={},keep=false){
             if(i>=0)skipPartial=false;
             p.chunk=i<0?'':p.chunk.slice(i+1);
           }
-          parser.feed(p.chunk);logText=(logText+p.chunk).slice(-75000);
+          if(!await feedMonitor(parser,p.chunk,key))return;
+          logText=(logText+p.chunk).slice(-75000);
           if(file.detected&&!source.recentOnly&&p.size>32*1024**2&&p.size-p.offset>5*1024**2){
             const header=parser.snapshot();
             if(header.startStep!=null){
@@ -260,11 +343,10 @@ async function observe(file,opts={},keep=false){
       }
       const more=!p.missing&&p.offset<p.size,done=status&&['completed','failed','stopped'].includes(status.state);
       const previousRead=source.catchingUp;
-      source.catchingUp=!!(file.detected&&more);
+      source.catchingUp=!!more;
       if(source.catchingUp&&previousRead&&!p.reset){setTimeout(poll,10);return;}
       if(changed || p.reset || previousRead!==source.catchingUp || p.chunk || extra?.chunk || oldState!==(status?.state||'watching') || !oldState){
-        if(!more && done)parser.end(status.state);
-        snap=parser.snapshot();
+        snap=!more&&done?parser.end(status.state):parser.snapshot();
         if(energyParser)supplementEnergy(snap,energyParser.snapshot());
         if(!more && done && status.state==='failed')logText+='\n'+[status.error,status.details,'进程退出码 '+(status.code??'—')].filter(Boolean).join('\n');
         else if(snap.status==='idle' && status)snap.status=status.state;
@@ -293,17 +375,34 @@ async function observe(file,opts={},keep=false){
   await poll();
 }
 async function csv(){
+  if(window.StudioAnalysis22?.available()&&api.analysisExport)return StudioAnalysis22.exportFile('csv');
   let rows=['metric,index,value,unit'];
   for(const key of Object.keys(quantities))for(const {x,y} of snap.series?.[key]||[])rows.push([label(key),x,y,key==='distance'?snap.distanceUnit||'Å':quantities[key][1]].join(','));
   if(rows.length===1)return toast('当前没有可导出的数据。');
   const file=await api.save('cp2k-monitor.csv','\uFEFF'+rows.join('\r\n'));if(file)toast('已保存 '+file);
 }
-async function loadJobs(){
+async function loadJobs(limit=30){
   const key=++jobId||1;jobId=key;
-  const records=await api.history();if(key!==jobId)return;
+  const history=await api.history();if(key!==jobId)return;
+  const records=history.slice(0,Number.isSafeInteger(limit)?limit:30);
   $('job-list').innerHTML=records.length?records.map((j,i)=>`<article class="card job"><div class="row"><h2>${esc(j.project)}</h2><span class="badge ${j.status.state}">${(j.remoteId&&j.status.state==='pending'&&j.remoteScheduler==='slurm'?'排队中':states[j.status.state])||'等待记录'}</span><span class="push"></span><span class="subtle">${new Date(j.date).toLocaleString()}</span></div><div class="meta">${j.remoteId?esc([j.remoteHost,j.remoteJobId?(j.remoteScheduler==='slurm'?'Slurm #':'PID ')+j.remoteJobId:'',j.remoteDir].filter(Boolean).join(' · ')):esc(j.dir)}</div><div class="row"><button class="link" data-job="${i}" data-op="log">监控输出</button><button class="link" data-job="${i}" data-op="input">打开输入</button><button class="link" data-job="${i}" data-op="folder">查看目录</button></div></article>`).join(''):`<p class="task-note">暂无启动记录</p>`;
+  if(history.length>records.length){
+    const more=document.createElement('button');more.className='btn';
+    more.textContent='显示更多任务 · '+records.length+' / '+history.length;
+    more.onclick=wrap(()=>loadJobs(records.length+30));$('job-list').append(more);
+  }
   for(const [i,el] of all('#job-list .job').entries()){
-    const j=records[i];if(j.status.state!=='running'&&!(j.remoteId&&j.status.state==='pending'))continue;
+    const j=records[i];
+    if(j.hosted){
+      const next=document.createElement('button');next.className='link';next.textContent='第二阶段 · '+j.hosted.next;
+      next.onclick=wrap(async()=>{
+        if(StudioRemote.active()?.id!==j.remoteId)throw Error('请连接原服务器。');
+        const stat=await api.remote('stat',{path:j.hosted.output});
+        if(!stat.exists)throw Error('下一阶段尚未写出日志。请核对几何收敛或作业状态。');
+        const [r]=await StudioRemote.mirror([{path:j.hosted.output}],'log');addRecords([r]);await openRecord(r);
+      });el.lastElementChild.append(next);
+    }
+    if(j.status.state!=='running'&&!(j.remoteId&&j.status.state==='pending'))continue;
     const stop=document.createElement('button');stop.className='link';
     stop.disabled=!!j.stopRequested;stop.textContent=j.stopRequested?'已请求停止':'请求停止';
     stop.onclick=()=>modal('请求停止 '+j.project+'？',j.runType==='MD'?'将写入项目的 .EXIT_MD 文件，等待内核在核步边界响应。':'将写入项目的 .EXIT 文件，等待内核响应。',[['取消'],['请求停止',async()=>{const flag=await api.stop(j.file);toast('已写入 '+flag);await loadJobs();},true]]);
@@ -361,14 +460,14 @@ function updateManagedFrames(update){
   $('frame').max=frames-1;
   for(const id of ['frame','play','back-frame','next-frame'])$(id).disabled=frames<2;
   if(follow){
-    if(!isNew)view.replaceFrame(result.xyz,geometry);
+    if(!isNew&&!StudioRenderGate.defer('live-frame',()=>{if(trajectory?.file===file)view.replaceFrame(result.xyz,geometry);}))view.replaceFrame(result.xyz,geometry);
     currentFrame=frames-1;
   }
   updateFrameSlider(currentFrame,frames);
   const step=steps[currentFrame];
   $('frame-index').textContent=(currentFrame+1)+' / '+frames+' 帧';
-  $('frame-index').title=step!=null?'MD 步 '+step:'';
-  $('traj-src').textContent=name+' · '+trajectory.atoms+' 原子'+(step!=null?' · MD 步 '+step:'');
+  $('frame-index').title=step!=null?(snap.geometryStatus?'优化步 ':'MD 步 ')+step:'';
+  $('traj-src').textContent=name+' · '+trajectory.atoms+' 原子'+(step!=null?(snap.geometryStatus?' · 优化步 ':' · MD 步 ')+step:'');
   $('trajectory-info').textContent='自动载入新帧 · 拖至最后一帧跟随计算';
   if(liveScene&&previewMeta===trajectory){$('demo-frame').max=frames-1;showPreviewPosition(currentFrame);}
   if(isNew&&source?.detected){refresh();if(page==='project')paintLibrary();}

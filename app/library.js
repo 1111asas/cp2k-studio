@@ -51,40 +51,52 @@ function clearContext(){
   watchId++;clearXYZ();activeStructure=null;source=null;sheet=null;snap=CPMonitor.create().snapshot();
   logText='';chartKey='energy';refresh();paintTable();
 }
-async function openProject(file,rec){
+async function openProject(file,rec,direct=false){
+  window.StudioTasks?.assertCanSwitch?.();
   const loaded=rec?.remotePath?await StudioRemote.readProject(rec):await api.readProject(file);
   const apply=async()=>{
     const next={title:loaded.title,files:loaded.files,path:loaded.path,remoteId:loaded.remoteId,remotePath:loaded.remotePath,remoteDir:loaded.remoteDir};
-    window.StudioModeling?.restore(loaded.models,next);project=next;
+    window.StudioTasks?.assertCanSwitch?.();
+    window.StudioModeling?.restore(loaded.models,next);
+    await window.StudioTasks?.importDefinition?.(loaded.workflow,next);
+    project=next;
     clearContext();recentTab=false;settings=await api.init();
     draft={base:loaded.draft||CPInputs.template,config:CPInputs.parse(loaded.draft||CPInputs.template),dirty:false,
       guided:!!loaded.guided,name:loaded.title,dir:loaded.path.replace(/[\\/][^\\/]+$/,'')};
     group='任务';go('project');paintLibrary();
     const n=loaded.files.filter(r=>r.missing).length;if(n)toast('有 '+n+' 个文件路径失效，点击“重新定位”可修复。');
   };
-  if(draft.dirty||project.files.length)modal('打开另一份工程？','会替换当前工作空间，请先保存需要的草稿和文件关联。',[['取消'],['打开',apply,true]]);else await apply();
+  if(!direct&&(draft.dirty||project.files.length))modal('打开另一份工程？','会替换当前工作空间，请先保存需要的草稿和文件关联。',[['取消'],['打开',apply,true]]);else await apply();
 }
-async function saveProject(local=false){
+async function saveProject(local=false,direct){
   const result=prepared(false);
-  const target=draft.newStandalone?{title:draft.config.project||draft.name,files:[]}:project;
+  const target=draft.newStandalone&&!direct?{title:draft.config.project||draft.name,files:[]}:project;
   const owner=project;
   const data={...target,draft:result.text,models:window.StudioModeling?.archive(),guided:!!draft.guided};
-  if(local!==true&&StudioRemote.active())return StudioRemote.saveProjectFile(data);
+  data.workflow=await window.StudioTasks?.exportDefinition?.();
+  if(data.workflow)data.workflow=await api.cleanWorkflow(data.workflow);
+  if(project!==owner)throw Error('工程已切换，请重新保存。');
+  if(local!==true&&StudioRemote.active())return StudioRemote.saveProjectFile(data,direct);
+  if(direct){data.saveTo=direct.path;data.overwrite=direct.overwrite===true;}
   if(target.remotePath)data.path=undefined;
   const file=await api.saveProject(data);
   if(file&&project===owner){project={...target,path:file,remoteId:undefined,remotePath:undefined,remoteDir:undefined};window.CPWorkflow?.transfer(owner,project);window.StudioModeling?.transfer(owner,project);draft.newStandalone=false;settings=await api.init();draft.dirty=false;paintLibrary();toast('工程已保存。输入草稿已嵌入，数据以相对路径引用。');}
+  return file;
 }
 async function importFiles(kind,paths,local=false){
   const remote=!paths&&!local&&StudioRemote.active();
   const entries=remote?await StudioRemote.pick(kind):await api.files(kind,paths);
   return importRecords(entries,kind,paths);
 }
-async function importRecords(entries,kind,paths){
+async function importRecords(entries,kind,paths,direct=false){
   if(!entries.length){if(paths?.length)toast('未找到支持的文件。');return;}
   const documents=entries.filter(r=>r.kind!=='project');
-  if(!documents.length)return openProject(entries[0].file,entries[0]);
+  if(!documents.length)return openProject(entries[0].file,entries[0],direct);
+  if(direct&&documents.length===1&&kind!=='folder'&&documents[0].kind==='input'){
+    const rec=documents[0],file=await api.openPath(rec);addRecords(documents);return switchDraft({...rec,...file});
+  }
   addRecords(documents);
-  if(documents.length===1&&kind!=='folder')return openRecord(project.files.find(it=>it.file===documents[0].file));
+  if(!(direct&&source?.file&&documents[0].kind==='data')&&documents.length===1&&kind!=='folder')return openRecord(project.files.find(it=>it.file===documents[0].file));
   go('project');toast('已加入 '+documents.length+' 个文件，选择文件即可查看。');
 }
 async function openRecord(rec){

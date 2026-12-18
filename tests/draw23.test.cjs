@@ -1,0 +1,53 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const M=require('../domain/modeling21.js'),V=require('../viewer/viewer.js');
+const atom=(x,element='C')=>({element,x,y:1,z:2});
+test('A stroke commits atom + bond together and does not modify the prior model',()=>{
+  const s=M.session();s.invoke('create',{atoms:[atom(0)],cell:[[8,0,0],[0,8,0],[0,0,8]]});
+  const first=s.model();
+  s.invoke('edit',{action:'draw',anchor:1,atoms:[atom(1.4,'O')],order:2});
+  assert.equal(first.atoms.length,1);
+  assert.deepEqual(s.model().bondEdits,[[1,2,2]]);
+  s.invoke('history',{action:'undo'});assert.equal(s.model(),first);
+  s.invoke('history',{action:'redo'});
+  const t=M.session();t.restore(JSON.parse(JSON.stringify(s.archive())));
+  assert.deepEqual(t.model(),s.model());
+  t.invoke('edit',{action:'bond',indices:[2,1],order:0});
+  assert.deepEqual(t.model().bondEdits,[[1,2,0]]);
+  const xyz=new Float64Array([0,1,2,1.4,1,2]);
+  assert.equal(V.styledBonds(xyz,['C','O'],t.model().bondEdits).length,0);
+  assert.deepEqual(V.styledBonds(xyz,['C','O'],s.model().bondEdits),[[0,1,2]]);
+  assert.throws(()=>t.invoke('edit',{action:'bond',indices:[1,1],order:2}));
+  assert.throws(()=>t.invoke('edit',{action:'draw',anchor:4,atoms:[atom(5)]}));
+  assert.throws(()=>t.invoke('edit',{action:'bond',indices:[1,2],order:4}));
+  assert.equal(t.summary().history.length,3);
+  const scaled=M.edit(s.model(),{action:'repeat',counts:[2,1,1]});
+  assert.deepEqual(scaled.bondEdits,[[1,2,2],[3,4,2]]);
+});
+test('Manual links remain attached to the correct atoms on deletion, copy, rule selection and JSON round trip',()=>{
+  const m=M.create({atoms:[atom(0),atom(1.4),atom(6),atom(10)],bondEdits:[[2,1,0],[2,4,3]]});
+  assert.deepEqual(M.selectRule(m,{connected:1}),[1]);
+  assert.deepEqual(M.selectRule(m,{connected:2}),[2,4]);
+  const subset=M.parse({format:'json',text:M.serialize(m,{format:'json',indices:[4,2,1]}).text}).model;
+  assert.deepEqual(subset.bondEdits,[[2,3,0],[1,2,3]]);
+  const next=M.edit(m,{action:'delete',indices:[1]});
+  assert.deepEqual(next.bondEdits,[[1,3,3]]);
+  const copied=M.create(M.edit(next,{action:'copy',indices:[3,1],vector:[0,3,0]}));
+  assert.deepEqual(copied.bondEdits,[[1,3,3],[4,5,3]]);
+  assert.ok(M.serialize(copied,{format:'xyz'}).warnings.some(w=>w.includes('键级')));
+  assert.deepEqual(V.styledBonds(new Float64Array([0,1,2,5,1,2]),['C','C'],[[1,2,3]]),[[0,1,3]]);
+});
+
+test('An empty canvas is undoable and can be reopened with its redo history',()=>{
+  const s=M.session();s.invoke('place',{atoms:[atom(0)]});
+  assert.equal(s.summary().canUndo,true);
+  s.invoke('history',{action:'undo'});assert.equal(s.model(),null);
+  const t=M.session();t.restore(s.archive());
+  t.invoke('history',{action:'redo'});assert.equal(t.model().atoms.length,1);
+  t.invoke('clear');assert.equal(t.model(),null);
+  const opened=M.session();opened.restore(t.archive());opened.invoke('history',{action:'undo'});
+  assert.equal(opened.model().atoms[0].element,'C');
+  opened.invoke('history',{action:'redo'});assert.equal(opened.model(),null);
+  opened.invoke('place',{atoms:[atom(3)]});assert.equal(opened.model().atoms[0].x,3);
+  assert.throws(()=>M.create({atoms:[]}));
+});

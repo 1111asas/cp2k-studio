@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'">
+<title>独立视图</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;display:flex;flex-direction:column;height:100vh;background:var(--bg,#111e34);color:var(--ink,#edf3ff);font:14px 'Segoe UI','Microsoft YaHei',sans-serif}
+header{display:flex;align-items:center;min-height:54px;padding:10px 16px;gap:10px;border-bottom:1px solid color-mix(in srgb,currentColor 15%,transparent)}
+strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+small{white-space:nowrap;opacity:.72;margin-right:auto}
+button{padding:6px 10px;background:transparent;color:inherit;border:1px solid color-mix(in srgb,currentColor 23%,transparent);border-radius:8px;white-space:nowrap;cursor:pointer}
+button:hover{background:color-mix(in srgb,currentColor 12%,transparent)}
+main{overflow:auto;flex:auto;position:relative;min-height:0}
+main img{display:block;width:100%;height:100%;object-fit:contain}
+main canvas{display:block}
+pre{padding:2% 4%;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.9}
+</style></head><body>
+<header><strong></strong><small>打开时的快照</small><button id="minus">缩小</button><button id="plus">放大</button><button id="fit">复位</button><button id="close">关闭</button></header>
+<main></main><script src="../viewer/viewer.js"></script><script src="inspection221.js"></script></body></html>

@@ -28,7 +28,7 @@ allowed = {
     "app": {"js", "css", "ps1", "html"},
     "assets": {"js", "css", "txt", "svg", "woff2", "ico"},
     "viewer": {"cjs", "js", "xyz"},
-    "domain": {"js", "cjs", "json", "gz"},
+    "domain": {"js", "cjs", "json", "gz", "py"},
     "packaging": {"py", "ps1", "cjs", "md", "txt", "nsi", "sh"},
     "tests": {"cjs"},
 }

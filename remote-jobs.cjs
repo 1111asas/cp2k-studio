@@ -141,7 +141,7 @@ function settings(profile,home,payload){
   const files=filesOf(payload),meta=inputMeta(text)||{};
   const project=clean(meta.project||payload.project||'CP2K');
   const runType=String(meta.runType||payload.runType||'').toUpperCase();
-  const live=/^(?:MD|MOLECULAR_DYNAMICS)$/.test(runType)?plan(text,project):null;
+  const live=/^(?:MD|MOLECULAR_DYNAMICS|GEO_OPT|CELL_OPT|GEOMETRY_OPTIMIZATION)$/.test(runType)?plan(text,project):null;
   return {dir:path.normalize(dir).replace(/\/$/,''),mpi,omp,vars,executable,launcher,files,meta,project,runType,live};
 }
 function createJobs({exec,put,profile,home}){
@@ -170,6 +170,7 @@ fi`;
   }
   async function inspect(payload,report){
     const cfg=settings(profile,home,payload);
+     if(payload.hosted)cfg.hosted=require('./hosted22.cjs').plan(payload);
     const {dir,mpi,omp,files,live,vars}=cfg;
     const list=[...files.keys()];
     report.dependencies=references(payload.text).map(([name,library])=>({name,library,upload:files.has(path.normalize(name))}));
@@ -259,7 +260,13 @@ fi`);
     }
     if(!cfg.live&&live==null&&cfg.runType==='MD')warnings.push('未识别到可跟随的 XYZ 位置输出，请核对轨迹设置。');
     if(mpi>1&&/\.(?:ssmp|sopt)$/i.test(cfg.executable))errors.push('串行内核只能使用 1 个 MPI 进程。');
-    if(cfg.mode==='slurm'){
+    if(cfg.hosted){
+       if(cfg.mode!=='slurm')errors.push('服务器托管需要 Slurm。');
+       if([...files.keys()].some(x=>x.startsWith('studio-next/')||['studio-optimized.restart','next.inp','next.out','stage','studio-next'].includes(x)))errors.push('依赖文件与托管输出重名。');
+       report.hosted={next:cfg.hosted.next,steps:cfg.hosted.steps,output:cfg.hosted.output};
+       details.push('托管 · GEO_OPT 收敛后运行 '+cfg.hosted.next+' · 同一份 Slurm 资源，依次执行。');
+     }
+     if(cfg.mode==='slurm'){
       cfg.extra=slurmExtras(profile.extraArgs);
       for(const field of ['partition','account','walltime'])clean(profile[field]);
     }
@@ -297,10 +304,11 @@ fi`);
     const input=id+'.inp',output=id+'.out',stderr=id+'.launcher.log';
     const script='.'+id+'.job',state='.'+id+'.state',identity='.'+id+'.pid',stopFile='.'+id+'.cancel';
     const jobName='cps-'+key;
-    const job={id,profileId:profile.id,dir,file:file(output),input:file(input),stderr:file(stderr),remoteState:file(state),
+    const job={id,requestId:payload.requestId,profileId:profile.id,dir,file:file(output),input:file(input),stderr:file(stderr),remoteState:file(state),
       project,runType,name:output,startStep:payload.startStep??meta.startStep??0,totalSteps:payload.totalSteps??meta.totalSteps??null,
       mpi,omp,date,scheduler:mode,jobName,executable,managed:true};
     if(live)job.live=live;
+     if(cfg.hosted)job.hosted={next:cfg.hosted.next,steps:cfg.hosted.steps,output:file(cfg.hosted.output)};
     const command=[executable,'-i',input,'-o',output];
     if(mpi>1||launcher)command.unshift(launcher,/^srun(?:\.|$)/.test(path.basename(launcher))?'-n':'-np',String(mpi));
     const runner=[
@@ -323,7 +331,7 @@ _cps_identify "$$" && [ "$_cps_group" = "$$" ] || exit 114
 printf '%s %s %s\\n' "$$" "$_cps_start" "$_cps_boot" > ${q(identity+'.tmp')} && mv -- ${q(identity+'.tmp')} ${q(identity)} || exit 115`:'',
       '(',init,'set -e','cd -- '+q(dir),
       ...Object.entries(vars).map(([k,v])=>'export '+k+'='+q(v)),
-      'exec '+command.map(q).join(' '),')','exit "$?"',''
+      cfg.hosted?require('./hosted22.cjs').runner(cfg.hosted,command,output,files.keys(),q):'exec '+command.map(q).join(' '),')','exit "$?"',''
     ].join('\n');
     const make=['set -e','umask 077','mkdir -p -- '+q(dir),'cd -- '+q(dir)];
     if(payload.guided)make.push(`[ -z "$(find . -mindepth 1 -maxdepth 1 -print -quit)" ] || { echo '工作目录已经被占用，请重新选择。' >&2; exit 1; }`);
@@ -337,9 +345,14 @@ printf '%s %s %s\\n' "$$" "$_cps_start" "$_cps_boot" > ${q(identity+'.tmp')} && 
         make.push(`[ ! -L ${q('./'+sub)} ] || { echo '上传子目录含符号链接。' >&2; exit 1; }; mkdir -p -- ${q('./'+sub)}`);
       }
     }
-    await exec(make.join('\n'));
+    if(cfg.hosted){
+      make.push('mkdir -- '+q(cfg.hosted.nextDir));
+      for(const sub of outputFolders(cfg.hosted.second))make.push('mkdir -p -- '+q(path.join(cfg.hosted.nextDir,sub)));
+    }
+     await exec(make.join('\n'));
     for(const [name,data] of files)await put(file(name),data);
-    await put(job.input,Buffer.from(payload.text,'utf8'));
+    await put(job.input,Buffer.from(cfg.hosted?.first||payload.text,'utf8'));
+     if(cfg.hosted)await put(file(cfg.hosted.nextDir+'/next.inp'),Buffer.from(cfg.hosted.second,'utf8'));
     await put(file(script),Buffer.from(runner,'utf8'));
     let cmd;
     if(mode==='slurm'){
@@ -350,7 +363,8 @@ printf '%s %s %s\\n' "$$" "$_cps_start" "$_cps_boot" > ${q(identity+'.tmp')} && 
       }
       args.push(...cfg.extra,script);
       cmd=`submission=$(${args.map(q).join(' ')})
-_cps_emit slurm "$submission"`;
+printf '%s\\n' "$submission" > ${q('.'+id+'.receipt')}
+ _cps_emit slurm "$submission" `;
     }else{
       cmd=`nohup setsid /bin/bash ${q(script)} ${q(jobName)} </dev/null >${q(stderr)} 2>&1 &
 for ((i=0;i<120;i++)); do
@@ -365,7 +379,8 @@ echo '后台进程未写入 PID，请检查工作目录和启动日志。' >&2
 tail -c 800 -- ${q(stderr)} >&2 || :
 exit 2`;
     }
-    const response=rows(await exec([emit,'set -e','umask 077',mode==='slurm'?init:'','cd -- '+q(dir),cmd].join('\n'),{timeout:45000}));
+    payload.beforeIssue?.(job);
+     const response=rows(await exec([emit,'set -e','umask 077',mode==='slurm'?init:'','cd -- '+q(dir),cmd].join('\n'),{timeout:45000}));
     const row=response.find(v=>v[0]===mode);
     if(mode==='slurm'){
       const m=/^(\d+)(?:;[^\s;]+)?$/.exec(row?.[1]?.trim());
@@ -450,7 +465,7 @@ if [ -r ${statePath} ]; then
   read -r result ec < ${statePath} || :
   case "$result" in completed|failed|stopped) _cps_done "$result" "$ec";; esac
 fi`);
-    if(job.file)code.push(`if [ -f ${q(job.file)} ] && tail -c 12288 -- ${q(job.file)} | grep -Fq 'PROGRAM ENDED AT'; then _cps_done completed; fi`);
+    if(job.file&&!job.hosted)code.push(`if [ -f ${q(job.file)} ] && tail -c 12288 -- ${q(job.file)} | grep -Fq 'PROGRAM ENDED AT'; then _cps_done completed; fi`);
     code.push('_cps_done missing');
     const response=rows(await exec(code.join('\n'),{timeout:25000})).find(row=>row[0]==='state');
     const [,state,extra]=response||[];
@@ -650,6 +665,23 @@ fi
     }
     return jobs;
   }
-  return {check,launch,status:job=>query(job,false),stop,discover,resources};
+  async function receipt(saved){
+     const job={...saved},suffix=job.scheduler==='slurm'?'.receipt':'.pid';
+     if(job.profileId!==profile.id||!/^studio-\d+-[a-f0-9]{8}$/.test(job.id)||!job.id.endsWith(job.jobName.slice(4,12)))
+       throw Error('原提交身份不匹配。');
+     const file=path.join(job.dir,'.'+job.id+suffix);
+     const raw=(await exec('if [ -f '+q(file)+' ] && [ ! -L '+q(file)+' ]; then head -c 256 -- '+q(file)+'; fi')).trim();
+     if(job.scheduler==='slurm'){
+       const m=/^(\d+)(?:;[^\s;]+)?$/.exec(raw);
+       if(!m)throw Error('待核实，尚未读取到原目录的 Slurm 回执。');
+       job.jobId=m[1];
+     }else{
+       const m=/^(\d+) (\d+) ([\w-]+)$/.exec(raw);
+       if(!m)throw Error('待核实，尚未读取到原进程启动记录。');
+       Object.assign(job,{pid:Number(m[1]),startTicks:m[2],bootId:m[3]});
+     }
+     job.status=await query(job,false);return job;
+   }
+   return {check,launch,receipt,status:job=>query(job,false),stop,discover,resources};
 }
 module.exports={createJobs,references};

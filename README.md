@@ -1,8 +1,8 @@
 ![CP2K Studio · Graphical Interface for CP2K](docs/cover.png)
 
 <p align="center">
-  <a href="https://github.com/1111asas/cp2k-studio/releases/download/v2.1.2/CP2K-Studio-2.1.2-ui-cp2k-Setup.exe"><strong>Windows 安装包</strong></a>　·　
-  <a href="https://github.com/1111asas/cp2k-studio/releases/download/v2.1.2/CP2K-Studio-2.1.2-ui-cp2k-Portable.zip">便携版</a>　·　
+  <a href="https://github.com/1111asas/cp2k-studio/releases/download/v2.2.2/CP2K-Studio-2.2.2-ui-cp2k-Setup.exe"><strong>Windows 安装包</strong></a>　·　
+  <a href="https://github.com/1111asas/cp2k-studio/releases/download/v2.2.2/CP2K-Studio-2.2.2-ui-cp2k-Portable.zip">便携版</a>　·　
   <a href="https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-SSH-GitHub-1080p.mp4">演示视频</a>　·　
   <a href="docs/start.md">使用文档</a>　·　
   <a href="docs/en.md">English</a>
@@ -18,6 +18,18 @@
   <a href="docs/studio-trajectory.png"><img src="docs/studio-trajectory.png" width="49%" alt="从五个水分子的轨迹中定位 O7 和 O10 距离最短的一帧"></a>
 </p>
 <p align="center"><sub>Cu(111) 表面工程（演示数据）　·　输入文件修改对照　·　逐帧查看 O–O 距离</sub></p>
+
+## 2.2 主要功能
+
+| 模块 | 主要能力 |
+| --- | --- |
+| 交互建模与补氢 | 在三维画布点击放置原子、拖出新键、调整键级并平移或旋转选区，右键编辑原子属性；自动补氢结合手动键级与芳香环化合价并支持预览与撤销。支持分层选择、混合填充、缺陷与吸附候选、晶体学原胞/常规胞转换及结构预优化。 |
+| 几何与晶胞优化 | 表单内置 `GEO_OPT` / `CELL_OPT` 参数设置与运行前检查，实时监控 SCF 与几何收敛状态。 |
+| 工作流与服务器托管 | 流程图与步骤列表联动，支持批量执行、并发预算与结果对比；Slurm 托管作业支持 `GEO_OPT` 收敛后自动衔接单点能、能量与力或 MD。 |
+| 任务检测与恢复中心 | 在任务页接回监控、从原生检查点续算或从当前帧重建草稿，按目录折叠管理本机辅助 CP2K 进程。 |
+| 轨迹统计与分析 | 分栏显示参数、曲线与摘要，支持拖框缩放、样式调整与多格式导出，提供轨迹事件筛选、全程分块统计及变胞 `.cell` 匹配。 |
+| 外观与面板布局 | 「设置 → 外观」支持独立主题弹窗（10 套深色 + 5 套浅色主题）与可视化 DIY 配色（色值及玻璃透明度/磨砂/光效调节）；卡片支持右键独立换色、面板拖拽缩放、折叠、分离窗口与布局记忆，最小化恢复保持流畅响应。 |
+| 工程迁移 | 「打包工程与重新定位」可将草稿、建模历史、工作流定义与所选数据打包迁移并批量修复本地路径引用。 |
 
 ## 核心功能
 
@@ -44,7 +56,7 @@
 ### MCP 与内置助手
 
 - 内置助手接入 Pi Agent Core 与 Pi Coding Agent 工具，支持选定工作目录、切换推理等级、自然语言多步操作工作台与本地脚本协同，支持粘贴截图和附件；输入 `@` 仅用于快速调用内置本地预设。
-- 外部 MCP 客户端通过结构化工具（30 个核心工具与 `studio_call` / `studio_search_api` / `studio_describe` 等按需发现全部 60+ 项工作台能力）直接读取与操作工作台，并受只读、请求批准与会话完全访问三级权限控制。
+- 外部 MCP 客户端通过结构化工具（含 30 个默认列出的工具，可通过 `studio_search_api`、`studio_describe` 和 `studio_call` 查找和调用其他操作）直接读取与操作工作台，并受只读、请求批准与会话完全访问三级权限控制。
 
 ## 快速开始
 

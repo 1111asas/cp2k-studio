@@ -1,0 +1,97 @@
+'use strict';
+module.exports=async({run,click,ready,assert,capture,win})=>{
+  // The isolated window stays hidden. Simulate a foreground tab for timer sampling.
+  win.webContents.setBackgroundThrottling(false);
+  const invoke=(op,args={})=>run('StudioModeling.invoke("studio_structure_'+op+'",'+JSON.stringify(args)+')');
+  await run("go('modeling')");
+  await run("StudioModeling.invoke('studio_structure_create',CPModeling21.templates.find(t=>t.id==='cu111'))");
+  assert.equal((await invoke('get')).fixedCount,9);
+  const selected=await invoke('rules',{operation:'save',name:'bottom',rule:{layer:1,element:'Cu'}});
+  assert.equal(selected.count,9);
+  assert.equal((await invoke('rules',{operation:'evaluate',name:'bottom'})).count,9);
+  await invoke('edit',{action:'fix',indices:[11],fixedAxes:'XY'});
+  const prior=await invoke('get');
+  await run("StudioModeling.invoke('studio_structure_draft',{runType:'GEO_OPT'}).then(r=>{window.qaJob={file:'synthetic.log',modelSnapshot:StudioModeling.launchSnapshot(r.text)};window.qaJob.modelSnapshot.model.atoms[0].kind='Cu_bottom';go('overview');source=window.qaJob;loadXYZ(CPModeling21.xyz(window.qaJob.modelSnapshot.model),'synthetic.xyz','synthetic.xyz');trajectory.managed=true;})");
+  const reloaded=await invoke('import',{source:'current'});
+  assert.equal(reloaded.fixedCount,10);assert.equal(reloaded.parentVersion,prior.version);
+  const after=await invoke('get');
+  assert.equal(after.atoms[0].kind,'Cu_bottom');assert.equal(after.atoms[10].fixedAxes,'XY');
+  const stats=await invoke('rules',{operation:'series',rule:{layer:1}});
+  assert.equal(stats.samples,1);assert.equal(stats.maximum.count,9);
+  const out=await invoke('candidates',{action:'generate',type:'replace',element:'Ni',indices:[24,25]});
+  assert.equal(out.candidates.length,2);assert.equal((await invoke('candidates',{action:'export',index:1})).model.atoms[23].element,'Ni');
+  await click('[data-m21="review"]');
+  await ready("!!$('m22-v-1')&&!!$('m22-v-1').querySelector('canvas')");
+  await capture('model22-candidates');
+  await click('#dialog-actions button:first-child');
+  const batch=await invoke('candidates',{action:'batch',selected:[1,2]});
+  assert.equal(batch.count,2);
+  assert.equal(await run("page"),'workflow');
+  const models=await run("StudioTasks.exportDefinition().then ? StudioTasks.exportDefinition().then(x=>x[0].values) : StudioTasks.exportDefinition()[0].values");
+  assert.equal(models[0].model.parentVersion,after.version);
+  assert.match(models[0].text,/RUN_TYPE\s+GEO_OPT/);assert.equal(models[1].model.atoms[24].element,'Ni');
+  await run("go('modeling')");
+  const data=await invoke('fill',{components:[{template:'h2o',count:2},{element:'Na',count:1}],region:[.65,.96],seed:6,minDistance:1.3});
+  assert.equal(data.atomCount,34);
+  await click('[data-m21="undo"]');
+  await ready('StudioModeling.summary().atomCount===27');
+  await click('[data-m21="optimize"]');
+  await ready("!!$('m22-runtime')&&$('dialog').open");
+  assert.equal(await run("$('m22-method').value"),'EMT');
+  await click('#dialog-actions button:first-child');
+  await run("document.querySelector('#m21-r-name').closest('details').open=true");
+  await capture('model22-main');
+  const runner=await invoke('optimize',{action:'detect'});
+  if(runner.ase){
+    const info=await invoke('optimize',{action:'preview',method:'EMT',steps:3});
+    assert.equal(info.atomCount,27);assert.equal(info.fixedCount,10);
+    assert.ok(Number.isFinite(info.maxForce));assert.ok(info.token);
+    await invoke('optimize',{action:'accept',token:info.token});
+    assert.ok((await invoke('get')).version>after.version);
+  }
+  const perf=await run(`(async()=>{
+    go('overview');
+    const call=(name,args)=>StudioModeling.invoke('studio_structure_'+name,{...args,display:false});
+    const a=await call('edit',{action:'repeat',counts:[20,20,1]});
+    let ticks=0,peak=0,start=performance.now(),prev=start;
+    const entries=[];
+    const observer=new PerformanceObserver(list=>entries.push(...list.getEntries().map(e=>Math.round(e.duration))));
+    observer.observe({entryTypes:['longtask']});
+    const timer=setInterval(()=>{const t=performance.now();peak=Math.max(peak,t-prev);prev=t;ticks++},10);
+    const report=await call('check',{threshold:.55});clearInterval(timer);
+    const ms=Math.round(performance.now()-start);
+    await new Promise(r=>setTimeout(r,40));observer.disconnect();
+    return {atoms:a.atomCount,ticks,peak:Math.round(peak),ms,contacts:report.shortPairs,longTasks:entries};
+  })()`);
+  console.log('Model worker, 10 ms timer',JSON.stringify(perf));
+  assert.equal(perf.atoms,10800);assert.ok(perf.ticks>0);
+
+  // The slider points to frame two while the canvas still contains frame one.
+  const fs=require('node:fs'),path=require('node:path'),M=require('../domain/modeling21.js');
+  const dst=fs.mkdtempSync(path.join(__dirname,'../.build/wizard-indexed-'));
+  const xyz=path.join(dst,'wizard.xyz');
+  const original=await run('window.qaJob.modelSnapshot.model');
+  const moved=structuredClone(original);moved.atoms[15].x=-2.345678;
+  fs.writeFileSync(xyz,M.xyz(original)+M.xyz(moved));
+  await run("api.files('all',["+JSON.stringify(xyz)+"])");
+  await run("Object.assign(trajectory,{indexed:true,file:"+JSON.stringify(xyz)+",name:'wizard.xyz',frames:2,steps:[10,11],managed:true});currentFrame=1;openStructureSetup('current')");
+  await ready("$('dialog').open && !!$('ss-form')");
+  assert.equal(await run("$('ss-pbc').value"),'XY');
+  assert.match(await run("$('ss-form').innerText"),/KIND.*10/);
+  await run("$('ss-project').value='mappedFrame';$('ss-c').value=24");
+  await run("$('ss-run-type').value='GEO_OPT'");
+  await click('#dialog-actions .primary');
+  await ready("!$('dialog').open&&page==='input'&&draft.guided");
+  const input=await run('readDraft().text');
+  const mapped=M.parse({format:'inp',text:input}).model;
+  assert.equal(mapped.atoms[15].x,-2.345678);
+  assert.equal(mapped.atoms[0].kind,'Cu_bottom');
+  assert.equal(mapped.atoms[10].fixedAxes,'XY');
+  assert.equal(mapped.atoms.filter(a=>a.fixed).length,10);
+  assert.equal(mapped.cell[2][2],24);
+  assert.match(input,/PROJECT\s+mappedFrame\b/);
+  assert.match(input,/RUN_TYPE\s+GEO_OPT/);
+  assert.doesNotMatch(input,/&MD\b/);
+  console.log('PASS current-frame wizard uses indexed coordinates, KIND and direction constraints');
+
+};

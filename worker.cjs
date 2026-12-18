@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const [manifest,work]=process.argv.slice(2);
 const plan=JSON.parse(fs.readFileSync(manifest,'utf8'));
-const record=(state,extra={})=>fs.writeFileSync(path.join(work,plan.state),JSON.stringify({state,...extra,time:new Date().toISOString()}));
+const record=(state,extra={})=>fs.writeFileSync(path.join(work,plan.state),JSON.stringify({state,started:plan.started,requestId:plan.requestId,...extra,time:new Date().toISOString()}));
 try {
   const fd=fs.openSync(path.join(work,plan.stderr),'ax');
   const child=spawn(plan.command,plan.argv,{cwd:work,env:{...process.env,...plan.env},windowsHide:true,stdio:['ignore',fd,fd]});

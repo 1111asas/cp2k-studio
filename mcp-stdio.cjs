@@ -25,7 +25,7 @@ const tools=[
   tool('studio_model','修改当前模型的可见性、选中原子的颜色或晶胞边框。仅影响显示。',{operation:enumOf('isolate','show_all','hide','box_on','box_off','red','green','blue','amber','reset_colors')},['operation']),
   tool('studio_frame','显示指定轨迹帧，编号从 1 开始。',{frame:index},['frame']),
   tool('studio_analysis','打开当前轨迹的 RDF、距离、键角、配位数或分布分析设置，由用户核对参数。',{analysis:enumOf('rdf','distance','angle','coordination','distribution')},['analysis']),
-  tool('studio_identify_folder','识别指定计算目录，提供绝对路径。',{directory:{type:'string',minLength:1}},['directory'])
+  tool('studio_identify_folder','识别指定计算目录，提供绝对路径。',{directory:{type:'string',minLength:1},candidateId:{type:'string'},replace:{type:'boolean'},target:{type:'string',enum:['local','remote']}},['directory'])
 ];
 const contracts=require('./automation-api.cjs');
     tools.push(...contracts.tools,...require('./domain/modeling21.js').tools,

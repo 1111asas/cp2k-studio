@@ -28,18 +28,46 @@
 
 1. 在 Windows 桌面版打开“设置 → 智能体 · MCP”，选择客户端并点击“连接”。Studio 会写入当前用户的本地配置并启用连接。
 2. 点击“测试连接”验证本机通讯，随后在客户端刷新 MCP 列表或重启客户端。
-3. 外部 MCP 通过**结构化工具**直接读取与操作整个工作台，无需传入 `@` 或 `studio_command` 文本。首次接入可调用 `studio_windows` 查看打开的窗口和 `workspaceId`，用 `studio_inspect` 查看当前状态。`tools/list` 默认提供 30 个常用核心工具，全部 64 项能力（涵盖结构建模、坐标与晶胞编辑、CP2K XML 关键词检索与改写、工作流编排、专业分析、科研绘图、终端记录与作业状态）均可通过 `studio_search_api` / `studio_describe` / `studio_call` 按需检索与调用。
-4. 外部客户端同样受独立的“外部 MCP 权限”档位控制（只读 / 请求批准 / 会话完全访问）；可在工作目录直接运行客户端自带的本地脚本与命令行完成大文件或离线后处理，再将结果或图片载入工作台。
+3. 外部 MCP 通过**结构化工具**直接读取与操作整个工作台，无需传入 `@` 或 `studio_command` 文本。首次接入可调用 `studio_windows` 查看打开的窗口和 `workspaceId`，用 `studio_inspect` 查看当前状态。`tools/list` 默认提供 30 个常用核心工具，全部 72 项能力（涵盖结构建模、坐标与晶胞编辑、CP2K XML 关键词检索与改写、工作流编排、专业分析、科研绘图、终端记录与作业状态）均可通过 `studio_search_api` / `studio_describe` / `studio_call` 按需检索与调用。
+4. 在 Studio 中单独配置“外部 MCP 权限”。客户端自行运行的脚本和命令由客户端的权限设置管理。
 
 
 ![MCP 连接状态与 Codex、Claude Code、Antigravity 配置入口](docs/mcp.png)
 
-### 工作目录、推理等级与工具分工
+## 2.2.0 桌面版操作
+
+工具可直接调用，也可将名称和参数传给 `studio_call`。在多个窗口中操作时，先用 `studio_windows` 获取 `workspaceId`，将它放在最外层参数中。
+
+| 操作 | 调用方法 |
+| --- | --- |
+| 选择算例与保存 | `studio_identify_folder` 返回多个算例时，用原目录和对应的 `candidateId` 再次调用。用 `studio_import` 或 `studio_project_save` 时，指定 `target` 为 `local` 或 `remote`。用 `studio_package` 的 `pack` 或 `relink` 打包或修复本机引用。 |
+| 建模 | 用 `studio_structure_rules` 查询选区或逐帧统计，用 `studio_structure_fill` 混合填充。对 `studio_structure_candidates` 先执行 `generate`，再用 `batch` 把选中的候选送入工作流。候选编号从 1 开始，只在当前模型版本有效。 |
+| 预优化与晶体学 | `studio_structure_optimize` 和 `studio_structure_crystal` 先用 `action=detect` 检测本机或 WSL Python 组件。核对预览后，用返回的 `token` 执行 `accept`。 |
+| 检查与恢复 | 用 `studio_preflight` 检查草稿。回执不明时先用 `studio_recovery` 的 `pending` 查找，再用 `reconcile` 核对 `requestId`，用 `attach` 接回作业。建立原生续算草稿时，先 `scan`，再向 `draft` 传入 `options`，包括 `scanId`、从 0 开始的 `index` 和 `steps`。 |
+| 工作流 | `studio_workflow` 的 `check` 预估任务数与并发占用，`results` 读取结果。用 `restore` 和 `runId` 载入断点，核对后调用 `studio_workflow_run` 并设置 `resume=true`。停止工作流保留已提交的计算。 |
+| Slurm 托管 | `studio_hosted` 先执行 `preview`，核对空目录和资源后，提交时带上返回的 `revision`。支持 `GEO_OPT` 收敛后接 `ENERGY`、`ENERGY_FORCE` 或 `MD` 两阶段作业。 |
+
+### 读取全程数据与定位事件
+
+- `studio_data` 的 `series` 和 `log` 默认读取原文件全程。用 `scope=visible` 读可见范围，或用 `scope=range` 加 `first` 和 `last` 指定含首尾的横轴范围或日志行号。行号从 1 开始。用 `saveTo` 写出完整选区，分页只影响返回预览。
+- `studio_extreme` 默认按 `matched` 定位有唯一对应轨迹帧的 MD 极值。查询全程最高温时，给 `studio_call` 传入下面的参数。结果含步号和来源，缺少对应帧时仍会返回实测值。
+
+```json
+{"name":"studio_extreme","args":{"metric":"temperature","maximum":true,"scope":"all"}}
+```
+
+- 将下面的参数传给 `studio_trajectory`，筛选原子 1 和 3 的距离连续至少两个采样帧小于 3 Å 的片段。用 `locateFrame` 指定事件起始帧进行复核。RDF 可另设 `blocks`，变胞数据可通过 `cellText` 提供 CP2K `.cell` 原文。
+
+```json
+{"mode":"events","rules":[{"type":"distance","i":1,"j":3,"op":"lt","cutoff":3}],"minFrames":2}
+```
+
+## 工作目录、推理等级与工具分工
 
 - **工作目录与历史隔离**：内置助手输入栏支持查看和选择当前工作目录（默认跟随工程/输入所在目录，也可手动固定本地文件夹），历史对话抽屉支持“当前目录 / 全部对话”过滤。
 - **推理等级（Reasoning Effort）**：可在“设置 → AI 服务”或发送栏下拉框选择模型推理强度（默认 / low / medium / high / xhigh），针对 OpenAI Responses、Chat Completions 与 Anthropic Thinking 自动映射协议字段，遇不支持的参数自动回退重试。
 - **工作台工具与文件系统工具协同**：内置助手同时具备 Studio 工作台工具与 Pi Coding Agent 本地工具（`read`、`ls`、`find`、`grep`、`edit`、`write`、`powershell`、`bash`，均受当前权限档位约束）。界面/3D 视图/草稿/关键词/远程作业状态通过 Studio 工具读取与操作；大文件解析、批量脚本计算与自定义后处理可直接在工作目录中读写和执行命令。
-- **按需工具发现与摘要输出**：外部 MCP `tools/list` 默认提供 30 个常用核心工具，全部 64 项能力仍可通过 `studio_search_api` / `studio_describe` / `studio_call` 检索与调用。`studio_data` 与 `studio_trajectory` 默认返回紧凑统计摘要与源文件路径（可用 `saveTo` 落盘导出），避免把大体积数值数组或完整轨迹塞入上下文。
+- **大文件**　`studio_data` 与 `studio_trajectory` 默认返回摘要。用 `limit` 和 `offset` 调整预览，用 `saveTo` 导出数据。
 
 ### 客户端配置文件
 
@@ -63,7 +91,7 @@
 | `@计算`、`@接入 2`、`@目录` | 检测后台任务、接入列表第 2 项或打开目录选择器 |
 | `@进度`、`@计算设置`、`@日志`、`@轨迹`、`@第10帧` | 查看摘要、输入快照、输出日志或跳转指定帧 |
 | `@温度`、`@残差`、`@能量`、`@绘图 温度 势能` | 打开或叠加曲线 |
-| `@最高 <指标>`、`@最低 <指标>` | 按实际保存的 MD 步定位极值构型 |
+| `@最高 <指标>`、`@最低 <指标>` | 在有唯一对应轨迹帧的 MD 步中定位极值构型 |
 | `@选中 3 5`、`@只看选中`、`@显示全部` | 选择或过滤三维视图原子 |
 | `@建组 <名称> <编号>`、`@突出 <组名>`、`@样式 <组名> <颜色> [不透明度]` | 原子分组与着色 |
 | `@RDF <组一> <组二>`、`@RDF对比 <组一> <组二> [每段帧数]` | 径向分布与首尾分段配位对比 |

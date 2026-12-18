@@ -6,7 +6,9 @@ CP2K Studio 在 Windows 上编辑输入和分析结果。计算可以在本机�
 
 ## 安装与运行环境
 
-[发行页](https://github.com/1111asas/cp2k-studio/releases/latest)提供 Windows x64 安装包和便携版。安装包 `Setup.exe` 创建开始菜单快捷方式。便携版 `Portable.zip` 完整解压后，启动程序为 `CP2K Studio.exe`。同页的 `SHA256SUMS-2.1.2.txt` 记录各文件的 SHA-256 校验值。
+[发行页](https://github.com/1111asas/cp2k-studio/releases/latest)提供 Windows x64 安装包和便携版。安装包 `Setup.exe` 创建开始菜单快捷方式。便携版 `Portable.zip` 完整解压后，启动程序为 `CP2K Studio.exe`。同页的 `SHA256SUMS-2.2.2.txt` 记录各文件的 SHA-256 校验值。
+
+「设置 → 外观」支持打开主题窗口（含 10 套深色与 5 套浅色主题）及 DIY 自定义配色，工作区面板支持拖拽调整尺寸、隐藏或分离查看。「任务 → 恢复中心」用于接回监控或从检查点/当前帧恢复草稿，「打包工程与重新定位」用于跨目录迁移工程。
 
 | 用途 | 运行环境 |
 | --- | --- |

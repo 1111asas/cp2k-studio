@@ -1,0 +1,115 @@
+#dialog:has(.flow22-dialog){width:min(580px,92vw)}
+.flow22-dialog{font-size:13px;display:grid;gap:12px;min-width:0}
+.flow22-dialog .note,.flow22-dialog p{margin:0;line-height:1.65}
+.flow22-dialog .field{min-width:0;margin:0}
+.flow22-dialog .field :is(input,select){width:100%;min-width:0}
+.flow22-dialog .flow22-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.flow22-dialog .flow22-options button{justify-content:flex-start;min-width:0}
+.flow22-dialog .flow22-options button:last-child:nth-child(odd){grid-column:1/-1}
+.flow22-dialog .flow22-options button:last-child:nth-child(odd) .lucide{margin-left:0}
+#dialog:has(.flow22-dialog) .flow22-options+div.note{line-height:1.7}
+.flow22-dialog .flow22-row{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line)}
+.flow22-dialog .flow22-row span{min-width:0;overflow-wrap:anywhere;flex:1}
+.flow22-dialog .flow22-row small{display:block;font-size:12px;margin-top:4px;color:var(--muted)}
+.flow22-dialog .flow22-list{overflow:auto;max-height:34vh;min-width:0}
+.flow22-dialog code,.flow22-dialog pre{font:12px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.flow22-dialog pre{max-height:200px;overflow:auto;background:var(--field);padding:10px;margin:0}
+.flow22-dialog .flow22-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.flow22-dialog .flow22-lead{color:var(--accent);font-weight:550}
+.flow22-dialog .flow22-info{border-top:1px solid var(--line);padding-top:10px;overflow-wrap:anywhere}
+#job-report .review22{padding:6px 0;border-top:1px solid var(--line);margin-top:5px}
+.review22 button{margin-left:8px;font-size:12px}
+.review22 pre{white-space:pre-wrap;font-size:11px;line-height:1.5;color:var(--ink);margin:5px 0}
+#package-project{flex:none}
+#resume-job.hide{display:none!important}
+@media(max-width:1050px){#jobs .headline>.row{flex-wrap:wrap;justify-content:flex-end}}
+
+/* A single reflective surface per pane. Nodes, rows and moving canvases
+   only use static tint and edge highlights, never a separate blur layer. */
+:root[data-finish=glass]{
+  --sheet22-tint:color-mix(in srgb,var(--accent) 23%,transparent);
+  --sheet22-rim:color-mix(in srgb,var(--accent) 20%,#eef6ff1f);
+  --sheet22-wash:
+    radial-gradient(ellipse 51% 150% at 107% 4%,color-mix(in srgb,var(--accent) 31%,transparent),transparent 77%),
+    radial-gradient(ellipse 48% 130% at 85% 147%,color-mix(in srgb,var(--violet) 25%,transparent),transparent 76%),
+    linear-gradient(122deg,#ffffff0c 2%,#ffffff02 47%,#ffffff0a);
+  --sheet22-edge:inset 0 1px #ffffff25,inset 0 -1px #ffffff08,0 5px 15px #050d1a1c;
+}
+:root[data-palette=frostlight][data-finish=glass]{
+  --sheet22-rim:#f9fdffed;
+  --sheet22-tint:#6e9be933;
+  --sheet22-edge:inset 0 1px #fff,0 5px 18px #405b8b12;
+}
+:root[data-finish=glass] #dialog:has(:is(.flow22-dialog,.m22-params,.m22-view,#m22-orbit,#flow22-history,#flow22-comparison,#launch-form,#as-scope,#m22-change,#ss-form,#resume-form)){
+  border-color:var(--sheet22-rim);
+  background:
+    radial-gradient(ellipse 64% 55% at 100% -10%,color-mix(in srgb,var(--accent) 37%,transparent),transparent 86%),
+    radial-gradient(ellipse 60% 65% at 105% 43%,color-mix(in srgb,var(--violet) 18%,transparent),transparent 80%),
+    linear-gradient(141deg,color-mix(in srgb,var(--dock) 88%,transparent),color-mix(in srgb,var(--bar) 94%,transparent));
+  backdrop-filter:blur(22px) saturate(140%);
+  box-shadow:inset 0 1px #ffffff30,inset 0 -1px #ffffff0a,0 22px 64px #030a1740;
+}
+:root[data-finish=glass] #dialog:has(:is(.flow22-dialog,.m22-params,.m22-view,#m22-orbit,#flow22-history,#flow22-comparison,#launch-form,#as-scope,#m22-change,#ss-form,#resume-form)) .dialog-head{
+  background:linear-gradient(120deg,#ffffff07,transparent 70%);border-bottom-color:var(--edge);
+}
+#dialog:has(.m22-compare){width:min(780px,92vw)}
+#dialog:has(.m22-compare) .m22-view{height:clamp(192px,37vh,360px)}
+#dialog .flow22-options .btn{height:auto;min-height:52px;padding:11px 14px;gap:10px;border-radius:12px;font-size:13px;font-weight:500}
+#dialog .flow22-options .btn svg{color:var(--accent);width:17px;height:17px;flex:none}
+:root[data-finish=glass] #dialog .flow22-options .btn,
+:root[data-finish=glass] #flow22-history button,
+:root[data-finish=glass] #workflow .wf-graph .wf-row{
+  background:linear-gradient(112deg,#ffffff0d,transparent 72%),color-mix(in srgb,var(--strip) 46%,transparent);
+  border-color:color-mix(in srgb,var(--line) 78%,transparent);
+  box-shadow:inset 0 1px #ffffff13;
+}
+:root[data-finish=glass] #dialog .flow22-options .btn:hover,
+:root[data-finish=glass] #flow22-history button:hover,
+:root[data-finish=glass] #workflow .wf-graph .wf-row:hover{
+  background:var(--sheet22-wash),color-mix(in srgb,var(--strip) 64%,transparent);border-color:var(--sheet22-rim);
+}
+:root[data-finish=glass] #workflow .wf-graph .wf-row.current{
+  background:var(--sheet22-wash),color-mix(in srgb,var(--accent) 12%,transparent);
+  border-color:color-mix(in srgb,var(--accent) 73%,transparent);box-shadow:var(--sheet22-edge);
+}
+:root[data-finish=glass] #workflow .wf-graph .wf-row.current span{
+  background:color-mix(in srgb,var(--accent) 87%,white);box-shadow:0 0 14px var(--sheet22-tint);color:var(--on-accent,var(--bar));
+}
+:root[data-finish=glass] #modeling .m21-editor details[open]>summary{
+  color:var(--ink);background:var(--sheet22-wash);
+  border:1px solid var(--edge);box-shadow:inset 0 1px #ffffff16;
+  margin-block:3px 8px;padding:8px 9px;border-radius:10px;
+}
+:root[data-finish=glass] #modeling .m21-editor summary::marker{color:var(--accent)}
+:root[data-finish=glass] #modeling .m21-head,
+:root[data-finish=glass] #science .sci-cats{
+  background:var(--sheet22-wash),color-mix(in srgb,var(--dock) 77%,transparent);
+  box-shadow:var(--sheet22-edge);border-color:var(--sheet22-rim);
+}
+:root[data-finish=glass] #input #fields:has(#param-optMethod) .param-heading{
+  background:var(--sheet22-wash),color-mix(in srgb,var(--strip) 35%,transparent);
+  border:1px solid var(--sheet22-rim);box-shadow:var(--sheet22-edge);
+  border-radius:14px;padding:14px 17px;margin-bottom:20px;
+}
+:root[data-finish=glass] #input #fields:has(#param-optMethod) .param-heading h2{margin:0}
+:root[data-finish=glass] #input #fields:has(#param-optMethod) #param-help-toggle{background:color-mix(in srgb,var(--dock) 65%,transparent);color:var(--ink)}
+:root[data-finish=glass] #science #ta-inline-result:has(.ta-event-list),
+:root[data-finish=glass] #dialog .m22-measure,
+:root[data-finish=glass] #dialog #hosted-status{
+  padding:12px 14px;border:1px solid var(--sheet22-rim);border-radius:12px;box-shadow:var(--sheet22-edge);
+  background:var(--sheet22-wash),color-mix(in srgb,var(--dock) 47%,transparent);color:var(--ink);
+}
+:root[data-finish=glass] #science .ta-event-list .row{border-color:var(--edge)}
+:root[data-finish=glass] #dialog #as-result:not(:empty){
+  background:var(--sheet22-wash),color-mix(in srgb,var(--dock) 58%,transparent);
+  box-shadow:inset 0 1px #ffffff21;border-radius:12px;padding:12px 14px;color:var(--ink)
+}
+:root[data-finish=glass] #dialog .flow22-options .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+:root[data-palette=frostlight][data-finish=glass] #workflow .wf-graph .wf-row.current span{color:#fff;background:var(--accent)}
+:root[data-finish=glass] #modeling .m21-editor{scrollbar-color:color-mix(in srgb,var(--muted) 42%,transparent) transparent}
+:root[data-finish=glass] #workflow .wf-sequence:has(.wf-graph){background-image:radial-gradient(ellipse 85% 60% at 0% 0%,var(--sheet22-tint),transparent 80%),linear-gradient(152deg,color-mix(in srgb,var(--dock) 90%,transparent),color-mix(in srgb,var(--bar) 90%,transparent))}
+:root[data-finish=solid] #dialog:has(.flow22-dialog){backdrop-filter:none;background:var(--dock)}
+@media(prefers-reduced-transparency:reduce){
+  :root[data-finish=glass] :is(#workflow,#modeling,#science) .card,:root[data-finish=glass] #dialog[open]{backdrop-filter:none;background-color:var(--dock)}
+}
+

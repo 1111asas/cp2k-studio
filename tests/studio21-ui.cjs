@@ -8,7 +8,8 @@ module.exports=async({win,app,run,wait,ready,click,assert,capture})=>{
   assert.ok(!a.enabled);
   const launcher=Object.values(JSON.parse(a.clients[1].snippet).mcpServers)[0];
   await run("api.agentConfigure('enable')");
-  const child=spawn(launcher.command,launcher.args,{windowsHide:true,env:{...process.env,...launcher.env},stdio:['pipe','pipe','pipe']});
+  const command=app.isPackaged?path.join(process.resourcesPath,'..',pkg.productName+'.exe'):launcher.command;
+  const child=spawn(command,launcher.args,{windowsHide:true,env:{...process.env,...launcher.env},stdio:['pipe','pipe','pipe']});
   const channel=createInterface({input:child.stdout})[Symbol.asyncIterator]();
   let seq=0;
   const request=async(method,params)=>{
@@ -28,12 +29,21 @@ module.exports=async({win,app,run,wait,ready,click,assert,capture})=>{
     await request('initialize',{protocolVersion:'2025-11-25',capabilities:{},clientInfo:{name:'isolated-test',version:'1'}});
     const list=(await request('tools/list',{})).tools;
     assert.ok(list.length>=18&&list.length<=32);assert.ok(list.every(t=>!t.inputSchema.properties.command));
-    assert.ok((await call('studio_search_api',{query:''})).length>=55);
+    const catalog=await call('studio_search_api',{query:''});
+    assert.ok(catalog.length>=72);
+    for(const name of ['studio_hosted','studio_package','studio_recovery','studio_workflow']){
+      assert.ok(catalog.some(t=>t.name===name));
+      assert.equal((await call('studio_describe',{name})).name,name);
+    }
+    const templates=await call('studio_call',{name:'studio_workflow',args:{operation:'templates'}});
+    assert.ok(JSON.stringify(templates).includes('geo_energy'));
+    console.log('MCP catalog',catalog.length,'packaged executable',app.isPackaged);
     assert.equal((await call('studio_windows')).windows.length,1);
     assert.ok((await call('studio_inspect')).version.includes(pkg.version));
     console.log('PASS real stdio MCP handshake, discovery',list.length);
     await run("api.automationPermissions({mcp:'read'})");
     await assert.rejects(call('studio_appearance',{theme:'mocha'}),/仅查看/);
+    await assert.rejects(call('studio_call',{name:'studio_hosted',args:{operation:'submit',dir:'/demo',next:'ENERGY'}}),/仅查看/);
     await run("api.automationPermissions({mcp:'ask'})");
     const before=await call('studio_preferences');
     const change=await call('studio_call',{name:'studio_appearance',args:{theme:'nord',accent:'#5812ab'}});

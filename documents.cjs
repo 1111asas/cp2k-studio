@@ -84,7 +84,7 @@ function registerDocuments({handler,dialog,owner,allowed,openFile,saveRecent,pre
     const r=data.saveTo?{filePath:data.saveTo}:await dialog.showSaveDialog(owner(),{defaultPath:data.path||((data.title||'工作空间').replace(/[\\/:*?"<>|]/g,'_')+'.cp2ks'),filters:[{name:'CP2K Studio 工程',extensions:['cp2ks']}]});
     if(r.canceled)return;
     const dir=path.dirname(r.filePath);
-    const document={format:'cp2k-studio',version:1,title:data.title,draft:data.draft,models:data.models,env:data.env,guided:data.guided,
+    const document={format:'cp2k-studio',version:1,title:data.title,draft:data.draft,models:data.models,workflow:data.workflow,env:data.env,guided:data.guided,
       files:data.files.map(item=>({path:path.relative(dir,item.file),kind:item.kind,options:item.options||{}}))};
     await f.writeFile(r.filePath,JSON.stringify(document,null,2),{flag:data.saveTo&&!data.overwrite?'wx':'w'});
     allowed.add(r.filePath);saveRecent(r.filePath);return r.filePath;
@@ -100,7 +100,7 @@ function registerDocuments({handler,dialog,owner,allowed,openFile,saveRecent,pre
       files.push({...info,missing:!await isFile(file),options:rec.options||{}});allowed.add(file);
     }
     allowed.add(filename);saveRecent(filename);
-    return {title:header.title||path.basename(filename),draft:header.draft,models:header.models,env:header.env,guided:header.guided,files,path:filename};
+    return {title:header.title||path.basename(filename),draft:header.draft,models:header.models,workflow:header.workflow,env:header.env,guided:header.guided,files,path:filename};
   });
 }
 module.exports={registerDocuments,kindOf,describe};

@@ -12,7 +12,7 @@ window.StudioWorkbench=(()=>{
   };
   const ranges={alpha:[25,100,91,'底色不透明度'],blur:[0,40,23,'磨砂'],x:[0,100,77,'光斑 X'],y:[0,100,39,'光斑 Y'],size:[10,95,43,'柔光范围'],power:[0,100,88,'亮度'],width:[.5,4,1.4,'线宽'],font:[15,40,27,'字号'],digits:[0,10,3,'小数位']};
   const fields={base:'底色',main:'主色',light:'辅助色',ink:'文字',line:'曲线'};
-  const sizes={left:[190,540],inspector:[155,900],strip:[102,320],panel:[25,75],log:[95,700],out:[100,800],table:[130,800],zoom:[80,135],dock:[255,510],modelLeft:[210,560],wfLeft:[200,520],wfOut:[90,420],sciDetail:[80,460]};
+  const sizes={left:[190,540],inspector:[155,900],strip:[102,320],panel:[25,75],log:[95,700],out:[100,800],table:[130,800],zoom:[80,135],dock:[255,510],modelLeft:[210,560],liveJobs:[108,1120],jobHistory:[108,1120],wfCards:[82,210],wfLeft:[200,520],wfOut:[90,420],sciDetail:[80,460]};
   const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}};
   const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
   const keys=['temperature','energy','kineticEnergy','secondsPerStep','totalEnergy','conservedEnergy','cellVolume','pressure','timeFs','energyDrift'];
@@ -20,6 +20,7 @@ window.StudioWorkbench=(()=>{
   const defaultDigits=k=>k==='temperature'||k==='secondsPerStep'?1:5;
   function clean(p={}){
     const v={size:{},style:{},overview:{},order:null,palette:Object.hasOwn(presets,p?.palette)?p.palette:'',hidden:!!p?.hidden,hideDistance:!!p?.hideDistance};
+    v.panes=window.StudioPanes?.clean(p?.panes)||{};
     if(Array.isArray(p?.order))v.order=[...new Set(p.order.filter(k=>keys.includes(k)))];
     for(const [k,[a,b]] of Object.entries(sizes))if(Number.isFinite(p?.size?.[k]))v.size[k]=clamp(p.size[k],a,b);
     for(const k of metricKeys){
@@ -65,7 +66,7 @@ window.StudioWorkbench=(()=>{
     for(const k of ['x','y','size'])card.style.setProperty('--wb-'+k,s[k]+'%');
     card.style.setProperty('--wb-alpha',s.alpha+'%');
     card.style.setProperty('--wb-blur',s.blur+'px');
-    card.style.setProperty('--wb-power',s.power/100);
+    card.style.setProperty('--wb-power',s.power+'%');
     card.style.setProperty('--wb-width',s.width+'px');
     card.style.setProperty('--wb-font',s.font+'px');
     card.style.setProperty('--wb-dash',({solid:'none',dash:'6 4',dot:'1 4'})[s.dash]||'none');
@@ -107,22 +108,37 @@ window.StudioWorkbench=(()=>{
     for(const s of Object.values(config.style))for(const k in fields)delete s[k];
     apply();
   }
+  // Read the active theme once when opening an untouched card, never during playback.
+  function cardDefaults(card){
+    const css=getComputedStyle(card),values={};
+    for(const name of ['base','main','light','ink','alpha','blur','power']){
+      const text=css.getPropertyValue('--card-'+name).trim();
+      if(/^#[a-f0-9]{6}$/i.test(text))values[name]=text;
+      else if(Number.isFinite(parseFloat(text)))values[name]=parseFloat(text);
+    }
+    return values;
+  }
   function edit(key){
     let draft=style(key);
     const card=document.querySelector('#frame-cards [data-curve="'+key+'"]');
     const old=card?.cloneNode(true);
+    let customized=!!(config.palette||config.style[key]);
+    if(card&&!customized){
+      Object.assign(draft,cardDefaults(card));draft.line=draft.ink;
+    }
     modal('玻璃外观 · '+desc(key),`<div class="wb-tools" id="wb-edit">
       <div id="wb-sample"></div><div class="wb-palettes">${Object.entries(presets).map(([name,c])=>`<button data-wb-swatch="${name}" style="--a:${c[0]};--b:${c[1]};--c:${c[2]}">${name}</button>`).join('')}</div>
       <div class="wb-fields wb-colors">${Object.entries(fields).map(([k,name])=>`<label>${name}<input data-wb-edit="${k}" type="color"></label>`).join('')}</div>
       <div class="wb-fields">${Object.entries(ranges).map(([k,[a,b,,name]])=>`<label>${name}<input data-wb-edit="${k}" type="range" min="${a}" max="${b}" step="${k==='width'?.1:1}"></label>`).join('')}
       <label>线型<select data-wb-edit="dash"><option value="solid">实线</option><option value="dash">虚线</option><option value="dot">点线</option></select></label></div></div>`,
-      [['取消'],['还原',()=>{delete config.style[key];apply();}],['应用',()=>{config.style[key]=draft;apply();},true]]);
+      [['取消'],['还原',()=>{delete config.style[key];apply();}],['应用',()=>{if(customized){config.style[key]=draft;apply();}},true]]);
     if(old){old.draggable=false;$('wb-sample').append(old);}
     const controls=all('[data-wb-edit]');
-    function sync(){
+    function sync(changed=true){
+      if(changed)customized=true;
       for(const c of controls)c.value=draft[c.dataset.wbEdit];
       if(!old)return;
-      paint(old,draft);
+      if(customized)paint(old,draft);
       const point=indexFrames((liveScene?snap:exampleCache.sample).series[key]).steps.get(key==='distance'?previewFrame+1:previewMeta.steps[previewFrame]);
       old.querySelector('strong').textContent=val(point,draft.digits);
     }
@@ -131,7 +147,7 @@ window.StudioWorkbench=(()=>{
       Object.assign(draft,{base,main,light,ink,line:ink});sync();
     };
     for(const c of controls)c.oninput=()=>{draft[c.dataset.wbEdit]=c.type==='range'?+c.value:c.value;sync();};
-    sync();
+    sync(false);
   }
   function cards(){
     const selected=ordered(),choices=[...selected,...available.filter(k=>!selected.includes(k))];
@@ -161,8 +177,14 @@ window.StudioWorkbench=(()=>{
     if(size.dock)$('layout').style.setProperty('--dock-size',size.dock+'px');
     else $('layout').style.removeProperty('--dock-size');
     applyZoom();
+    window.StudioPanes?.refresh();
     $('demo-trends').setAttribute('aria-pressed',String(!config.hidden));
     $('frame-cards').dataset.keys='';updateFrameCards();metrics();
+  }
+  function savePanes(values,reset=[]){
+    config.panes=StudioPanes.clean(values);
+    for(const key of reset)delete config.size[key];
+    if(reset.length)apply();else persist();
   }
   function layout(){
     let saved=read(shelf,[]);if(!Array.isArray(saved))saved=[];
@@ -170,17 +192,23 @@ window.StudioWorkbench=(()=>{
     const capture=()=>{
       const dock=parseFloat($('layout').style.getPropertyValue('--dock-size'));
       if(dock)config.size.dock=dock;
-      config.size.zoom=+$('wb-zoom').value;return clean(config);
+      config.size.zoom=+$('wb-zoom').value;config.panes=capturePanes();return clean(config);
     };
     modal('工作区布局',`<div class="wb-tools" id="wb-layout">
       <div class="wb-row"><label>界面与字号</label><input id="wb-zoom" type="range" min="80" max="135" step="5" value="${config.size.zoom||100}"><output id="wb-percentage">${config.size.zoom||100}%</output></div>
-      <div class="wb-row"><input id="wb-name" placeholder="布局名称" maxlength="40"><button class="btn" id="wb-store">保存当前布局</button></div>
+      <div id="wb-pages"></div>
+      <div class="wb-row"><input id="wb-name"  placeholder="布局名称" maxlength="40"><button class="btn" id="wb-store">保存当前布局</button></div>
       <div class="wb-list">${saved.map((item,i)=>`<div class="wb-row"><button class="link" data-wb-restore="${i}">${esc(item.name)}</button><span class="push"></span><button class="icon" data-wb-delete="${i}" title="移除">${icon('x')}</button></div>`).join('')}</div>
       <div class="wb-row"><button class="link" id="wb-import">导入布局与配色</button><input hidden type="file" accept=".json" id="wb-file"><button class="link" id="wb-export">导出 JSON</button><span class="push"></span><button class="link" id="wb-reset">恢复默认</button></div></div>`,
       [['取消'],['应用',()=>{config=capture();apply();},true]]);
+    const capturePanes=StudioPanes.layoutFields($('wb-pages'));
     $('wb-zoom').oninput=()=>{$('wb-percentage').textContent=$('wb-zoom').value+'%';};
     const restore=data=>{config=clean(data);apply();$('dialog').close();};
-    on('wb-reset',()=>restore({}));
+    on('wb-reset',()=>{
+      StudioPanes.exitMax();
+      document.dispatchEvent(new CustomEvent('studio-reset-panes',{detail:'science'}));
+      restore({});
+    });
     on('wb-store',()=>{
       const name=$('wb-name').value.trim();if(!name)throw Error('请输入布局名称。');
       saved=[{name,data:capture()},...saved.filter(x=>x.name!==name)].slice(0,50);
@@ -256,7 +284,11 @@ window.StudioWorkbench=(()=>{
     }
     document.body.append(popup);icons();
     popup.style.left=clamp(x,8,innerWidth-popup.offsetWidth-8)+'px';
-    popup.style.top=clamp(y,8,innerHeight-popup.offsetHeight-8)+'px';
+    // Native terminal views are composited above the renderer. Keep menus in
+    // the visible workspace, including on a short screen with the dock open.
+    const bottom=$('layout').classList.contains('has-terminal')?Math.max(110,$('main').getBoundingClientRect().bottom):innerHeight;
+    popup.style.maxHeight=(bottom-16)+'px';
+    popup.style.top=clamp(y,8,bottom-popup.offsetHeight-8)+'px';
     popup.querySelector('button').focus({preventScroll:true});
   }
   function tools(){
@@ -271,32 +303,56 @@ window.StudioWorkbench=(()=>{
     ]);
   }
   function split(name,label,anchor,edge,measure,valid=()=>true){
-    const h=document.createElement('div'),vert=edge==='right';h.className='wb-split '+edge;
+    const h=document.createElement('div'),vert=edge==='right';h.className='wb-split '+(vert?'right':'top');
     h.dataset.split=name;h.title=label+' · 双击复位';h.setAttribute('role','separator');h.tabIndex=0;
     h.setAttribute('aria-orientation',vert?'vertical':'horizontal');h.setAttribute('aria-label',label);
     document.body.append(h);
+    let currentAnchor;
     function draw(){
       const el=document.querySelector(anchor),r=el?.getBoundingClientRect();
-      if(!r?.width||!r.height||!valid()||active||isPanel){h.hidden=true;return;}
+      if(el!==currentAnchor){
+        if(currentAnchor)observed.unobserve(currentAnchor);
+        if(el)observed.observe(el);
+        currentAnchor=el;
+      }
+
+      if(!r?.width||!r.height||!valid()||active||isPanel||el.closest('.pn-fold,.pn-max')||document.querySelector('.pn-max')||el.closest('.wf-grid,.m21-grid')?.querySelector(':scope > .pn-hide,:scope > .pn-fold')&&vert){h.hidden=true;return;}
+      const limit=el.closest('.wf-pane,#workflow,#modeling,#science,#jobs');
+      const y=edge==='bottom'?r.bottom+3:r.top;
+      let top=r.top,bottom=r.bottom,left=r.left,right=r.right;
+      if(limit){
+        const bounds=limit.getBoundingClientRect(),main=$('main').getBoundingClientRect();
+        top=Math.max(top,bounds.top,main.top);bottom=Math.min(bottom,bounds.bottom,main.bottom);
+        left=Math.max(left,bounds.left,main.left);right=Math.min(right,bounds.right,main.right);
+        if(vert ? bottom<=top||r.right<left||r.right>right+1 :
+          right<=left||y<Math.max(bounds.top-1,main.top)||y>Math.min(bounds.bottom+2,main.bottom)){
+          h.hidden=true;return;
+        }
+      }
       h.hidden=false;
-      Object.assign(h.style,vert?{left:(r.right+1)+'px',top:r.top+'px',height:r.height+'px'}:{left:r.left+'px',top:r.top+'px',width:r.width+'px'});
+      Object.assign(h.style,vert?{left:(r.right+1)+'px',top:top+'px',height:(bottom-top)+'px'}:{left:left+'px',top:y+'px',width:(right-left)+'px'});
     }
-    const observed=new ResizeObserver(draw);
-    for(const e of [document.querySelector(anchor),$('main'),$('project'),$('panels'),$('layout'),$('sample-tile')])if(e)observed.observe(e);
-    document.addEventListener('scroll',draw,true);window.addEventListener('resize',draw);
-    document.addEventListener('wb-refresh',draw);
+    let queued=false;
+    const schedule=()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;draw();});}};
+    const observed=new ResizeObserver(schedule);
+    for(const e of [$('main'),$('project'),$('panels'),$('layout'),$('sample-tile')])if(e)observed.observe(e);
+    document.addEventListener('scroll',schedule,true);window.addEventListener('resize',schedule);
+    document.addEventListener('wb-refresh',schedule);
+    let startY=0,startHeight=0;
     h.onpointerdown=e=>{
       if(e.button)return;
+      startY=e.clientY;startHeight=document.querySelector(anchor)?.offsetHeight||0;
       e.preventDefault();h.setPointerCapture(e.pointerId);h.classList.add('dragging');
     };
+    let changing=false;
     h.onpointermove=e=>{
       if(!h.hasPointerCapture(e.pointerId))return;
-      const n=measure(e.clientX,e.clientY);config.size[name]=clamp(Math.round(n),...sizes[name]);sizing();
+      const n=edge==='bottom'?startHeight+e.clientY-startY:measure(e.clientX,e.clientY);config.size[name]=clamp(Math.round(n),...sizes[name]);sizing();
     };
     function sizing(){
       document.body.classList.add('wb-size-'+name);
       document.documentElement.style.setProperty('--wb-'+name,config.size[name]+(name==='panel'?'%':'px'));
-      requestAnimationFrame(()=>document.dispatchEvent(new Event('wb-refresh')));
+      if(!changing){changing=true;requestAnimationFrame(()=>{changing=false;document.dispatchEvent(new Event('wb-refresh'));});}
     }
     h.onlostpointercapture=()=>{h.classList.remove('dragging');persist();};
     h.ondblclick=()=>{delete config.size[name];apply();};
@@ -350,14 +406,18 @@ window.StudioWorkbench=(()=>{
     split('panel','模型与曲线','#viewer-home','right',x=>100*(x-rect('panels').left)/rect('panels').width,()=>rect('graph-home').left>rect('viewer-home').left+100);
     for(const [name,id,label] of [['log','log-home','概览日志'],['out','big-log','日志'],['table','table-content','数据表']])
       split(name,label+'高度','#'+id,'top',(_,y)=>rect(id).bottom-y);
+    for(const [name,label,anchor] of [['liveJobs','当前作业','#live-jobs'],['jobHistory','启动记录','#jobs .task-section:not(#live-jobs)']]){
+      split(name,label+'高度',anchor,'bottom',(_,y)=>y-document.querySelector(anchor).getBoundingClientRect().top-3,()=>page==='jobs');
+    }
     split('modelLeft','建模栏宽度','#modeling .m21-editor','right',x=>x-rect('modeling').left-14,()=>$('modeling')&&!$('modeling').classList.contains('hide')&&!$('modeling').classList.contains('m21-collapsed')&&$('main').clientWidth>680);
     split('wfLeft','步骤栏宽度','#workflow .wf-sequence','right',x=>x-rect('workflow').left-18,()=>$('workflow')&&!$('workflow').classList.contains('hide')&&$('main').clientWidth>760);
-    split('wfOut','执行结果高度','#workflow #wf-response','top',(_,y)=>rect('wf-response').bottom-y,()=>$('workflow')&&!$('workflow').classList.contains('hide'));
+    split('wfCards','状态卡高度','#workflow .wf-summary','bottom',(_,y)=>y-document.querySelector('#workflow .wf-summary').getBoundingClientRect().top-3,()=>$('main').clientWidth>730);
+    split('wfOut','执行结果高度','#workflow #wf-response','bottom',(_,y)=>y-rect('wf-response').top-3,()=>$('workflow')&&!$('workflow').classList.contains('hide'));
     split('sciDetail','数值表高度','#science .sci-detail','top',(_,y)=>rect('science').bottom-y-12,()=>$('science')&&!$('science').classList.contains('hide')&&!!document.querySelector('#science .sci-detail[open]'));
     if(!isPanel)apply(false);
     icons();
   }
-  return {presets,menu,inspect:()=>({config:structuredClone(config),sizes,palettes:Object.keys(presets),keys}),patch:value=>{
+  return {presets,cardDefaults,menu,savePanes,readPanes:()=>config.panes,inspect:()=>({config:structuredClone(config),sizes,palettes:Object.keys(presets),keys}),patch:value=>{
           config=clean({...config,...value,size:{...config.size,...value.size}});apply();
         },mount,pick,decorate,showCards,palette,layout,cards,keys,desc,metrics,metricEditor,available:()=>available,exitMax:()=>{if(active)maximize();}};
 })();

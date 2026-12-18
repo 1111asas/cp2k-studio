@@ -74,3 +74,69 @@
 @media(prefers-reduced-motion:reduce){#modeling .m21-editor summary{transition:none!important}}
 
 .m21-proposal{max-height:36vh;overflow:auto;line-height:1.65;tab-size:4;padding:10px 12px;background:color-mix(in srgb,var(--dock) 75%,transparent);font-size:12px;border-radius:8px}
+
+/* Progressive controls reuse the studio grid, palette and dialog rhythm. */
+#modeling .m21-body{grid-template-columns:minmax(0,1fr)}
+#modeling .m21-body :is(input:not([type]),select){flex:1 1 54px;width:100%;max-width:100%}
+#modeling .m21-body :is(#m21-template,#m21-axes){width:auto;flex:1 1 72px}
+#modeling #m21-ads-options{display:grid;gap:7px}
+#modeling #m21-components{min-height:58px;max-height:180px;resize:vertical;font-family:var(--mono)}
+#modeling #m21-cancel{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 50%,var(--line))}
+.m22-params,.m22-compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.m22-params label,.m22-batch,.m22-compare>div{display:grid;gap:6px;font-size:12px;min-width:0}
+.m22-params [hidden],#m22-perceive[hidden]{display:none!important}
+.m22-batch{margin-top:12px}
+.m22-params :is(input,select),.m22-compare select,.m22-batch input,#m22-orbit{min-width:0;width:100%}
+.m22-view{height:clamp(160px,31vh,310px);background:var(--scene);border:1px solid var(--line);border-radius:13px;overflow:hidden}
+.m22-measure{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;color:var(--muted);font:12px var(--mono);margin-top:12px}
+.m22-curve{width:100%;height:52px;stroke:var(--accent);stroke-width:1.8;fill:none}
+#dialog-body .m21-tick{display:flex;align-items:center;gap:7px;font-size:12px;margin-top:8px}
+#dialog-body .m21-tick input{width:16px;height:16px;min-height:0}
+@container (max-width:680px){#modeling .m21-head .btn{padding:5px 7px}#modeling .m21-head .btn svg{display:none}}
+#modeling .m21-stagehead>.m21-line:first-child{flex:1 1 138px;flex-wrap:nowrap}
+#modeling .m21-stagehead strong{max-width:100%;flex:1}
+
+/* Drawing tools stay outside the scene, so pointer capture never obscures atoms. */
+#modeling .m21-stage{container:drawstage / inline-size}
+#modeling .m23-tools{display:flex;flex:none;align-items:center;gap:4px;padding:7px 12px;min-width:0;flex-wrap:wrap;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bar) 30%,transparent)}
+#modeling .m23-tools .btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:31px;height:30px;padding:0 9px;color:var(--muted);font-size:12px;border:1px solid transparent;border-radius:9px;background:transparent}
+#modeling .m23-tools .btn:hover{color:var(--ink);background:var(--soft)}
+#modeling .m23-tools .btn[aria-pressed=true]{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 38%,transparent);background:linear-gradient(130deg,color-mix(in srgb,var(--accent) 20%,transparent),color-mix(in srgb,var(--accent) 8%,transparent));box-shadow:inset 0 1px #ffffff17}
+#modeling .m23-tools svg{height:15px;width:15px}
+#modeling .m23-tools select{width:auto;min-width:54px;min-height:29px;height:29px;font-size:12px;padding:3px 7px}
+#modeling .m23-divider{width:1px;height:17px;background:var(--line);margin:0 4px 0 auto}
+#modeling #m21-gesture{position:absolute;top:10px;left:12px;right:12px;z-index:1;pointer-events:none;color:var(--muted);font-size:11.5px;line-height:1.6;overflow-wrap:anywhere}
+#modeling #m21-guide{position:absolute;z-index:2;height:2px;transform-origin:0 50%;background:var(--accent);pointer-events:none;box-shadow:0 0 6px color-mix(in srgb,var(--accent) 44%,transparent)}
+#modeling #m21-guide:after{content:"";position:absolute;top:50%;right:0;width:11px;height:11px;border:2px solid var(--accent);background:var(--dock);border-radius:50%;transform:translate(50%,-50%)}
+#modeling .m21-view{touch-action:none}
+#modeling #m21-empty{padding:26px;text-align:center}
+#modeling:is([data-tool=draw],[data-tool=bond]) .m21-view :is(canvas,#m21-empty),#modeling[data-tool=draw] .m21-view{cursor:crosshair!important}
+#modeling[data-tool=move] .m21-view canvas{cursor:move!important}
+#modeling[data-tool=erase] .m21-view canvas{cursor:pointer!important}
+#modeling .m21-geo-bar{flex-wrap:wrap;justify-content:center;width:max-content}
+@container drawstage (max-width:600px){
+  #modeling .m23-tools .btn{padding:0 7px;min-width:29px}
+  #modeling .m23-tools{padding:6px 9px;gap:3px}
+  #modeling .m23-tools .btn span{display:none}
+  #modeling .m23-tools .btn[aria-pressed=true] span{display:inline}
+}
+@container drawstage (max-width:410px){
+  #modeling .m23-tools .btn[aria-pressed=true] span,#modeling .m23-divider{display:none}
+  #modeling .m23-tools .btn{min-width:25px;padding:0 4px}
+  #modeling .m21-stagehead,#modeling .m21-foot{padding:6px 9px}
+}
+
+#dialog:has(.m222-hydrogen){width:min(530px,92vw)}
+.m222-hydrogen{display:grid;gap:11px;font-size:13px}
+.m222-h-summary,.m222-h-legend{display:flex;align-items:center;gap:10px}
+.m222-h-summary span,.m222-h-legend,.m222-hydrogen summary{color:var(--muted);font-size:12px}
+.m222-h-summary strong{font-weight:500}
+.m222-h-summary b{margin-left:auto;font-size:14px;color:var(--accent);padding:4px 10px;background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:10px}
+.m222-h-legend i{width:10px;height:10px;border-radius:50%;background:#58d9ce;box-shadow:inset 0 1px 2px #fff6}
+.m222-hydrogen summary{cursor:pointer;list-style-position:inside}
+.m222-hydrogen .m21-proposal{max-height:125px}
+#modeling .m23-tools .m222-h-trigger{color:var(--accent)}
+@container drawstage (max-width:680px){
+  #modeling .m23-tools .btn:not([aria-pressed=true]):not(.m222-h-trigger) span{display:none}
+  #modeling .m23-tools .m222-h-trigger span{display:inline}
+}

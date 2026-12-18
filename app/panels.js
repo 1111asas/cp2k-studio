@@ -64,7 +64,8 @@ function loadContext(ctx,first){
   refresh();
 }
 function drawCursor(){
-  const svg=$('plot')?.querySelector('svg');if(!svg||!queryData||!['MD 步','构型编号'].includes(queryData.xlabel))return;
+  if(typeof window!=='undefined'&&window.StudioRenderGate?.defer('plot-cursor',drawCursor))return;
+  const svg=$('plot')?.querySelector('svg');if(!svg||!queryData||!['MD 步','优化步','构型编号'].includes(queryData.xlabel))return;
   const step=queryData.xlabel==='构型编号'&&trajectory?.example?currentFrame+1:trajectory?.steps?.[currentFrame]??cursorStep;
   svg.querySelector('.step-cursor')?.remove();
   if(step==null)return;
@@ -80,6 +81,7 @@ function syncFrame(){
 function selectStep(step,broadcast=true){
   cursorStep=step;
   const i=trajectory?.steps?.indexOf(step)??-1;
+  if(i>=0&&trajectory.steps.lastIndexOf(step)!==i){if(broadcast)toast('轨迹中步号重复，请按帧号定位。');return;}
   if(i>=0){pause();setFrame(i,true);}
   else if(trajectory&&broadcast)toast('轨迹中没有第 '+step+' 步的精确帧，保留当前画面。');
   const row=all('#log .num').find(el=>new RegExp('(?:^\\s*|Step number\\s+)'+step+'(?:\\s|$)').test(el.nextElementSibling.textContent));
@@ -89,8 +91,9 @@ function selectStep(step,broadcast=true){
 }
 function mountPanels(initial){
   api.listen(wrap(async data=>{
+    if(data.type==='window-visibility'){window.StudioRenderGate?.setHidden?.(!!data.hidden);return;}
     if(data.type==='job-started'&&!isPanel){const job=await api.recent(data.job.file,'log');return observe(job,{startStep:job.startStep,totalSteps:job.totalSteps});}
-    if(data.type==='closed'){peerCount=Math.max(0,peerCount-1);return;}
+    if(data.type==='closed'){if(data.route==='inspection')return;peerCount=Math.max(0,peerCount-1);return;}
     if(data.type==='dock'){if(data.route==='ai'){$('layout').classList.remove('collapsed');$('ai-toggle').classList.add('active');return;}
       return go(data.route==='log'?'output':data.route);}
     if(data.type==='openAI') {settingsTab='ai';go('settings');return;}

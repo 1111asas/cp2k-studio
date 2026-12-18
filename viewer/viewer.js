@@ -223,6 +223,21 @@
     return edges;
   }
 
+  // Keep explicit and suppressed bonds separate from distance-based inference.
+  function styledBonds(coords,symbols,edits,groups){
+    const inferred=inferBonds(coords,symbols);
+    if(!edits?.length)return inferred;
+    const manual=new Map(),n=symbols.length;
+    for(const [a,b,order] of edits){
+      if(!Number.isInteger(a)||!Number.isInteger(b)||a<1||b<=a||b>n||!Number.isInteger(order)||order<0||order>3)continue;
+      manual.set((a-1)*n+b-1,[a-1,b-1,order]);
+    }
+    // A fully drawn path already specifies its edges. A nearby pair of
+    // endpoints should not grow a spurious shortcut across the fragment.
+    const edges=inferred.filter(([a,b])=>!manual.has(a*n+b)&&(groups?.[a]==null||groups[a]!==groups[b]));
+    for(const edge of manual.values())if(edge[2])edges.push(edge);
+    return edges;
+  }
   // Rows are camera right, up, and direction toward the observer.
   function viewMatrix(view) {
     if(view==='x') return [0,1,0,0,0,1,1,0,0];
@@ -552,10 +567,10 @@
       let item=cache.get(current);
       if(!item) {
         const coords=displayCoordinates(model.frames[current],model.symbols,{...options,frame:current});
-        item={coords,edges:style==='space'?null:inferBonds(coords,model.symbols)};
+        item={coords,edges:style==='space'?null:styledBonds(coords,model.symbols,options.bondEdits,options.bondGroups)};
         cache.set(current,item);
         if(cache.size>8) cache.delete(cache.keys().next().value);
-      } else if(!item.edges && style!=='space') item.edges=inferBonds(item.coords,model.symbols);
+      } else if(!item.edges && style!=='space') item.edges=styledBonds(item.coords,model.symbols,options.bondEdits,options.bondGroups);
       positions=item.coords;bonds=item.edges||[];plane=null;
     }
     function project() {
@@ -845,7 +860,7 @@
       const atlas=preview||size>spriteSize?new Map():sprites;
       let zmin=Infinity,zmax=-Infinity;
       for (const p of points)if(!p.invisible){zmin=Math.min(zmin,p.z);zmax=Math.max(zmax,p.z);}
-      if(style!=='space') for(const [i,j] of bonds) {
+      if(style!=='space') for(const [i,j,order=1] of bonds) {
         if(points[i].invisible||points[j].invisible)continue;
         const a=points[i],b=points[j],dx=b.x-a.x,dy=b.y-a.y;
         const len=Math.hypot(dx,dy);
@@ -854,7 +869,13 @@
         const midx=(a.x+b.x)/2,midy=(a.y+b.y)/2;
         for (const p of [a,b]) {
           const trim=Math.min(.93,Math.max(0,(p.r-1)*1.6/len));
-          queue.push({a:p,x:midx,y:midy,z:p.z-0.001,trim,alpha:Math.min(a.alpha,b.alpha)});
+          const alpha=Math.min(a.alpha,b.alpha);
+          if(order===1){queue.push({a:p,x:midx,y:midy,z:p.z-0.001,trim,alpha});continue;}
+          const gap=Math.max(3,Math.min(a.r,b.r)*.54);
+          for(let strand=0;strand<order;strand++){
+            const shift=gap*(strand-(order-1)/2)/len,sx=-dy*shift,sy=dx*shift;
+            queue.push({a:{...p,x:p.x+sx,y:p.y+sy},x:midx+sx,y:midy+sy,z:p.z-.001,trim,alpha,width:gap*.57});
+          }
         }
       }
       queue.sort((a,b)=>a.z-b.z);
@@ -887,7 +908,7 @@
         }
         ctx.globalAlpha=item.alpha*(item.a ? .82+.18*depth : 1);
         if(item.a) {
-          const a=item.a,w=Math.max(1.15,k*a.q*(style==='stick'?.32:.235));
+          const a=item.a,w=item.width||Math.max(1.15,k*a.q*(style==='stick'?.32:.235));
           const x=item.x-a.x,y=item.y-a.y;
           ctx.beginPath();ctx.moveTo(a.x+x*item.trim,a.y+y*item.trim);ctx.lineTo(item.x+x*.018,item.y+y*.018);
           if(w>1.8&&!large) {
@@ -977,6 +998,49 @@
       }
       return result;
     }
+    // The editor operates on a private, unwrapped display buffer. Motion never
+    // alters a saved frame, camera, history entry, or the live trajectory.
+    const editor={
+      view(){return {matrix:matrix.slice(),origin:origin.slice(),scale,extent,panX,panY,magnification};},
+      restore(v){
+        matrix=v.matrix.slice();origin=v.origin.slice();scale=v.scale;extent=v.extent;
+        panX=v.panX;panY=v.panY;magnification=v.magnification;pendingFit=false;schedule();
+      },
+      point(v){return cameraPoint(v,scale*magnification);},
+      unproject(x,y,anchor=origin){
+        const z=transform(anchor)[2],k=scale*magnification*perspective(z);
+        return dims.map(i=>origin[i]+matrix[i]*(x-W/2-panX)/k-matrix[i+3]*(y-H/2-panY)/k+matrix[i+6]*z);
+      },
+      pick(x,y,withBond=false){
+        if(!model)return {};
+        if(!points.length||renderId)project();
+        const atom=hit(x,y);
+        if(atom>=0||!withBond||style==='space')return {atom};
+        let best=null,depth=-Infinity;
+        for(const [i,j,order=1] of bonds){
+          const a=points[i],b=points[j];
+          if(a.invisible||b.invisible)continue;
+          const dx=b.x-a.x,dy=b.y-a.y,d=dx*dx+dy*dy;
+          if(d<1)continue;
+          const t=((x-a.x)*dx+(y-a.y)*dy)/d;
+          if(t<=0||t>=1)continue;
+          const z=a.z+t*(b.z-a.z),margin=Math.max(6,scale*magnification*.14,(order-1)*Math.min(a.r,b.r)*.36);
+          if(z>depth&&Math.hypot(x-a.x-t*dx,y-a.y-t*dy)<=margin){best={indices:[i+1,j+1],order};depth=z;}
+        }
+        return {atom,bond:best};
+      },
+      preview(ids,xyz){
+        const original=cache.get(current)?.coords;
+        if(!original)return;
+        if(!ids){positions=original;schedule();return;}
+        if(positions===original)positions=original.slice();
+        for(let p=0;p<ids.length;p++){
+          const j=ids[p]*3;
+          positions[j]=xyz[3*p];positions[j+1]=xyz[3*p+1];positions[j+2]=xyz[3*p+2];
+        }
+        schedule();
+      }
+    };
     function local(event) {
       const rect=canvas.getBoundingClientRect();
       return [event.clientX-rect.left,event.clientY-rect.top];
@@ -1271,10 +1335,10 @@
       canvas.remove();model=null;positions=[];points=[];bonds=[];tracks=[];cache.clear();sprites.clear();
     }
     return {load,replaceFrame,frame,setStyle,setMaterial,getMaterial:()=>material,setBackground,reset,resize,dispose,zoom,clearSelection,fit,setView,setWrap,setGrid,
-      getScene,getVisualState,restoreVisualState,getCamera,setCamera,getRenderFrame,loadRenderFrame,
+      editor:callbacks.editable?editor:undefined,getScene,getVisualState,restoreVisualState,getCamera,setCamera,getRenderFrame,loadRenderFrame,
       setRender,getRender:()=>({...render}),styleAtoms,setTrails,selectAtoms,selectElement,invertSelection,hideSelected,showOnlySelected,showAll,
       toggleElement,setColor,resetColors,setCell,resetCell,setRadius,fitSelection,
       getCustomMaterial:()=>({...custom}),getViewport,getExportSize,toDataURL,getSelection:selection};
   }
-  return {create,materials,renderDefaults,covalentRadius:s=>info(s)[1],parseXYZ,displayCoordinates,inferBonds,basis,cornersOf,enclosingCell,selectionSet};
+  return {create,materials,renderDefaults,covalentRadius:s=>info(s)[1],parseXYZ,displayCoordinates,inferBonds,styledBonds,basis,cornersOf,enclosingCell,selectionSet};
 });

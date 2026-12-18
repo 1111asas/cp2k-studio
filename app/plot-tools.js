@@ -1,7 +1,21 @@
 'use strict';
 // One chart component is moved between overview, detached windows and the data table.
 const CPPlots=(()=>{
-  let viewport=null,identity='',drag=null,skipClick=false;
+  let viewport=null,identity='',drag=null,skipClick=false,overview=null,scanController=null;
+  const isPartial=()=>source?.recentOnly||snap.truncatedSeries?.includes(chartKey);
+  async function allSource(){
+    if(scanController){scanController.abort();return;}
+    if(!globalThis.StudioAnalysis22?.available()||!isPartial())return reset();
+    const item=chartKey,log=source,button=$('plot-all'),controller=scanController=new AbortController();
+    button.textContent='取消';
+    try{
+      const r=await StudioAnalysis22.overview(item,controller.signal);
+      if(chartKey!==item||log!==source||controller.signal.aborted)return;
+      if(!r.totalCount)throw Error('全程源文件中没有该指标。');
+      overview={item,log,points:r.envelope,count:r.totalCount};reset();
+    }catch(e){if(!controller.signal.aborted)throw e;}
+    finally{button.textContent='全程';scanController=null;}
+  }
   const round=n=>+n.toFixed(2);
   const fit=(v,min,max)=>Math.min(max,Math.max(min,v));
   const prefKey='cp2k.plot.preferences.v1';
@@ -48,10 +62,12 @@ const CPPlots=(()=>{
     if(k==='energy')return '等待能量输出';
     return '暂无记录';
   }
+  const optimizationKey=k=>/^(?:optEnergy|optSeconds|(?:max|rms)(?:Force|Displacement)(?:Limit)?)$/.test(k);
   function group(k){
+    if(optimizationKey(k))return '几何优化';
     if(reference(k))return '参考构型';
     if(scfKey(k))return '帧内 · SCF 迭代';
-    if(mdKey(k)||k==='energy'&&(runType()==='MD'||snap.step!=null))return '帧间 · MD 步';
+    if(mdKey(k)||k==='energy'&&!snap.geometryStatus&&(runType()==='MD'||snap.step!=null))return '帧间 · MD 步';
     if(k==='energy')return ['ENERGY','ENERGY_FORCE'].includes(runType())?'单点 · FORCE_EVAL':'能量 · FORCE_EVAL';
     if(k==='residual'&&!snap.residualKind)return '收敛与残差';
     return '计算记录';
@@ -127,6 +143,8 @@ const CPPlots=(()=>{
     explicit=true;chartKey=key;preferred=key;remember();updateQuantities();render();
   }
   function axis(key){
+    if(optimizationKey(key))return '优化步';
+    if(key==='energy'&&snap.geometryStatus)return '力评估';
     if(reference(key))return '构型编号';
     if(scfKey(key))return 'SCF 迭代';
     if(mdKey(key))return 'MD 步';
@@ -155,16 +173,20 @@ const CPPlots=(()=>{
     info.title=info.textContent;
   }
   function render(){
+    if(typeof window!=='undefined'&&window.StudioRenderGate?.defer('plot-tools-render',render))return;
     const el=$('plot'),w=el.clientWidth,h=el.clientHeight;
     if(!w||!h)return;
-    const table=page==='tables',raw=table?sheet?.points||[]:snap.series?.[chartKey]||[];
+    const table=page==='tables';
+    if(overview&&(overview.item!==chartKey||overview.log!==source||mode==='follow'))overview=null;
+    const fullSource=!table&&overview;
+    const raw=table?sheet?.points||[]:fullSource?overview.points:snap.series?.[chartKey]||[];
     const scf=!table&&scfKey(chartKey);
     const key=JSON.stringify(table?['table',sheet?.file.file,sheet?.file.name,sheet?.xLabel,sheet?.yLabel]:
       ['curve',source?.file,source?.project,watchId,chartKey,axis(chartKey)]);
     if(key!==identity){identity=key;viewport=null;drag=null;}
     const following=!table&&!viewport&&(mode==='follow'||mode===null&&scf);
     const currentCycle=scf&&(viewport?.cycle??raw.at(-1)?.cycle);
-    const localIteration=scf&&(viewport?.localIteration??(following||raw[0]?.cycle===currentCycle))&&raw.at(-1)?.iteration!=null;
+    const localIteration=!fullSource&&scf&&(viewport?.localIteration??(following||raw[0]?.cycle===currentCycle))&&raw.at(-1)?.iteration!=null;
     let data=following?raw.slice(-windowSize):raw;
     if(localIteration){
       data=data.filter(p=>p.cycle===currentCycle).map(p=>({...p,x:p.iteration}));
@@ -173,10 +195,11 @@ const CPPlots=(()=>{
     const unit=table?'':curveUnit(chartKey),color=table?'#eeb570':(quantities[chartKey]||quantities.energy)[2];
     const xlabel=table?sheet?.xLabel:scf&&!localIteration?'SCF 迭代（累计）':axis(chartKey);
     show($('plot-window'),!table);
-    $('plot-all').setAttribute('aria-pressed',String(!viewport&&!following));
+    $('plot-all').setAttribute('aria-pressed',String(!viewport&&!following&&(!isPartial()||!!fullSource)));
     $('plot-follow').setAttribute('aria-pressed',String(following));
     if(document.activeElement!==$('plot-count'))$('plot-count').value=windowSize;
-    const axisText=(viewport?'手动 · ':'')+xlabel+' · '+data.length+' 点';
+    const axisText=(viewport?'手动 · ':'')+xlabel+' · '+(fullSource?'全程快照 '+overview.count+' 条 / 显示 '+data.length+' 点':
+      (!table&&!following&&isPartial()?'缓存 ':'')+data.length+' 点');
     $('plot-axis').textContent=axisText;
     $('plot-axis').title=table?'':group(chartKey)+' · '+axisText+'，已载入 '+raw.length+' 点'+(following&&scf?'，跟随当前 SCF 循环':'');
     show($('tooltip'),false);queryData=null;
@@ -198,7 +221,8 @@ const CPPlots=(()=>{
     const fmt=v=>table?String(+v.toPrecision(8)):scientific||v!==0&&Math.abs(v)<1e-5?sci(v):val(v,unit==='Ha'?7:chartKey==='temperature'?2:5);
     showInfo(data,table,fmt,xlabel,unit);
     if(h<64||w<100){el.replaceChildren();return;}
-    const full=bounds(data),range=viewport||full;
+    const threshold=!table&&optimizationKey(chartKey)?snap[chartKey+'Limit']:null;
+    const full=bounds(Number.isFinite(threshold)?data.concat({x:data[0].x,y:threshold}):data),range=viewport||full;
     const {xmin,xmax,ymin,ymax}=range,dx=xmax-xmin,dy=ymax-ymin;
     const b=h-30,t=11,r=w-16;
     const yCount=Math.max(2,Math.min(5,Math.floor((b-t)/27)+1));
@@ -226,7 +250,11 @@ const CPPlots=(()=>{
       svg+='<text text-anchor="'+align+'" x="'+round(xx(x))+'" y="'+(h-9)+'">'+(table||dx<1?tick(x,dx):x)+'</text>';
     });
     svg+='</g><g clip-path="url(#chart-area)">';
-    const gap=i=>i>0&&scf&&data[i].cycle!==data[i-1].cycle;
+    const gap=i=>i>0&&(data[i].segment!==data[i-1].segment||scf&&data[i].cycle!==data[i-1].cycle);
+    if(Number.isFinite(threshold)){
+      const y=round(yy(threshold));
+      svg+='<path d="M'+l+' '+y+' H'+r+'" stroke="#edb46c" stroke-dasharray="5 4"/><text x="'+(r-4)+'" y="'+Math.max(t+12,y-5)+'" text-anchor="end" fill="#edb46c" font-size="11">阈值 '+sci(threshold)+'</text>';
+    }
     const d=pts.map((p,i)=>(!i||gap(i)?'M':'L')+p.join(' ')).join('');
     if(pts.length>2&&(!scf||localIteration))svg+='<path fill="url(#chart-shade)" d="'+d+' V'+b+' H'+pts[0][0]+' Z"/>';
     if(pts.length>=2)svg+='<path class="curve-line" fill="none" stroke="'+color+'" stroke-width="1.65" stroke-linejoin="round" d="'+d+'"/>';
@@ -240,10 +268,11 @@ const CPPlots=(()=>{
     svg+='<rect class="axis-hit axis-x" x="'+l+'" y="'+b+'" width="'+(r-l)+'" height="'+(h-b)+'"><title>左右拖动缩放横轴，双击复位</title></rect>'+
       '<rect class="axis-hit axis-y" x="0" y="0" width="'+l+'" height="'+b+'"><title>上下拖动缩放纵轴，双击复位</title></rect></svg>';
     el.innerHTML=svg;
-    queryData={pts,data,fmt,unit,xlabel,range,full,l,r,t,b,following,localIteration,currentCycle};
+    queryData={pts,data,fmt,unit,xlabel,range,full,l,r,t,b,following,localIteration,currentCycle,envelope:!!fullSource};
     if(!table||sheet?.science)drawCursor();
   }
   function setMode(next){
+    if(next==='follow'){scanController?.abort();overview=null;}
     if(page!=='tables'){mode=next;remember();}
     viewport=null;render();
   }
@@ -329,6 +358,7 @@ const CPPlots=(()=>{
     return saveWorkbook(name,[curveSheet(name,xLabel,yLabel,points)]);
   }
   async function exportCurrent(){
+    if(page!=='tables'&&globalThis.StudioAnalysis22?.available()&&api.analysisExport)return StudioAnalysis22.exportFile('xlsx');
     if(page==='tables'){
       const points=sheetSeries();
       if(!points.length)return toast('当前没有可导出的数据。');
@@ -353,10 +383,10 @@ const CPPlots=(()=>{
     on('plot-studio',()=>window.StudioGraphs.open());
     on('plot-range',rangeDialog);on('plot-reset',reset);
     strip.insertAdjacentHTML('afterend','<div id="plot-window"><span id="plot-axis"></span>'+
-      '<div class="plot-switch"><button id="plot-all" type="button" title="显示当前曲线已载入的全部记录">全程</button>'+
+      '<div class="plot-switch"><button id="plot-all" type="button" title="从原始文件读取全程曲线，长序列保留各区间的极值">全程</button>'+
       '<button id="plot-follow" type="button" title="随新记录自动调整横轴与纵轴。SCF 只跟随当前循环。">跟随</button></div>'+
       '<label for="plot-count">最近 <input id="plot-count" type="number" min="2" max="100000" step="1" aria-label="跟随最近的记录数" title="输入记录数并回车，范围 2 至 100000"> 点</label></div>');
-    on('plot-all',reset);on('plot-follow',()=>setMode('follow'));
+    on('plot-all',allSource);on('plot-follow',()=>setMode('follow'));
     const count=$('plot-count');
     count.onchange=()=>{
       const n=Number(count.value);
@@ -375,7 +405,7 @@ const CPPlots=(()=>{
     }
     function framePositions(q){
       if(q.xlabel==='构型编号'&&trajectory?.example)return Array.from({length:trajectory.frames},(_,i)=>i+1);
-      return q.xlabel==='MD 步'?trajectory?.steps:null;
+      return ['MD 步','优化步'].includes(q.xlabel)?trajectory?.steps:null;
     }
     function followCursor(q,x){
       const at=stepAt(q,x),steps=framePositions(q);
@@ -444,7 +474,7 @@ const CPPlots=(()=>{
         return;
       }
       if(queryData.xlabel==='构型编号'&&trajectory?.example){pause();setFrame(point.x-1);}
-      else if(queryData.xlabel==='MD 步')selectStep(point.x);
+      else if(['MD 步','优化步'].includes(queryData.xlabel))selectStep(point.x);
     };
   }
   return {axis,render,mount,showSeries,exportSeries,exportCurrent,reset,choose,updateQuantities,temperatureNote};

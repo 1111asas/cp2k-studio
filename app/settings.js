@@ -198,13 +198,17 @@ function summary(){
       Number.isFinite(value)?s.distanceLabel+' '+val(value,3)+' '+s.distanceUnit:''].filter(Boolean).join(' · ')+'。';
   }
   return [source?.example?'CP2K 官方示例':'当前输出',states[s.status]||'等待数据',
-    s.step==null?'':'核步 '+s.step+'，本段 '+s.completed+' / '+(s.total??'未知'),
+    s.geometryStatus?'几何优化'+({converged:'已收敛',max_steps:'达到步数上限',stopped:'已停止',failed:'异常退出',unknown:'缺少收敛记录',running:'进行中'}[s.geometryStatus]||'待核实'):'',
+    s.geometryStatus&&s.scfConverged!=null?'SCF '+(s.scfConverged?'已收敛':'未收敛'):'',
+    s.geometryStatus&&s.maxForce!=null?'最大力分量 '+sci(s.maxForce)+' Ha/bohr':'',
+    s.step==null?'':s.geometryStatus?'优化步 '+s.step:'核步 '+s.step+'，本段 '+s.completed+' / '+(s.total??'未知'),
     s.etaSeconds==null?'':'预计剩余 '+duration(s.etaSeconds),
     s.energy==null?'':s.energyLabel+' '+val(s.energy,8)+' Ha',s.temperature==null?'':'温度 '+val(s.temperature,2)+' K',
     s.residual==null?'':s.residualLabel+' '+sci(s.residual)].filter(Boolean).join('，')+'。';
 }
 function localReply(text){
   const s=snap;
+  if(s.geometryStatus&&/进度|优化|收敛|结果|状态/.test(text))return summary();
   if(/残差|收敛|residual/i.test(text))return s.residual==null?'当前记录还没有可用的残差或收敛指标。打开含 SCF 迭代行的 .out 可以查看收敛过程。':
     s.residualLabel+'为 '+sci(s.residual)+'。'+(s.residualDefinition||'该值来自 SCF 迭代表的 Convergence 列。');
   if(/输入|参数|设置|基组|赝势/.test(text)){

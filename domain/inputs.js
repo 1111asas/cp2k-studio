@@ -22,7 +22,22 @@
   const num = (g, k, label, min, step, when, hint, max) => field(g, k, label, 'number', {min, step, when, hint, max});
   const flag = (g, k, label, when, hint) => field(g, k, label, 'checkbox', {when, hint});
   const path = (g, k, label, when, hint) => field(g, k, label, 'text', {when, hint});
-  const fields = [
+  const optimizing = c => ['GEO_OPT','CELL_OPT'].includes(c.runType);
+   const cellOpt = c => c.runType === 'CELL_OPT';
+   const optKeys = {optMethod:'OPTIMIZER',optSteps:'MAX_ITER',optForce:'MAX_FORCE',optRmsForce:'RMS_FORCE',optDr:'MAX_DR',optRmsDr:'RMS_DR',
+     optConstraint:'CONSTRAINT',optAngles:'KEEP_ANGLES',optSymmetry:'KEEP_SYMMETRY',optPressure:'PRESSURE_TOLERANCE'};
+   const fields = [
+     select(3,'optMethod','优化方法',['BFGS','LBFGS','CG'],optimizing),
+     num(3,'optSteps','最大优化步数',1,1,optimizing),
+     num(3,'optForce','最大力 / Ha·bohr⁻¹',0,'any',optimizing),
+     num(3,'optRmsForce','均方根力 / Ha·bohr⁻¹',0,'any',optimizing),
+     num(3,'optDr','最大位移 / bohr',0,'any',optimizing),
+     num(3,'optRmsDr','均方根位移 / bohr',0,'any',optimizing),
+     num(3,'optStride','轨迹间隔 / 步',0,1,optimizing,'设为 0 可关闭当前优化层级的轨迹输出。'),
+     select(3,'optConstraint','固定晶胞方向',['NONE','X','Y','Z','XY','XZ','YZ'],cellOpt),
+     num(3,'optPressure','压力容差 / bar',0,'any',cellOpt),
+     flag(3,'optAngles','保持晶胞夹角',cellOpt),
+     flag(3,'optSymmetry','保持晶胞对称性',cellOpt),
     path(0, 'project', '项目名称'),
     select(0, 'runType', '计算类型', ['MD', 'ENERGY', 'ENERGY_FORCE', 'GEO_OPT', 'CELL_OPT', 'VIBRATIONAL_ANALYSIS',
       'BAND', 'BSSE', 'LR', 'MC', 'PINT', 'RT_PROPAGATION', 'EHRENFEST_DYN', 'TAMC', 'TMC', 'DRIVER', 'NEGF', 'MIMIC', 'DEBUG', 'NONE'],
@@ -350,14 +365,21 @@
     const {global:g, dft, scf:s, md:m} = r;
     const shortcut = upper(r.xc?.param || '');
     const runType = upper(get(g,'RUN_TYPE','ENERGY_FORCE'));
-    const vdwType = upper(get(r.vdw, 'POTENTIAL_TYPE|DISPERSION_FUNCTIONAL', 'NONE'));
+    const optName=runType==='CELL_OPT'?'CELL_OPT':'GEO_OPT',opt=section(r.motion,optName);
+     const traj=section(section(r.motion,'PRINT'),'TRAJECTORY');
+     const vdwType = upper(get(r.vdw, 'POTENTIAL_TYPE|DISPERSION_FUNCTIONAL', 'NONE'));
     const d3Type = upper(get(r.pair,'TYPE',r.pair?'DFTD3(BJ)':'DFTD3'));
     const editableD3 = ['PAIR_POTENTIAL','NONE'].includes(vdwType) &&
       sections(r.vdw,'PAIR_POTENTIAL').length <= 1 && ['DFTD3','DFTD3(BJ)'].includes(d3Type);
     return {
       hasDFT:!!dft,
       project:get(g, 'PROJECT_NAME|PROJECT', 'CP2K'), runType:runAliases.get(runType)||runType,
-      printLevel:upper(get(g, 'PRINT_LEVEL', 'MEDIUM')), charge:number(dft, 'CHARGE', 0),
+      optMethod:upper(get(opt,'OPTIMIZER','BFGS')),optSteps:number(opt,'MAX_ITER',200),
+       optForce:number(opt,'MAX_FORCE',0.00045),optRmsForce:number(opt,'RMS_FORCE',0.0003),
+       optDr:number(opt,'MAX_DR',0.003),optRmsDr:number(opt,'RMS_DR',0.0015),
+       optConstraint:upper(get(opt,'CONSTRAINT','NONE')),optAngles:yes(opt,'KEEP_ANGLES'),optSymmetry:yes(opt,'KEEP_SYMMETRY'),
+       optPressure:number(opt,'PRESSURE_TOLERANCE',100),optStride:traj&&!enabled(traj)?0:number(section(traj,'EACH'),optName,1),
+       printLevel:upper(get(g, 'PRINT_LEVEL', 'MEDIUM')), charge:number(dft, 'CHARGE', 0),
       uks:yes(dft,'UKS|LSD|SPIN_POLARIZED|UNRESTRICTED_KOHN_SHAM'), multiplicity:number(dft,'MULTIPLICITY|MULTIP',0),
       editableD3, d3Type, dispersion:editableD3 && vdwType === 'PAIR_POTENTIAL',
       d3File:get(r.pair,'PARAMETER_FILE_NAME','dftd3.dat'), d3Functional:get(r.pair,'REFERENCE_FUNCTIONAL'),
@@ -422,7 +444,18 @@
       put(g,'runType','RUN_TYPE');
       put(g,'printLevel','PRINT_LEVEL');
     }
-    if (md(c) && changed('steps','timestep','ensemble','temperature','runType')) {
+    if(optimizing(c)){
+       for(const [key,keyword] of Object.entries(optKeys)){
+         if(!diff(key)||!fields.find(f=>f.key===key).when(c))continue;
+         set(ensure(ensure(tree,'MOTION'),c.runType),keyword,typeof c[key]==='boolean'?(c[key]?'T':'F'):c[key]);
+       }
+       if(diff('optStride')){
+         const print=ensure(ensure(tree,'MOTION'),'PRINT'),tr=ensure(print,'TRAJECTORY','ON');
+         if(+c.optStride>0&&!enabled(tr))setParam(tr,'ON');
+         set(ensure(tr,'EACH'),c.runType,c.optStride);
+       }
+     }
+     if (md(c) && changed('steps','timestep','ensemble','temperature','runType')) {
       const block = ensure(ensure(tree,'MOTION'),'MD');
       for (const key of ['steps','timestep','ensemble','temperature']) put(block,key,upper(key),!r.md);
       if (c.ensemble === 'NVT' && !section(block,'THERMOSTAT')) {
@@ -532,6 +565,13 @@
     return result();
   }
 
-  return {fields, groups, choices, parse, defaults, render, kinds, template, structureTemplate};
+  function hostedRestart(source,name){
+     const tree=read(source);
+     if(tree.issues.length)throw Error(tree.issues.join(' '));
+     const motion=ensure(tree,'MOTION'),block=ensure(ensure(motion,'PRINT'),'RESTART','ON');
+     setParam(block,'ON');set(block,'FILENAME','='+name);set(block,'ADD_LAST','NUMERIC');set(ensure(block,'EACH'),'GEO_OPT',1);
+     return print(tree);
+   }
+   return {hostedRestart,fields, groups, choices, parse, defaults, render, kinds, template, structureTemplate};
 });
 

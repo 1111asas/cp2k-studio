@@ -127,3 +127,17 @@ test('non-computing commands are skipped and one failed platform does not lose o
   assert.deepEqual(jobs[0].pids,[70]);
   assert.match(warnings.join(' '),/Windows.*partial access/);
 });
+
+test('shell workers keep their own files; ordinary ENERGY_FORCE and MD ranks stay primary',async()=>{
+  const workers=['S','T','D','U'].map((dir,i)=>rank({pid:20+i,launchPid:null,
+    cwd:'/scratch/screen/'+dir,argv:['cp2k.psmp',i===3?'--shell':'-s'],files:['local.out']}));
+  const md=[70,71,72,73].map(pid=>rank({pid}));
+  const task=rank({pid:90,launchPid:null,argv:['cp2k.psmp','-i','local.inp','-o','local.out']});
+  const {jobs}=await discover({},[scanner([...workers,...md,task])],async file=>({
+    head:start.replace('simulation A',file.endsWith('local.out')?'local':'main')+
+      ' GLOBAL| Run type  '+(file.endsWith('local.out')?'ENERGY_FORCE':'MD')+'\n',tail:''}));
+  assert.equal(jobs.filter(j=>j.shellMode).length,4);
+  assert.equal(new Set(jobs.filter(j=>j.shellMode).map(j=>j.logs[0].file)).size,4);
+  assert.deepEqual(jobs.filter(j=>!j.shellMode).map(j=>j.pids),[[70,71,72,73],[90]]);
+  assert.equal(jobs.at(-1).title,'local');
+});

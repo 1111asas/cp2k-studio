@@ -32,10 +32,10 @@ function positionName(text,project){
   const stem=!name?project:name.endsWith('/')?name+project:name.includes('/')?name:project+'-'+name;
   return stem+'-pos-1.xyz';
 }
-// Only follow positions requested by a new Studio MD job. No directory search.
+// Only follow positions requested by a new Studio dynamics or optimization job. No directory search.
 function plan(text,project){
   const meta=inputMeta(text);
-  if(!meta||meta.noTrajectory||meta.runType&&!['MD','MOLECULAR_DYNAMICS'].includes(meta.runType)||
+  if(!meta||meta.noTrajectory||meta.runType&&!['MD','MOLECULAR_DYNAMICS','GEO_OPT','GEOMETRY_OPTIMIZATION','CELL_OPT','CELL_OPTIMIZATION'].includes(meta.runType)||
      meta.trajFormat&&!['XYZ','XMOL','EXTXYZ'].includes(meta.trajFormat))return null;
   if(!project||/[\\/:$]/.test(project)||/^\s*(?:PROJECT(?:_NAME)?|RUN_TYPE)\s+.*\$/im.test(text))return null;
   const file=positionName(text,project)?.replace(/^\.\//,'');

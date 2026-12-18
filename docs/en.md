@@ -1,6 +1,6 @@
 ![CP2K Studio · Graphical Interface for CP2K](cover.png)
 
-[中文首页](../README.md) · [Windows installer](https://github.com/1111asas/cp2k-studio/releases/download/v2.1.2/CP2K-Studio-2.1.2-ui-cp2k-Setup.exe) · [Portable ZIP](https://github.com/1111asas/cp2k-studio/releases/download/v2.1.2/CP2K-Studio-2.1.2-ui-cp2k-Portable.zip) · [Demo video](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-SSH-GitHub-1080p.mp4) · [Releases](https://github.com/1111asas/cp2k-studio/releases/latest)
+[中文首页](../README.md) · [Windows installer](https://github.com/1111asas/cp2k-studio/releases/download/v2.2.2/CP2K-Studio-2.2.2-ui-cp2k-Setup.exe) · [Portable ZIP](https://github.com/1111asas/cp2k-studio/releases/download/v2.2.2/CP2K-Studio-2.2.2-ui-cp2k-Portable.zip) · [Demo video](https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-SSH-GitHub-1080p.mp4) · [Releases](https://github.com/1111asas/cp2k-studio/releases/latest)
 
 **CP2K Studio is an open-source Windows GUI for CP2K with SSH, Slurm and MCP support.** The parameter editor shows how settings map to the original `.inp` file, so new users can learn CP2K syntax while working with their own structures. Existing inputs, result directories and running jobs open in the same workspace.
 
@@ -43,9 +43,14 @@ The installer creates a Start menu entry. The portable version runs from `CP2K S
 
 The built-in assistant uses Pi Agent Core. With a compatible model endpoint, it can inspect images, work on a structure and check the result in the same conversation. A local project or a folder chosen in the chat bar enables Pi Coding Agent file and shell tools. The legacy Codex CLI profile is for text-only analysis.
 
-External MCP clients see 30 tools by default. Use `studio_search_api`, `studio_describe` and `studio_call` to access the full catalog. Assistant and MCP permissions are independent. The default allows reversible workspace edits and asks before running code, saving files, changing the execution environment, submitting or stopping jobs. Read-only mode blocks changes. Full access expires when Studio exits.
+External MCP clients connect with 30 default tools and discover the rest via `studio_search_api`, `studio_describe`, and `studio_call`. Assistant and MCP permissions are independent and configurable between read-only, approval-based, and session-scoped full access.
 
-The modeling editor previews hydrogen placement for neutral single-bond sites. Contact cleanup moves fragments without optimizing their energy. The Analysis page combines trajectory statistics, electronic data and reaction paths.
+## Modeling, workflows, analysis and themes
+
+- **Interactive modeling**: Place atoms on the 3D canvas, drag new bonds, set bond orders, move or rotate selections, and complete hydrogens using drawn valence (including aromatic rings) with preview and undo. Additional builders cover layer/coordination selection, mixture packing, defect/adsorption candidates, crystallographic cell conversion, and optional pre-optimization.
+- **Optimization & workflows**: Configure `GEO_OPT` / `CELL_OPT` with preflight checks, build multi-step batch workflows with result comparison, or submit two-stage Slurm jobs (geometry optimization followed by single-point, force, or MD).
+- **Recovery & analysis**: Resume tracked runs from the Recovery Center, analyze full-length logs and `.cell`-matched trajectories, review structural events, and explore DOS/PDOS, charges, CUBE, NEB, and free energy profiles.
+- **Themes & workspace layout**: Choose from 10 dark and 5 light presets in the theme gallery or create custom DIY themes with adjustable glass transparency, blur, and glow. Cards support per-card colors, resizable splitters, detachable windows, and smooth minimize/restore.
 
 ![Studio's client configuration for Codex, Claude Code and Antigravity](mcp.png)
 

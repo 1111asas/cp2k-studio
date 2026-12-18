@@ -426,8 +426,8 @@ const StudioRemote=(()=>{
     if(job||!project.files.length||project.remoteId===id){
       const owner=project;
       const next={title:opened.project||record.project,dir:record.dir,remoteDir:record.remoteDir,remoteId:id,files:files.slice()};
-      if(workflowContext&&job&&record.file===job.file){
-        StudioTasks.assertActive(workflowContext);
+      if(job&&record.file===job.file){
+        if(workflowContext)StudioTasks.assertActive(workflowContext);
         CPWorkflow.transfer(owner,next);
         window.StudioModeling?.transfer(owner,next);
       }
@@ -485,24 +485,26 @@ const StudioRemote=(()=>{
         files.push({...item,options:entry.options||{}});
       }
     }
-    return {title:doc.title||rec.name,models:doc.models,draft:typeof doc.draft==='string'?doc.draft:undefined,env:doc.env,guided:!!doc.guided,files,
+    return {title:doc.title||rec.name,models:doc.models,workflow:doc.workflow,draft:typeof doc.draft==='string'?doc.draft:undefined,env:doc.env,guided:!!doc.guided,files,
       path:rec.file,remotePath:path,remoteDir:dir,remoteId:host.id};
   }
-  async function saveProjectFile(data){
+  async function saveProjectFile(data,direct){
     const server=active(),owner=project,snapshot=JSON.stringify(draft);
-    if(!server)return;
+    if(!server)throw Error('请先连接目标服务器。');
+    if(direct&&(!direct.path?.startsWith('/')||!direct.path.toLowerCase().endsWith(projectExt)))throw Error('请指定服务器工程绝对路径和 '+projectExt+' 扩展名。');
     if(data.files.some(f=>!validFile(f))){
+      if(direct)throw Error('请先上传并关联工程文件，或选择保存本机副本。');
       return modal('工程包含本机或其他服务器的文件','请先上传并关联到当前服务器，或将工程文件保存在本机。',[['取消'],['保存到本机',()=>saveProject(true),true]]);
     }
     const current=validFile(data);
     const filename=current?current.split('/').at(-1):(data.title||'工作空间').replace(/[\\/:*?"<>|]/g,'_')+projectExt;
     const path=current?parent(current):data.remoteDir||lastPath||root();
-    const target=await browse({mode:'save',path,filename});
+    const target=direct||await browse({mode:'save',path,filename});
     if(!target)return;
     const save=async()=>{
       if(server.id!==active()?.id||snapshot!==JSON.stringify(draft))throw Error('连接或草稿已改变，请重新保存工程。');
       const dir=parent(target.path);
-      const doc={format:projectType,version:1,title:data.title,draft:data.draft,models:data.models,guided:data.guided,env:data.env,
+      const doc={format:projectType,version:1,title:data.title,draft:data.draft,models:data.models,workflow:data.workflow,guided:data.guided,env:data.env,
         files:data.files.map(it=>({kind:it.kind,path:relative(dir,it.remotePath),options:it.options||{}}))};
       await call('write',{...target,text:JSON.stringify(doc,null,2)});
       const rec=await call('file',{path:target.path,kind:'project'});
@@ -512,8 +514,8 @@ const StudioRemote=(()=>{
       window.CPWorkflow?.transfer(owner,project);window.StudioModeling?.transfer(owner,project);
       draft.dirty=false;draft.newStandalone=false;paintLibrary();toast('工程已保存到 '+target.path);
     };
-    if(target.overwrite)return modal('覆盖服务器上的工程？','<code>'+esc(target.path)+'</code>',[['取消'],['覆盖保存',save,true]]);
-    await save();
+    if(!direct&&target.overwrite)return modal('覆盖服务器上的工程？','<code>'+esc(target.path)+'</code>',[['取消'],['覆盖保存',save,true]]);
+    await save();return target.path;
   }
   async function visual(){
     const result=await browse({mode:'data'});
@@ -534,6 +536,6 @@ const StudioRemote=(()=>{
     document.addEventListener('keydown',e=>{if(e.key==='Escape')showMenu(false);});
     return call('state').then(setState).catch(e=>toast(displayError(e),5000));
   }
-  return {mount,readProject,saveProjectFile,visual,configure,setState,active,launchDir,browse,pick,file,structures,getStructure,scan,saveInput,follow,stop,validFile,
+  return {mount,mirror,readProject,saveProjectFile,visual,configure,setState,active,launchDir,browse,pick,file,structures,getStructure,scan,saveInput,follow,stop,validFile,
     scheduler,root,revision:()=>revision,name:()=>name(active()),terminal:()=>TerminalDock.create('ssh',source?.remoteId===active()?.id&&source?.remoteDir||lastPath||root())};
 })();

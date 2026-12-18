@@ -1,10 +1,20 @@
 'use strict';
 let detecting=false,scanResult=null;
 
+function scanCounts(jobs){
+  const workers=jobs.filter(j=>j.shellMode).length;
+  return {main:jobs.length-workers,workers};
+}
+function scanLabel(job){
+  if(!job.shellMode)return job.title;
+  const name=(job.dir||'').split(/[\\/]/).filter(Boolean).at(-1);
+  return name&&name!==job.title?job.title+' · '+name:job.title;
+}
 function paintDetected(){
   const list=$('detected-list'),warn=$('scan-warning'),status=$('scan-state');
   const {jobs,warnings}=scanResult;
-  status.textContent=jobs.length+' 项  ·  '+scanResult.time;
+  const {main,workers}=scanCounts(jobs);
+  status.textContent=(workers?'主计算 '+main+' 项 · 辅助计算 '+workers+' 项':jobs.length+' 项')+'  ·  '+scanResult.time;
   warn.textContent=warnings.join('  ');show(warn,!!warnings.length);
   if(!jobs.length&&StudioRemote.active()&&!warnings.length){
     list.innerHTML='<p class="task-note">当前账户没有可见的排队或运行中作业。</p>';return;
@@ -13,22 +23,33 @@ function paintDetected(){
     list.innerHTML='<p class="task-note">'+(warnings.length?'在可读取的进程中未找到计算。':'未发现正在运行的 CP2K 计算。')+'</p>';
     return;
   }
-  list.innerHTML=jobs.map((job,i)=>{
+  const expanded=new Set([...list.querySelectorAll('details[open]')].map(el=>el.dataset.group));
+  const buckets=new Map(),primary=[];
+  jobs.forEach((job,i)=>{
     const current=job.logs.some(l=>l.file===source?.file)&&!source?.disconnected&&source?.detected?.pidKey===detectedPids(job);
     const label=job.managed?'Studio 启动':'外部计算';
-    const info=job.isSlurm?[job.location,job.queueState,job.cpus&&job.cpus+' CPU',job.logs.length?label:'待关联目录'].filter(Boolean):[job.exe,job.location,job.pids.length+' 进程',label];
+    const info=job.isSlurm?[job.location,job.queueState,job.cpus&&job.cpus+' CPU',job.logs.length?label:'待关联目录'].filter(Boolean):[job.logs[0]?.runType,job.shellMode?'CP2K Shell':job.exe,job.location,job.pids.length+' 进程',label].filter(Boolean);
     const choices=job.logs.map((l,k)=>`<div class="scan-log">
       <span>${esc(l.reason)}</span><code title="${esc(l.remotePath||l.file)}">${esc(l.remotePath||l.file)}</code>
       <button class="link" data-log="${k}">${current&&l.file===source.file?'查看监控':'接入监控'}${icon('arrow-up-right')}</button></div>`).join('');
-    return `<article class="scan-row" data-scan="${i}">
-      <div class="row scan-title">${icon('cpu')}<h3 title="${esc(job.title)}">${esc(job.title)}</h3>
+    const html=`<article class="scan-row" data-scan="${i}">
+      <div class="row scan-title">${icon('cpu')}<h3 title="${esc(job.dir||job.title)}">${i+1}. ${esc(scanLabel(job))}</h3>
         ${current?'<span class="scan-live">监控中</span>':''}
         <span class="push"></span>${job.canLink?'<button class="link" data-link-folder>关联目录</button>':''}<button class="link" data-manual>手动选日志</button></div>
       <div class="scan-info" title="${job.isSlurm?'JobID':'PID'} ${esc(job.pids.join(', '))}">${info.map(esc).join('<i>·</i>')}</div>
       ${choices||`<div class="scan-missing">未定位到可读日志${job.output?' · '+esc(job.output):''}。可在输出写入后重新检测，或手动选择文件。</div>`}
       ${job.dir&&!job.logs.length?'<code>'+esc(job.dir)+'</code>':''}
     </article>`;
-  }).join('');
+    if(!job.shellMode){primary.push(html);return;}
+    const parts=(job.dir||'').split(/[\\/]/).filter(Boolean);
+    const parent=parts.slice(0,-1).join('/');
+    const key=JSON.stringify([job.location,parent]);
+    if(!buckets.has(key))buckets.set(key,{rows:[],folder:parts.at(-2)||job.location,path:parent});
+    const group=buckets.get(key);group.rows.push(html);if(current)group.live=true;
+  });
+  const secondary=[...buckets].map(([key,g])=>`<details class="scan-workers" data-group="${esc(key)}" ${g.live||expanded.has(key)?'open':''}>
+    <summary title="${esc(g.path)}">辅助计算 · ${esc(g.folder)}<span>${g.rows.length} 项　CP2K Shell</span></summary>${g.rows.join('')}</details>`).join('');
+  list.innerHTML=primary.join('')+secondary;
   icons();
 }
 
@@ -136,13 +157,13 @@ async function detectComputations(){
   try{
     scanResult=null;
     const result=await api.discover();if(locationRev!==StudioRemote.revision())return;
-    scanResult={...result,time:new Date().toLocaleTimeString('zh-CN',{hour12:false})};
+    scanResult={...result,jobs:[...result.jobs].sort((a,b)=>Number(!!a.shellMode)-Number(!!b.shellMode)),time:new Date().toLocaleTimeString('zh-CN',{hour12:false})};
     paintDetected();
     const {jobs,warnings}=scanResult;
     // A unique result opens the monitor directly. Keep the current page
     // visible during discovery and never navigate over a newer user action.
     if(page!==previousPage||initial!==watchId)return;
-    const job=jobs.length===1&&jobs[0].automatic?jobs[0]:null;
+    const job=jobs.length===1&&!jobs[0].shellMode&&jobs[0].automatic?jobs[0]:null;
     const busy=source?.file&&!source.disconnected&&['running','pending'].includes(snap.status);
     if(!job||busy&&(source.file!==job.logs[0].file||source.detected&&source.detected.pidKey!==detectedPids(job))){
       if(page!=='jobs')go('jobs');return;

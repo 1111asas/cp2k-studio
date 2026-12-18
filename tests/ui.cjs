@@ -21,7 +21,8 @@ module.exports=async(win,app)=>{
   };
   await ready("document.body.dataset.ready==='yes'");
       const selected=process.env.CP2K_QA_ONLY;
-      if(['chat21','model21','studio21','science21'].includes(selected)){
+      if(['appearance','draw23','panes221','flow22','model22','studio22','analysis22','chat21','model21','studio21','science21'].includes(selected)){
+        if(selected==='appearance'){await click('#stage-action');await ready("trajectory?.frames===12 && page==='overview'");}
         await require('./'+selected+'-ui.cjs')({run,win,app,wait:sleep,ready,click,assert,capture});
         console.log('PASS '+selected);app.exit(0);return;
       }

@@ -113,7 +113,7 @@ function paintEditor(){
   $('toggle-task-input').textContent=job?'返回编辑草稿':'查看任务输入';
   if(!c.hasDFT&&electronic.includes(group))group=treeGroup;
   const raw=group===rawGroup,tree=group===treeGroup,elGroup=electronic.includes(group);
-  $('groups').innerHTML=[['任务','计算类型'],...(c.hasDFT?[['模型与网格','电子结构']]:[]),['动力学','运动与采样'],[treeGroup,treeGroup],[rawGroup,rawGroup]].map(([g,title])=>`<button data-group="${g}" class="${(g==='模型与网格'?elGroup:g===group)?'active':''}">${title}</button>`).join('');
+  $('groups').innerHTML=[['任务','计算类型'],...(c.hasDFT?[['模型与网格','电子结构']]:[]),['动力学',c.runType==='CELL_OPT'?'晶胞优化':c.runType==='GEO_OPT'?'几何优化':'运动与采样'],[treeGroup,treeGroup],[rawGroup,rawGroup]].map(([g,title])=>`<button data-group="${g}" class="${(g==='模型与网格'?elGroup:g===group)?'active':''}">${title}</button>`).join('');
   show($('subgroups'),elGroup);
   $('subgroups').innerHTML=elGroup?electronic.map((k,i)=>`<button data-group="${k}" class="${group===k?'active':''}">${sectionLabels[i]}</button>`).join(''):'';
   all('[data-group]').forEach(b=>b.onclick=wrap(()=>{
@@ -126,7 +126,7 @@ function paintEditor(){
   const section=f=>f.group==='任务'&&!['project','runType','printLevel'].includes(f.key)?'模型与网格':f.group;
   const visible=CPInputs.fields.filter(f=>section(f)===group&&(!f.when||f.when(c)));
   const hintButton=visible.some(f=>f.hint)?`<button id="param-help-toggle" type="button" aria-controls="param-grid" aria-expanded="${$('fields').classList.contains('show-help')}">参数说明</button>`:'';
-  $('fields').innerHTML=`<div class="param-heading"><h2 class="section-title">${esc(({任务:'基本设置',电子结构:'SCF 求解'})[group]||group)}</h2>${hintButton}</div><div class="form-grid" id="param-grid">${visible.map(f=>fieldMarkup(f,c)).join('')}</div>`;
+  $('fields').innerHTML=`<div class="param-heading"><h2 class="section-title">${esc(({动力学:c.runType==='CELL_OPT'?'晶胞优化':c.runType==='GEO_OPT'?'几何优化':'动力学',任务:'基本设置',电子结构:'SCF 求解'})[group]||group)}</h2>${hintButton}</div><div class="form-grid" id="param-grid">${visible.map(f=>fieldMarkup(f,c)).join('')}</div>`;
   if(hintButton)$('param-help-toggle').onclick=e=>{
     e.currentTarget.setAttribute('aria-expanded',String($('fields').classList.toggle('show-help')));
   };
@@ -134,12 +134,24 @@ function paintEditor(){
     $('fields').insertAdjacentHTML('beforeend','<div class="quick-route"><h3>配置当前方案</h3><div class="row"><button class="btn" data-jump="电子结构">SCF 求解</button><button class="btn" data-jump="模型与网格">模型与网格</button><button class="btn" data-jump="基组与赝势">基组与赝势</button></div></div>');
     for(const b of all('[data-jump]'))b.onclick=()=>{group=b.dataset.jump;paintEditor();};
   }
-  if(group==='动力学'&&c.runType!=='MD')$('fields').innerHTML+='<div class="flash">在「计算类型」中选择 MD 后可设置系综、步数、步长和温度。</div>';
+  if(group==='任务'&&window.StudioRecovery?.hasUndo?.()&&!job){
+    const undo=document.createElement('button');undo.className='link';undo.textContent='撤销检查建议';undo.onclick=wrap(StudioRecovery.undo);$('fields').append(undo);
+  }
+  if(group==='任务'&&['GEO_OPT','CELL_OPT'].includes(c.runType)){
+     const b=document.createElement('button');b.className='btn';b.textContent='优化参数';b.onclick=()=>{group='动力学';paintEditor();};
+     ($('fields').querySelector('.quick-route .row')||$('fields')).append(b);
+   }
+   if(group==='动力学'&&!['MD','GEO_OPT','CELL_OPT'].includes(c.runType))$('fields').innerHTML+='<div class="flash">在「计算类型」中选择 MD 后可设置系综、步数、步长和温度。</div>';
   for(const field of visible){
     const el=$('param-'+field.key);
     if(job){el.disabled=true;continue;}
     const modify=()=>{
-      draft.dirty=true;c[field.key]=field.type==='checkbox'?el.checked:field.type==='number'&&el.value!==''?Number(el.value):el.value;
+      if(field.key==='runType'&&['GEO_OPT','CELL_OPT'].includes(el.value)){
+         const prior=CPInputs.render(c,draft.base);
+         if(!prior.errors.length){draft.base=prior.text;const parsed=CPInputs.parse(CPInputs.render({runType:el.value},prior.text).text);
+           for(const key of Object.keys(parsed))if(key.startsWith('opt'))c[key]=parsed[key];}
+       }
+       draft.dirty=true;c[field.key]=field.type==='checkbox'?el.checked:field.type==='number'&&el.value!==''?Number(el.value):el.value;
       if(field.type==='select'||field.type==='checkbox')paintEditor();else editorHint();
     };
     if(['select','checkbox'].includes(field.type))el.onchange=wrap(modify);

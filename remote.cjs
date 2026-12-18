@@ -48,7 +48,7 @@ async function stageInputs(s,payload,resources,allowed,skip=new Set()){
   }
   return [...entries.values()];
 }
-function createRemote({userDir,resources,allowed,indexes,dialog,owner,connector=connect,resumeFactory}){
+function createRemote({journal,userDir,resources,allowed,indexes,dialog,owner,connector=connect,resumeFactory}){
   const filename=path.join(userDir,'servers.json'),cache=path.join(userDir,'ssh-cache');
   let store={profiles:[],pins:{},records:[]},current,serial=0;
   if(fs.existsSync(filename)){
@@ -80,10 +80,20 @@ function createRemote({userDir,resources,allowed,indexes,dialog,owner,connector=
   function save(profile){
     store.profiles=[profile,...store.profiles.filter(r=>r.id!==profile.id)];persist();
   }
-  function saved(s){return store.records.filter(r=>r.profileId===s.profile.id&&r.hostKey===s.hostKey);}
+  function saved(s){
+    const matches=store.records.filter(r=>r.profileId===s.profile.id&&r.hostKey===s.hostKey);
+    if(journal){
+      const ids=new Set(matches.map(j=>j.id));
+      for(const j of journal.accepted(JSON.stringify([s.profile.id,s.hostKey]),true)){
+        if(j.profileId!==s.profile.id||ids.has(j.id))continue;
+        j.hostKey=s.hostKey;store.records.push(j);matches.push(j);
+      }
+    }
+    return matches;
+  }
   function localJob(s,j){
     const {files,profile}=s;
-    return {file:j.file?files.local(j.file):null,input:j.input?files.local(j.input):null,dir:files.local(j.dir),
+    return {requestId:j.requestId,hosted:j.hosted,file:j.file?files.local(j.file):null,input:j.input?files.local(j.input):null,dir:files.local(j.dir),
       state:'ssh',name:j.name||posix.basename(j.file||j.dir),project:j.project,runType:j.runType,startStep:j.startStep,totalSteps:j.totalSteps,
       mpi:j.mpi,omp:j.omp,date:j.date,remoteHost:profile.name,remoteId:profile.id,remoteDir:j.dir,remotePath:j.file,
       remoteJobId:j.jobId||j.pid,remoteScheduler:j.scheduler,status:j.status,stopRequested:j.stopRequested,managed:j.managed};
@@ -246,7 +256,7 @@ function createRemote({userDir,resources,allowed,indexes,dialog,owner,connector=
       if(j.energy)track.energies=[files.local(j.energy)];
       if(j.trajectory||j.energy){track.trajectory=null;track.energy=null;}
     }
-    if(j.managed&&j.runType==='MD'){
+    if(j.managed&&['MD','GEO_OPT','CELL_OPT','GEOMETRY_OPTIMIZATION'].includes(j.runType)){
       track.positions=j.live?[path.join(job.dir,...j.live.file.split('/'))]:[];track.trajectory=null;
       related.files=related.files.filter(f=>f.role!=='trajectory');related.trajectory=null;
     }
@@ -381,6 +391,19 @@ function createRemote({userDir,resources,allowed,indexes,dialog,owner,connector=
     }
     return fallback(...args);
   }
-  return {action,route,close,terminal:dir=>{const s=use();return s.shell.terminal(s.files.resolve(dir));}};
+  function scope(id){
+     if(!id){if(current)throw Error('计算位置已切换。');return 'local';}
+     const s=use();if(id!==s.profile.id)throw Error('请连接原服务器。');return JSON.stringify([id,s.hostKey]);
+   }
+   async function reconcile(job){
+     const s=use();if(job.profileId!==s.profile.id)throw Error('服务器标识不匹配。');
+     let known=saved(s).find(j=>j.requestId===job.requestId&&j.id===job.id);
+     if(!known){
+       known=await s.jobs.receipt(job);check(s);
+       known.hostKey=s.hostKey;store.records.unshift(known);persist();
+     }
+     return {...localJob(s,known),native:known};
+   }
+   return {action,route,close,scope,reconcile,terminal:dir=>{const s=use();return s.shell.terminal(s.files.resolve(dir));}};
 }
 module.exports={createRemote,stageInputs};

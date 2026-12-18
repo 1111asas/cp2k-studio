@@ -22,11 +22,11 @@ function newCalculation(){
     return openStructureSetup(k);
   });
 }
-function acceptStructureDraft({text,name,dir,warnings=[]}){
+function acceptStructureDraft({text,name,dir,warnings=[],resumeRemoteId}){
   const apply=()=>{
     group='任务';
     const next=CPInputs.parse(text),known=new Set(CPInputs.render(next,text).warnings);
-    draft={base:text,config:next,name,dir,dirty:true,guided:true,newStandalone:true,
+    draft={base:text,config:next,name,dir,resumeRemoteId,dirty:true,guided:true,newStandalone:true,
       setupWarnings:warnings.filter(msg=>!known.has(msg))};
     go('input');
     toast('已建立计算草稿。请核对电子结构、计算类型与并行设置。',4700);
@@ -62,6 +62,7 @@ function proposeRun(){
   const base=draft.guided&&draft.dir?draft.dir:settings.documents;
   const stem=(c.project||'job').replace(/[^\w.-]/g,'_').slice(0,64);
   const remote=StudioRemote.active(),origin=StudioRemote.validFile(original);
+  if(original.resumeRemoteId&&original.resumeRemoteId!==remote?.id)throw Error('请切回原检查点所在服务器。');
   const dir=remote?StudioRemote.launchDir(stem):base.replace(/[\\/]+$/,'')+'\\CP2K-Studio\\'+stem+'-'+Date.now();
   const engine=remote?'SSH · '+StudioRemote.name()+' · '+StudioRemote.scheduler():settings.engine==='bundle'?'内置 CP2K · SSMP · WSL':settings.engine==='windows'?'Windows':'自定义 WSL';
   const brief=[engine,c.runType,
@@ -114,10 +115,11 @@ function proposeRun(){
         const errors=report.errors||[],warnings=[...new Set([...(original.setupWarnings||[]),...result.warnings,...(report.warnings||[])])];
         const lines=(items,style)=>items.map(x=>`<div class="${style}">${esc(x)}</div>`).join('');
         const extra=[...(latest?.reason?[latest.reason]:[]),...(report.details||[]),...Object.entries(result.env).map(([k,v])=>k+'='+v)];
-        body.innerHTML=`<div class="run-verdict ${errors.length?'bad':'good'}">${icon(errors.length?'circle-alert':'circle-check')}${errors.length?'有 '+errors.length+' 项需要处理':'启动条件检查通过'}${warnings.length?'　·　'+warnings.length+' 条提示':''}</div>
+        body.innerHTML=`<div class="run-verdict ${errors.length?'bad':'good'}">${icon(errors.length?'circle-alert':'circle-check')}${errors.length?'有 '+errors.length+' 项需要处理':'启动条件检查通过'}${warnings.length||report.issues?.length?'　·　'+(warnings.length+(report.issues?.length||0))+' 条提示':''}</div>
           ${lines(errors,'run-error')}${lines(warnings,'run-warning')}
           ${extra.length?`<details><summary>检查明细与运行环境</summary>${lines(extra,'run-detail')}</details>`:''}`;
-        icons();if(!errors.length){approved=sig;submit.disabled=false;}
+        if(report.issues?.length)StudioRecovery.review(body,report.issues,result.text,original);
+         icons();if(!errors.length){approved=sig;submit.disabled=false;}
       }catch(e){if(active()&&seq===version){body.textContent=displayError(e);}}
     },delay);
   }
@@ -129,12 +131,15 @@ function proposeRun(){
     const prevent=e=>e.preventDefault();$('dialog').addEventListener('cancel',prevent);
     submit.textContent='正在启动…';
     try{
-      const job=await api.launch(payload());
+      const job=await api.launch({...payload(),modelSnapshot:window.StudioModeling?.launchSnapshot?.(result.text)});
+       window.StudioModeling?.bindJob?.(job,result.text);
       original.dirty=false;
       if(original.guided&&!remote){
         const files=[{kind:'input',file:job.input,name:job.input.split(/[\\/]/).pop(),dir:job.dir},
           {kind:'log',file:job.file,name:job.name,dir:job.dir}];
-        project={title:job.project,dir:job.dir,files};recentTab=false;paintLibrary();
+        const previous=project;project={title:job.project,dir:job.dir,files};
+         window.StudioModeling?.transfer(previous,project);window.CPWorkflow?.transfer(previous,project);
+         recentTab=false;paintLibrary();
         original.newStandalone=false;
       }
       if(isPanel){api.broadcast({type:'job-started',job});}

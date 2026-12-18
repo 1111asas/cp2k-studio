@@ -108,7 +108,10 @@ async function describe(group,sample,known){
   const knownFile=best&&known.find(j=>j.file===best.file);
   const title=best?.project||knownFile?.project||(input&&win32.parse(input).name)||best?.name||exe;
   const outputs=[...new Set(members.flatMap(m=>[...(m.trajectories||[]),...(m.files||[]).filter(f=>/\.ener$/i.test(f))].map(f=>resolveFile(m,f))).filter(Boolean))];
-  return {title,exe,location,cwd:resolveFile(p,p.cwd),inputFile,outputs,dir:p.cwd||win32.dirname(inputFile||outputFile||'').replace(/^\.$/,''),
+  // A shell is a long-lived worker controlled by a client. Preserve every
+  // process/log and its original scan key, even when projects share a name.
+  const shellMode=p.argv.slice(1).some(arg=>/^(?:-s|--?shell)$/i.test(arg));
+  return {title,exe,location,shellMode,cwd:resolveFile(p,p.cwd),inputFile,outputs,dir:p.cwd||win32.dirname(inputFile||outputFile||'').replace(/^\.$/,''),
     input:input||'',output:output||'',pids:members.map(m=>m.pid),logs,automatic,managed:!!knownFile};
 }
 

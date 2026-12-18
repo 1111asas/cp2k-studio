@@ -18,6 +18,12 @@
     'energy drift per atom k':'energyDrift','pressure bar':'pressure','cell volume ang^3':'cellVolume'
   };
   const energyLine = new RegExp(String.raw`^ENERGY\|.*?\[(?:hartree|a\.u\.)\]\s*(?:=\s*)?(${N})\s*$`, 'i');
+  const optFields={'maximum step size':'maxDisplacement','rms step size':'rmsDisplacement',
+    'maximum gradient':'maxForce','rms gradient':'rmsForce'};
+  const optValue=new RegExp(String.raw`^OPT\|\s*(Convergence limit for )?(Maximum step size|RMS step size|Maximum gradient|RMS gradient)\s*(?:[=:]\s*)?(${N})$`, 'i');
+  const optEnergy=new RegExp(String.raw`^OPT\|\s*Total energy \[(?:hartree|a\.u\.|Ha)\]\s*(${N})$`, 'i');
+  const optTime=new RegExp(String.raw`^OPT\|\s*Used time \[s\]\s*(${N})$`,'i');
+  const isOptimization=type=>['GEO_OPT','CELL_OPT','GEOMETRY_OPTIMIZATION','CELL_OPTIMIZATION'].includes(type);
   const valid = n => n !== null && n !== '' && n !== undefined && Number.isFinite(+n);
   const number = s => Number(s.replace(/[dD]/, 'E'));
   function median(values) {
@@ -32,7 +38,11 @@
     let pending = '', timings = [], lastTimedStep = null, inEner = opts.format === 'ener';
     let inScf = false, hasMD = false, hasMDEnergy = false, observedRows = 0;
     let lastEnergyOrder = 0;
+    let geometryEvidence=null,segment=1,seenMD=false,seenOpt=false;
+    const truncated=new Set();
     const series = {
+      optEnergy:[], maxForce:[],rmsForce:[],maxDisplacement:[],rmsDisplacement:[],
+      maxForceLimit:[],rmsForceLimit:[],maxDisplacementLimit:[],rmsDisplacementLimit:[],optSeconds:[],
       energy: [], temperature: [], kineticEnergy: [], totalEnergy: [], conservedEnergy: [], timeFs: [],
       energyDrift: [], pressure: [], cellVolume: [], scfEnergy: [], scfDelta: [], scfSeconds: [],
       residual: [], scf: [], secondsPerStep: []
@@ -42,7 +52,9 @@
       startStep: explicitStart ? Math.floor(+opts.startStep) : null, progress: null,
       etaSeconds: null, secondsPerStep: null, timeFs: null, temperature: null, energy: null,
       energyLabel: '势能', energyUnit: 'Ha', residual: null, residualKind: null, residualLabel: 'SCF 收敛指标',
-      runType: null, scfIteration: null, scfCycle: 0, scfCycleRows: 0, scfConverged: null, scfConvergence: null, scfEnergy: null,
+      optEnergy:null,maxForce:null,rmsForce:null,maxDisplacement:null,rmsDisplacement:null,
+      maxForceLimit:null,rmsForceLimit:null,maxDisplacementLimit:null,rmsDisplacementLimit:null,optSeconds:null,
+      runType: opts.runType||null, scfIteration: null, scfCycle: 0, scfCycleRows: 0, scfConverged: null, scfConvergence: null, scfEnergy: null,
       kineticEnergy:null,totalEnergy:null,conservedEnergy:null,energyDrift:null,pressure:null,cellVolume:null,
       warnings: 0, lastWarning: null,
       diagnostic: null, error: null
@@ -51,13 +63,17 @@
       if (!Number.isFinite(x) || !Number.isFinite(y)) return;
       const a = series[key], prev = a[a.length - 1];
       const point = attributes ? { x, y, ...attributes } : { x, y };
+      // Consumers of the source stream see every observation, before the graph's rolling cap.
+      opts.onPoint?.(key,point,segment,s.runType);
       if (prev && prev.x === x) a[a.length - 1] = point;
       else a.push(point);
-      if (a.length > cap) a.splice(0, Math.max(1, Math.floor(cap / 8)));
+      if (a.length > cap){truncated.add(key);a.splice(0, Math.max(1, Math.floor(cap / 8)));}
     }
     function mdStep(x) {
       hasMD = true;
-      if (x !== s.step) {
+      if(seenMD&&x<=s.step)segment++;
+      seenMD=true;
+      {
         for (const key of ['timeFs','energy','kineticEnergy','totalEnergy','conservedEnergy','energyDrift','pressure','cellVolume','temperature']) s[key] = null;
       }
       if (s.startStep === null) s.startStep = Math.max(0, x - 1);
@@ -77,7 +93,7 @@
       } else {
         if (key === 'energy' && !hasMDEnergy) {
           hasMDEnergy = true;
-          series.energy.length = 0;
+          series.energy.length = 0;truncated.delete('energy');
           s.energyLabel = '势能';
         }
         s[key] = y;
@@ -106,9 +122,30 @@
     }
     function residual(kind, label, x, y, attributes) {
       if (!Number.isFinite(y)) return;
-      if (s.residualKind !== kind) series.residual.length = 0;
+      if (s.residualKind !== kind){series.residual.length=0;truncated.delete('residual');}
       Object.assign(s, { residualKind: kind, residualLabel: label, residual: y });
       push('residual', x, y, attributes);
+    }
+    function optimization(line){
+      let m;
+      if(/MAXIMUM NUMBER OF (?:CELL |GEOMETRY )?OPTIMIZATION STEPS REACHED/i.test(line))geometryEvidence='max_steps';
+      else if(/(?:GEOMETRY|CELL) OPTIMIZATION COMPLETED/i.test(line))geometryEvidence='converged';
+      else if((m=line.match(/^OPT\|\s*Step number\s+(\d+)\s*$/i))){
+        if(seenOpt&&+m[1]<=s.step)segment++;
+        seenOpt=true;geometryEvidence=null;
+        s.step=+m[1];s.completed=s.step;
+        for(const key of ['optEnergy','optSeconds',...Object.values(optFields)])s[key]=null;
+      }else if((m=line.match(optValue))){
+        const key=optFields[m[2].toLowerCase()]+(m[1]?'Limit':'');
+        s[key]=number(m[3]);push(key,s.step,s[key]);
+      }else if((m=line.match(optEnergy))){
+        s.optEnergy=number(m[1]);push('optEnergy',s.step,s.optEnergy);
+      }else if((m=line.match(optTime))){
+        s.optSeconds=number(m[1]);push('optSeconds',s.step,s.optSeconds);
+      }else return false;
+      if(!s.runType)s.runType='GEO_OPT';
+      inScf=false;
+      return true;
     }
     function read(raw) {
       const line = raw.trim();
@@ -120,11 +157,13 @@
         return;
       }
       if (inEner && /^\d/.test(line)) { enerRow(raw); return; }
+      if((line.startsWith('OPT|')||line.includes('OPTIMIZATION'))&&optimization(line))return;
+      if (/^GLOBAL\|.*Run type\s+/i.test(line))geometryEvidence=null;
       if (/\bPROGRAM ENDED AT\b/.test(line)) {
         if (s.status !== 'failed' && s.status !== 'stopped') s.status = 'completed';
         return;
       }
-      if (/\brun terminated (?:by external request|- exceeded requested execution time)/i.test(line)) {
+      if (/\brun terminated (?:by external request|- exceeded requested execution time)|\bSTOPPED on user request\b/i.test(line)) {
         if (s.status !== 'failed') s.status = 'stopped';
         s.diagnostic = line.slice(0, 300);
         return;
@@ -193,7 +232,9 @@
           ? Math.max(0, s.total - s.completed) * s.secondsPerStep : null;
       const copy = {};
       for (const [k, a] of Object.entries(series)) copy[k] = a.map(point => ({ ...point }));
-      return { ...s, progress, etaSeconds, series: copy };
+      const geometryStatus=isOptimization(s.runType)?
+        (['failed','stopped'].includes(s.status)?s.status:geometryEvidence||(s.status==='running'?'running':'unknown')):null;
+      return { ...s, geometryStatus, progress, etaSeconds, series: copy, ...(truncated.size?{truncatedSeries:[...truncated]}:{}) };
     }
     const api = {
       feed(chunk) {

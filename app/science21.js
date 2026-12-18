@@ -84,6 +84,8 @@ window.StudioScience21=(()=>{
       id('status').textContent=textSummary(r).join('    ·    ');
       id('legend').innerHTML=r.series.map((s,i)=>'<span><i style="background:'+palette[i%palette.length]+'"></i>'+esc(s.name)+'</span>').join('');
       id('export').disabled=id('run').disabled=id('link').disabled=false;
+      id('chart').classList.remove('sci-stale');
+      id('plot').hidden=!['dos','pdos','neb'].includes(r.format);id('plot').disabled=false;
       id('legend').hidden=r.format==='cube';id('ref').textContent='参考网格'+(refs.length?' × '+refs.length:'');
       if(r.format==='cube'&&!r.mesh.length)id('hint').textContent='该等值没有交面，请调整等值。';
       if(r.format==='pdos'&&r.summary.orbitals)id('hint').textContent='轨道可选 all、'+r.summary.orbitals.join('、');
@@ -96,6 +98,22 @@ window.StudioScience21=(()=>{
       redraw();return current();
     }catch(error){if(seq===token)id('hint').textContent=error.message;throw error;}
     finally{if(seq===token){worker?.terminate();worker=null;rejectWorker=null;show(id('stop'),false);}}
+  }
+  function plotCurves(){
+    const r=result;
+    if(!r||!['dos','pdos','neb'].includes(r.format)||r.format!==id('kind').value)return;
+    const lines=r.series.filter(s=>s.points.length).map((s,i)=>({
+      name:s.name,xLabel:r.xLabel,yLabel:r.yLabel,color:palette[i%palette.length],
+      points:s.points.map(([x,y])=>({x,y}))
+    }));
+    if(!lines.length)throw Error('没有可绘制的数据。');
+    StudioGraphs.overlay(lines,{title:r.label,xLabel:r.xLabel,yLabel:r.yLabel});
+  }
+  function stale(){
+    if(!result)return;
+    id('export').disabled=id('link').disabled=id('plot').disabled=true;
+    id('status').textContent='上次分析 · 参数已更改，请重新分析后再导出。';
+    id('chart').classList.add('sci-stale');
   }
   function redraw(){
     cancelAnimationFrame(plotFrame);
@@ -240,7 +258,7 @@ window.StudioScience21=(()=>{
       <button class="btn hide" id="sci-setup">输入片段</button>
       <button class="btn hide" id="sci-link" disabled>映射到结构</button>
       <span class="push"></span><button class="btn" id="sci-stop">取消</button>
-      <button class="btn" id="sci-export" disabled>导出 CSV</button>
+      <button class="btn" id="sci-plot" hidden disabled>科研绘图</button><button class="btn" id="sci-export" disabled>导出 CSV</button>
       </div><div class="sci-controls"><div id="sci-opts"></div><button id="sci-run" class="btn" disabled>重新分析</button></div>
       <div class="card sci-body"><div class="sci-head"><strong id="sci-file">数据分析</strong><div id="sci-legend"></div></div>
       <div id="sci-status"></div><div class="sci-stage"><canvas id="sci-chart"></canvas></div>
@@ -250,7 +268,10 @@ window.StudioScience21=(()=>{
       <div id="science-traj" class="hide"></div>`;
     mounted=true;show(id('stop'),false);optionsForm(id('kind').value);
     for(const b of all('[data-sci-cat]',root))b.onclick=()=>setCategory(b.dataset.sciCat);
-    id('kind').onchange=()=>{stop();refs=[];optionsForm(id('kind').value);id('ref').textContent='参考网格';id('run').disabled=input?.format!==id('kind').value;id('link').disabled=result?.format!=='charges';};
+    id('kind').onchange=()=>{stop();refs=[];optionsForm(id('kind').value);id('ref').textContent='参考网格';id('run').disabled=input?.format!==id('kind').value;id('link').disabled=result?.format!=='charges';stale();};
+    id('opts').oninput=stale;
+    id('opts').onchange=stale;
+    id('plot').onclick=wrap(plotCurves);
     id('open').onclick=()=>id('browse').click();
     id('browse').onchange=wrap(async()=>{
       const file=id('browse').files[0];id('browse').value='';if(!file)return;
@@ -261,14 +282,21 @@ window.StudioScience21=(()=>{
     id('refs').onchange=wrap(async()=>{
       const files=[...id('refs').files];id('refs').value='';
       if(files.length>2)throw Error('最多选择两份参考网格。');
-      refs=await Promise.all(files.map(f=>f.text()));id('ref').textContent='参考网格 × '+refs.length;
+      refs=await Promise.all(files.map(f=>f.text()));stale();id('ref').textContent='参考网格 × '+refs.length;
     });
-    id('ref').oncontextmenu=e=>{e.preventDefault();refs=[];id('ref').textContent='参考网格';};
+    id('ref').oncontextmenu=e=>{e.preventDefault();refs=[];stale();id('ref').textContent='参考网格';};
     id('ref').title='选择一到两份参考网格，右键清空。';
     id('run').onclick=wrap(()=>load({...input,options:options()}));id('stop').onclick=()=>{stop();id('hint').textContent='已取消。';};
     id('export').onclick=wrap(()=>api.save(result.format+'-analysis.csv',CPScience21.csv(result)));
     id('link').onclick=wrap(mapCharges);id('setup').onclick=wrap(openSetup);
     const canvas=id('chart');let drag;
+    canvas.oncontextmenu=e=>{
+      if(id('plot').hidden||id('plot').disabled||!result)return;
+      e.preventDefault();e.stopPropagation();
+      const items=[['sliders-horizontal','科研绘图与导出',plotCurves],['download','导出数据 · CSV',()=>id('export').click()]];
+      if(window.StudioPanes)items.push(null,['panels-top-left','在独立窗口查看',()=>StudioPanes.detach('sci-chart')],['palette','面板外观',()=>StudioPanes.edit('sci-chart')]);
+      StudioWorkbench.menu(e.clientX,e.clientY,items);
+    };
     canvas.onpointerdown=e=>{if(result?.format==='cube'){drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);}};
     canvas.onpointermove=e=>{if(!drag)return;camera.yaw+=(e.clientX-drag.x)*.01;camera.pitch+=(e.clientY-drag.y)*.01;drag={x:e.clientX,y:e.clientY};redraw();};
     canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=()=>{drag=null;};

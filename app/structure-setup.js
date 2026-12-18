@@ -13,6 +13,18 @@ window.openStructureSetup=(()=>{
   const runTypes=['MD','ENERGY','ENERGY_FORCE','GEO_OPT','CELL_OPT','VIBRATIONAL_ANALYSIS'];
   const axes=['a','b','c','alpha','beta','gamma'];
   const format=n=>n==null?'':+n.toPrecision(13);
+  function linkedDraft(frame,params){
+    const {unit,periodic,values,project}=params;
+    // The wizard owns the chosen cell and method. Keep the submitted atom order,
+    // KIND and fractional constraints when rebuilding the physical frame.
+    const model=CPModeling21.create({...frame.linked,unit,cell:StructureSetup.cell(frame.vectors,values),
+      periodic:'XYZ'.split('').map(axis=>periodic.includes(axis))});
+    const {runType}=params;
+    const original=CPModeling21.draft(model,{project,runType:runType==='VIBRATIONAL_ANALYSIS'?'ENERGY':runType});
+    const result=runType==='VIBRATIONAL_ANALYSIS'?CPInputs.render({runType},original.text):original;
+    if(result.errors?.length)throw Error(result.errors.join('\n'));
+    return {text:result.text,warnings:[...new Set([...frame.warnings,...original.warnings,...result.warnings])]};
+  }
   function setup(frame,file,index,scene=null,style=''){
     const lamp=frame.format==='lammps',initial=StructureSetup.dimensions(frame.vectors);
     const identity=frame.format.toUpperCase()+'　·　'+frame.rows.length+' 原子'+(file.frames>1?'　·　第 '+(index+1)+' / '+file.frames+' 帧':'');
@@ -75,7 +87,7 @@ window.openStructureSetup=(()=>{
         return value===format(valuesRef[i])?valuesRef[i]:value;
       });
       const mapping=Object.fromEntries(frame.maps.map((m,i)=>[m.type,get('map-'+i).value.trim()]));
-      const result=StructureSetup.create(geometry(),{project:get('project').value.trim(),unit:get('unit').value,periodic:get('pbc').value,values,mapping,
+      const result=(frame.linked?linkedDraft:StructureSetup.create)(geometry(),{project:get('project').value.trim(),unit:get('unit').value,periodic:get('pbc').value,values,mapping,
         runType:get('run-type').value});
       $('dialog').close();
       await acceptStructureDraft({...result,name:file.name,dir:file.dir||''});
@@ -116,13 +128,22 @@ window.openStructureSetup=(()=>{
     const ref=trajectory,index=currentFrame,active=activeStructure,scene=view.getScene();
     const original=active?.result,segment=original?.segments?.[active.segment];
     let frame;
-    if(ref.indexed){
+    if(ref.managed&&source?.modelSnapshot?.model){
+      const owner=project,job=source;
+      const linked=await StudioModeling.frameDraft({runType:'MD',apply:false});
+      if(owner!==project||job!==source||ref!==trajectory||index!==currentFrame)return;
+      const m=linked.model,trace=m.frameSource;
+      if(!trace||trace.file!==ref.file||trace.frame!==index+1||trace.job!==job.file)throw Error('轨迹位置已变，请重新选择当前帧。');
+      const fixed=m.atoms.filter(a=>a.fixed).length;
+      frame={format:'xyz',rows:m.atoms.map(a=>[a.element,a.x,a.y,a.z]),vectors:m.cell,periodic:CPModeling21.labelPbc(m.periodic),
+        origin:[0,0,0],maps:[],linked:m,warnings:['已按提交顺序恢复 KIND 与 '+fixed+' 个原子的固定约束。',...linked.warnings.filter(w=>w.includes('变胞')||w.includes('映射'))]};
+    }else if(ref.indexed){
       const raw=await api.xyzFrame(ref.file,index);
       frame=StructureSetup.frame(CPData.read(raw,{name:ref.name,typeMap:ref.display?.typeMap}));
       if(!frame.vectors&&original?.vectors&&!original.frameVectors){frame.vectors=original.vectors;frame.periodic=original.periodic||'';}
     }else if(original)frame=StructureSetup.frame(original,index+(segment?.firstFrame||1)-1);
     else frame=StructureSetup.frame(CPData.read(ref.raw,{name:ref.name}),index);
-    if(ref!==trajectory)return;
+    if(ref!==trajectory||index!==currentFrame)return;
     setup(frame,{name:ref.name,file:ref.file,frames:ref.frames,dir:active?.file?.dir,text:active?.file?.text},index,scene,active?.rec?.options?.atomStyle);
   }
   async function open(mode){

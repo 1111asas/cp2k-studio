@@ -40,8 +40,14 @@ window.StudioTimeline=(()=>{
     let ctx;try{ctx=context();}catch{return [];}
     return metrics(ctx).map(({key,label,unit})=>({key,label,unit}));
   }
-  async function extreme(metric,maximum=true){
-    const ctx=context(),{key,label,unit,points}=CPTimeline.findMetric(metrics(ctx),metric);
+  async function extreme(metric,maximum=true,signal){
+    const ctx=context();
+    if(!ctx.demo&&window.StudioAnalysis22?.available()&&ctx.record?.runType!=='REFTRAJ'){
+      const original=source,r=await StudioAnalysis22.matched(metric,maximum,ctx.ref,signal);
+      if(signal?.aborted||source!==original||context().ref!==ctx.ref)throw Error('当前数据已切换，已取消定位。');
+      await locate(r.frame);return r;
+    }
+    const {key,label,unit,points}=CPTimeline.findMetric(metrics(ctx),metric);
     const reference=key==='distance'&&ctx.record.runType==='REFTRAJ';
     const result=CPTimeline.extreme(reference?Array.from({length:ctx.ref.frames},(_,i)=>i+1):ctx.ref.steps,points,maximum);
     await locate(result.frame);
@@ -59,6 +65,7 @@ window.StudioTimeline=(()=>{
     btn.title='暂停';btn.innerHTML=icon('pause');icons();
     let busy=false;
     const tick=async first=>{
+      if(typeof window!=='undefined'&&window.StudioRenderGate?.blocked)return;
       if(busy)return;
       if((demo?sampleMeta:trajectory)!==ref)return stop();
       const n=CPTimeline.next((demo?previewFrame:currentFrame)+1,state(ref),first);

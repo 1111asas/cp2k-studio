@@ -97,13 +97,18 @@ module.exports=async({app,run,click,ready,wait,assert,capture})=>{
     await run("$('chat-access-assistant').value='ask';$('chat-access-assistant').dispatchEvent(new Event('change'))");
     await ready("!$('chat-access-assistant').disabled&&$('chat-access-assistant').value==='ask'");
     calls.push(['studio_appearance',{accent:'#a9dafc'}],['studio_structure_create',{name:'QA molecule',atoms:[
-      {element:'O',x:0,y:0,z:0},{element:'H',x:0.96,y:0,z:0},{element:'H',x:-0.24,y:0.93,z:0}]}],['studio_structure_get',{}]);
-    await run("$('question').value='调整主色并在工作台中创建结构';$('send').click()");
+      {element:'O',x:0,y:0,z:0},{element:'H',x:0.96,y:0,z:0},{element:'H',x:-0.24,y:0.93,z:0}]}],['studio_structure_get',{}],
+      ['studio_call',{name:'studio_structure_rules',args:{operation:'save',name:'sampleH',rule:{element:'H'}}}],
+      ['studio_workflow',{operation:'templates'}]);
+    await run("$('question').value='调整主色，创建结构，保存氢原子分组并查看工作流模板';$('send').click()");
     await ready('!waiting&&messages.length===2');
     assert.equal(await run("StudioAppearance.inspect().accent"),'#a9dafc');
     assert.equal(await run('page'),'modeling');
     assert.equal(await run('StudioModeling.getViewer().getScene().symbols.join("")'),'OHH');
-    assert.equal(await run("document.querySelectorAll('.chat-steps li').length"),3);
+    assert.equal(await run("document.querySelectorAll('.chat-steps li').length"),5);
+    assert.equal(await run('StudioModeling.summary().rules.sampleH.element'),'H');
+    assert.match(JSON.stringify(requests.at(-1).messages),/geo_energy/);
+    console.log('PASS Agent rule selection, workflow templates and model readback');
     assert.equal(await run("document.querySelectorAll('.chat-steps li.failed').length"),0);
     assert.equal(await run(`(()=>{const n=document.createElement('span');renderChatText(n,'\\x60\\x60\\x60python\\nprint(123)\\n\\x60\\x60\\x60');return n.querySelector('.chat-code-number')?.textContent})()`),'123');
     console.log('PASS natural-language sidebar → loopback model → live Pi tools → application accent and 3D model readback');

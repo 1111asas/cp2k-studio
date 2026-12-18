@@ -14,7 +14,7 @@ function access(name,args={}){
   if(name==='studio_identify_folder')return 'system';
   if(name==='studio_layout'&&!args.patch||name==='studio_trajectory'&&!args.mode||
      name==='studio_viewer'&&['state','image'].includes(args.method)||
-     name==='studio_workflow'&&['get','check'].includes(args.operation)||
+     name==='studio_workflow'&&['get','check','templates','results','export'].includes(args.operation)||
      name==='studio_timeline'&&args.action==='state'||name==='studio_structure_draft'&&!args.apply)return 'read';
   if(t.annotations?.openWorldHint||t.annotations?.destructiveHint)return 'system';
   return t.annotations?.readOnlyHint?'read':'edit';
@@ -83,11 +83,15 @@ function createHost({app,handler,dialog,getWindow,terminal,dispatch}){
     const mode=origin==='manual'?'ask':permissions[origin];
     if(mode==='read'&&required!=='read')throw Error('当前权限为仅查看。');
     if(required==='system'&&mode!=='full'){
-      const summary=JSON.stringify(args,null,2);
+      const preview=name==='studio_launch'&&args.text?.length>6000?
+         {...args,text:args.text.slice(0,3400)+'\n… 输入共 '+args.text.length+' 字符，省略中间部分 …\n'+args.text.slice(-1200)}:args;
+       const summary=JSON.stringify(preview,null,2);
       const detail=name==='studio_execute'?'脚本可以访问本机文件、网络及程序。\n'+args.language+'\n'+args.code:summary;
       await authorizeOrigin(origin,name,detail);
     }
     signal?.throwIfAborted();
+    const stream=name==='studio_data'&&args.saveTo&&['series','log'].includes(args.kind)
+      ?require('./analysis22.cjs').create(args.saveTo,args.overwrite===true):null;
     const record={time:Date.now(),origin,name,state:'running'};
     events.unshift(record);events.length=Math.min(120,events.length);
     try{
@@ -114,24 +118,28 @@ function createHost({app,handler,dialog,getWindow,terminal,dispatch}){
         }
       }else if(['studio_terminals','studio_terminal_write','studio_terminal_read'].includes(name))out=await terminal(name,args);
       else{
-        out=await dispatch({...a,origin,workflowContext},origin==='mcp',signal);
+        out=await dispatch({...a,...(stream?{args:{...args,_analysisStream:stream.id}}:{}),origin,workflowContext},origin==='mcp',signal);
         signal?.throwIfAborted();
         if(out&&out._saveTo){
-          const {targetPath,overwrite,content}=out._saveTo;
+          const {targetPath,overwrite,content,streamId}=out._saveTo;
           delete out._saveTo;
           if(!['studio_data','studio_trajectory'].includes(name)||!args.saveTo||targetPath!==args.saveTo||
-             !!overwrite!==(args.overwrite===true)||typeof content!=='string'||required!=='system')
+             !!overwrite!==(args.overwrite===true)||(streamId!=null?streamId!==stream?.id:typeof content!=='string')||required!=='system')
             throw Error('导出目标或覆盖选项与授权请求不一致。');
           if(permissions[origin]==='read'||mode==='full'&&permissions[origin]!=='full')throw Error('导出权限已收回。');
-          await f.mkdir(path.dirname(targetPath),{recursive:true});
           signal?.throwIfAborted();
-          await f.writeFile(targetPath,content,{flag:overwrite?'w':'wx',encoding:'utf8'});
-          out.savedTo=targetPath;out.savedBytes=Buffer.byteLength(content,'utf8');
+          if(streamId)Object.assign(out,await stream.finish());
+          else{
+            await f.mkdir(path.dirname(targetPath),{recursive:true});
+            signal?.throwIfAborted();
+            await f.writeFile(targetPath,content,{flag:overwrite?'w':'wx',encoding:'utf8'});
+            out.savedTo=targetPath;out.savedBytes=Buffer.byteLength(content,'utf8');
+          }
         }
       }
       record.state='completed';return out??{ok:true};
     }catch(e){record.state='failed';throw e;}
-    finally{record.elapsedMs=Date.now()-record.time;}
+    finally{if(stream)await stream.discard();record.elapsedMs=Date.now()-record.time;}
   }
   handler('workflowAction',(name,args,origin,workflowContext)=>{
     if(!['mcp','assistant','manual'].includes(origin))origin='manual';

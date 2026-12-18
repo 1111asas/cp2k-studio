@@ -156,52 +156,104 @@
 .frame-line:before,.frame-line:after{content:"";position:absolute;left:var(--cx);background:currentColor}
 .frame-line:before{top:0;bottom:0;width:1px;opacity:.5}
 .frame-line:after{top:var(--cy);width:7px;height:7px;border-radius:50%;box-shadow:0 0 0 2px #101629aa;transform:translate(-50%,-50%)}
-:root[data-finish=glass] .frame-card{
-  --card-ink:#f7fbff;--base:#141b2be8;--tint:#223660;--sky:#8ddaff;--edge-light:#597dff;--halo:#3754fc;--glint:#894dff;
+/* Frame indicators, workflow summaries and their editors share the same optical layers. */
+:root :where(.frame-card,.wf-kpi){
+  --card-alpha:var(--studio-glass-alpha,91%);--card-blur:var(--studio-glass-blur,24px);--card-power:var(--studio-glass-power,93%);
+  --card-base:#141b2b;--card-ink:#f7fbff;--card-tint:#223660;
+  --card-light:#8ddaff;--card-main:#597dff;--card-halo:#3754fc;--card-glint:#894dff;
+}
+:root :where(.frame-card[data-curve=energy],.wf-kpi-warm){
+  --card-base:#f6f2f3;--card-ink:#201d31;--card-tint:#c3cdfb;
+  --card-light:#ffcd82;--card-main:#ffb56e;--card-halo:#f688da;--card-glint:#d761ff;
+}
+:root :where(.frame-card:is([data-curve=kineticEnergy],[data-curve=secondsPerStep]),.wf-kpi-cyan){
+  --card-base:#111f24;--card-tint:#345057;
+  --card-light:#398bce;--card-main:#5bc1bb;--card-halo:#87f5d7;--card-glint:#274cde;
+}
+:root[data-palette=frostlight] :where(.frame-card,.wf-kpi):where(:not([data-curve=energy],.wf-kpi-warm)){
+  --card-base:#f4f8fe;--card-ink:#162235;--card-tint:#cfe0ff;
+  --card-light:#9cd8ff;--card-main:#8ebaff;--card-halo:#a4c4ff;--card-glint:#c2b5ff;
+}
+:root[data-palette=frostlight] :where(.frame-card:is([data-curve=kineticEnergy],[data-curve=secondsPerStep]),.wf-kpi-cyan){
+  --card-base:#effbf9;--card-tint:#cff2eb;--card-light:#8ccaf4;--card-main:#6ed1c9;--card-halo:#79edce;--card-glint:#91baff;
+}
+:root .frame-card.wb-custom{
+  --card-base:var(--wb-base);--card-main:var(--wb-main);--card-light:var(--wb-light);--card-ink:var(--wb-ink);
+  --card-alpha:var(--wb-alpha);--card-blur:var(--wb-blur);--card-power:var(--wb-power);
+  --spot-x:var(--wb-x);--spot-y:var(--wb-y);--spot-size:var(--wb-size);
+}
+:root .wf-kpi.pn-painted{
+  --card-base:var(--pn-base);--card-main:var(--pn-main);--card-light:var(--pn-light);--card-ink:var(--pn-ink);
+  --card-alpha:var(--pn-alpha);--card-blur:var(--pn-blur);--card-power:var(--pn-power);
+}
+:root :is(.frame-card.wb-custom,.wf-kpi.pn-painted){
+  --card-tint:color-mix(in srgb,var(--card-main) 24%,var(--card-base));
+  --card-halo:color-mix(in srgb,var(--card-main) 88%,var(--card-light));
+  --card-glint:color-mix(in srgb,var(--card-main) 72%,var(--card-base));
+  color:var(--card-ink);
+}
+:root[data-finish=glass] :is(.frame-card,.wf-kpi){
   color:var(--card-ink);border-color:#eef5ff3b;
-  backdrop-filter:blur(24px) saturate(140%);
+  backdrop-filter:blur(var(--card-blur)) saturate(140%);
   background:
     linear-gradient(117deg,#ffffff05,#ffffff00 42%,#ffffff09 80%),
-    radial-gradient(ellipse 64% 135% at 59% 18%,var(--tint),transparent 90%),
-    var(--base);
+    radial-gradient(ellipse 64% 135% at 59% 18%,var(--card-tint),transparent 90%),
+    color-mix(in srgb,var(--card-base) var(--card-alpha),transparent);
   box-shadow:inset 0 1px #ffffff1c,inset 0 -1px #ffffff08,0 4px 15px #01041528;
 }
-:root[data-finish=glass] .frame-card:before{
-  content:"";position:absolute;z-index:-1;inset:-18%;filter:blur(14px);opacity:.93;pointer-events:none;
+:root[data-finish=glass] :is(.frame-card,.wf-kpi):before{
+  content:"";position:absolute;z-index:-1;inset:-18%;pointer-events:none;
+  filter:blur(calc(4px + var(--card-blur) * .42));opacity:var(--card-power);
   background:
-    radial-gradient(ellipse 17% 24% at 80% 35%,var(--sky),transparent 97%),
-    radial-gradient(ellipse 29% 49% at 78% 47%,var(--edge-light) 10%,transparent 86%),
-    radial-gradient(ellipse 41% 66% at 75% 78%,var(--halo),transparent 87%),
-    radial-gradient(ellipse 25% 49% at 87% 94%,var(--glint),transparent 90%);
+    radial-gradient(ellipse 17% 24% at 80% 35%,var(--card-light),transparent 97%),
+    radial-gradient(ellipse 29% 49% at 78% 47%,var(--card-main) 10%,transparent 86%),
+    radial-gradient(ellipse 41% 66% at 75% 78%,var(--card-halo),transparent 87%),
+    radial-gradient(ellipse 25% 49% at 87% 94%,var(--card-glint),transparent 90%);
   transition:transform .35s ease-out;
 }
-:root[data-finish=glass] .frame-card:after{
+:root[data-finish=glass] :is(.frame-card,.wf-kpi):after{
   content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
   background:linear-gradient(119deg,#fff0 15%,#ffffff08 38%,#ffffff00 56%,#ffffff0d 90%);
 }
-:root[data-finish=glass] .frame-card[data-curve=energy]{
-  --card-ink:#201d31;--base:#f6f2f3;--tint:#c3cdfb;--sky:#ffcd82;--edge-light:#ffb56e;--halo:#f688da;--glint:#d761ff;
+:root[data-finish=glass] :is(.frame-card[data-curve=energy],.wf-kpi-warm):where(:not(.wb-custom,.pn-painted)){
   border-color:#ffffffb8;
   background:
     radial-gradient(ellipse 66% 60% at 47% 110%,#ffb8c6,transparent),
-    radial-gradient(ellipse 52% 82% at 69% -5%,var(--tint),transparent),
-    linear-gradient(113deg,#f6f2f3 0 35%,#efe1eb 81%,#fef1ea);
+    radial-gradient(ellipse 52% 82% at 69% -5%,var(--card-tint),transparent),
+    linear-gradient(113deg,transparent 35%,#efddea65 81%,#fef1ea6b),
+    color-mix(in srgb,var(--card-base) var(--card-alpha),transparent);
 }
-:root[data-finish=glass] .frame-card[data-curve=energy] .frame-label span{background:#ffffff78}
-:root[data-finish=glass] .frame-card[data-curve=energy] .frame-line:after{box-shadow:0 0 0 2px #fff9}
-:root[data-finish=glass] .frame-card:is([data-curve=kineticEnergy],[data-curve=secondsPerStep]){
-  --base:#111f24;--tint:#345057;--sky:#398bce;--edge-light:#5bc1bb;--halo:#87f5d7;--glint:#274cde;
-}
-:root[data-finish=glass] .frame-card:is([data-curve=kineticEnergy],[data-curve=secondsPerStep]):before{
+:root[data-finish=glass] .frame-card[data-curve=energy]:not(.wb-custom) .frame-label span{background:#ffffff78}
+:root[data-finish=glass] .frame-card[data-curve=energy]:not(.wb-custom) .frame-line:after{box-shadow:0 0 0 2px #fff9}
+:root[data-finish=glass] :is(.frame-card:is([data-curve=kineticEnergy],[data-curve=secondsPerStep]),.wf-kpi-cyan):where(:not(.wb-custom,.pn-painted)):before{
   background:
     radial-gradient(ellipse 15% 65% at 43% 18%,#b7e6db4d,transparent),
-    radial-gradient(ellipse 25% 48% at 64% 69%,var(--halo),transparent 98%),
-    radial-gradient(ellipse 33% 47% at 78% 90%,var(--glint),transparent 77%),
-    radial-gradient(ellipse 29% 45% at 87% 41%,var(--sky),transparent 80%),
-    radial-gradient(ellipse 34% 50% at 65% 103%,var(--edge-light),transparent 86%);
+    radial-gradient(ellipse 25% 48% at 64% 69%,var(--card-halo),transparent 98%),
+    radial-gradient(ellipse 33% 47% at 78% 90%,var(--card-glint),transparent 77%),
+    radial-gradient(ellipse 29% 45% at 87% 41%,var(--card-light),transparent 80%),
+    radial-gradient(ellipse 34% 50% at 65% 103%,var(--card-main),transparent 86%);
 }
-:root[data-finish=glass] .frame-card:hover:before{transform:translate(-2%,-2%) scale(1.035)}
+:root[data-finish=glass] :is(.frame-card.wb-custom,.wf-kpi.pn-painted):before{
+  --x:var(--spot-x,77%);--y:var(--spot-y,39%);--size:var(--spot-size,43%);
+  background:
+    radial-gradient(ellipse calc(var(--size)*.42) calc(var(--size)*.63) at var(--x) var(--y),var(--card-light),transparent 94%),
+    radial-gradient(ellipse calc(var(--size)*.72) calc(var(--size)*1.16) at calc(var(--x) - 2%) calc(var(--y) + 12%),var(--card-main) 10%,transparent 89%),
+    radial-gradient(ellipse var(--size) calc(var(--size)*1.55) at calc(var(--x) - 6%) calc(var(--y) + 39%),var(--card-halo),transparent 90%),
+    radial-gradient(ellipse 24% 49% at calc(var(--x) + 9%) calc(var(--y) + 54%),var(--card-glint),transparent 92%);
+}
+:root[data-palette=frostlight][data-finish=glass] :is(.frame-card,.wf-kpi){border-color:#ffffffbd;box-shadow:inset 0 1px #ffffff87,0 6px 18px #3c588416}
+:root[data-finish=glass] :is(.frame-card,.wf-kpi):hover:before{transform:translate(-2%,-2%) scale(1.035)}
 :root[data-finish=glass] .frame-card:enabled:active{color:var(--card-ink)!important}
-:root[data-finish=frost] .frame-card{background:linear-gradient(120deg,#ffffff08,transparent 65%),var(--dock)}
-:root[data-finish=solid] .frame-card{box-shadow:none}
-@media(prefers-reduced-motion:reduce){.frame-card:before,.frame-label span{transition:none!important}}
+:root[data-finish=frost] :is(.frame-card,.wf-kpi){background:linear-gradient(120deg,#ffffff08,transparent 65%),var(--dock);backdrop-filter:blur(16px)}
+:root[data-finish=frost] :is(.frame-card.wb-custom,.wf-kpi.pn-painted){
+  background:linear-gradient(120deg,#ffffff0a,transparent 65%),radial-gradient(ellipse 64% 160% at 98% 8%,color-mix(in srgb,var(--card-main) calc(var(--card-power) * .3),transparent),transparent 94%),color-mix(in srgb,var(--card-base) var(--card-alpha),transparent);
+  backdrop-filter:blur(var(--card-blur));
+}
+:root[data-finish=solid] :is(.frame-card,.wf-kpi){backdrop-filter:none;box-shadow:none}
+:root[data-finish=solid] :is(.frame-card.wb-custom,.wf-kpi.pn-painted){background:color-mix(in srgb,var(--card-base) 75%,var(--card-main))}
+@media(prefers-reduced-motion:reduce){.frame-card:before,.wf-kpi:before,.frame-label span{transition:none!important}}
+@media(prefers-reduced-transparency:reduce){
+  :root[data-finish] :is(.frame-card,.wf-kpi){backdrop-filter:none!important;background:var(--dock)!important}
+  :root[data-finish=glass] :is(.frame-card,.wf-kpi),:root[data-finish] :is(.frame-card.wb-custom,.wf-kpi.pn-painted){background:var(--card-base)!important}
+  :root[data-finish] :is(.frame-card,.wf-kpi):before,:root[data-finish] :is(.frame-card,.wf-kpi):after{display:none}
+}

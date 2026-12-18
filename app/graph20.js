@@ -109,13 +109,208 @@ window.StudioGraphs=(()=>{
   function templates(){
     try{const entries=JSON.parse(localStorage.getItem(templateKey));return Array.isArray(entries)?entries:[];}catch{return [];}
   }
+  // Embedded single-axis charts share the graph editor's palette, reduction and export.
+  function inline(view,series,options){
+    const {readout,xLabel,yLabel,title,radial,cutoff}=options;
+    const lines=series.map((s,i)=>({...tidy(s,i),dash:i?'dash':'solid'}));
+    const base={xlabel:xLabel,left:yLabel,font:12,family:'Segoe UI',grid:true,legend:true};
+    const cfg={...base};
+    let full,range,axes,drag,frame,hit,hover,cancelled=false;
+    const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
+    const compact=v=>!v?'0':Math.abs(v)>=1e5||Math.abs(v)<.0001?v.toExponential(2):num(v,6);
+    const ticks=(a,b,count)=>{
+      const rough=(b-a)/count,power=10**Math.floor(Math.log10(rough));
+      const step=([1,2,2.5,5,10].find(f=>f*power>=rough)||10)*power;
+      const out=[];
+      for(let i=0;i<24;i++){
+        const v=(Math.ceil(a/step-1e-8)+i)*step;
+        if(v>b+step*1e-8)break;
+        out.push(v);
+      }
+      return out;
+    };
+    const style=()=>getComputedStyle(view);
+    const color=(s,i)=>s.localColor||(i?style().getPropertyValue('--ta-second').trim():style().getPropertyValue('--accent').trim())||colors[i];
+    const clearHover=()=>{
+      hover=null;hit=null;view.querySelector('.ta-cursor')?.remove();
+      readout.textContent='悬停读数　·　拖框放大　·　双击复位';
+    };
+    function bounds(){
+      let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+      for(const s of lines){
+        let prev=-Infinity;s.ordered=true;
+        for(const p of s.points){
+          if(p.x<prev)s.ordered=false;prev=p.x;
+          x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y);
+        }
+      }
+      if(radial){x0=0;x1=cutoff;}
+      else if(x0===x1){x0-=.5;x1+=.5;}
+      const pad=y1===y0?Math.max(.1,Math.abs(y1)*.1):(y1-y0)*.07;
+      y0=y0>=0&&(radial||y0<=pad)?0:y0-pad;
+      full={x:[x0,x1],y:[y0,y1+pad]};range=full;
+    }
+    const lower=(points,value)=>{
+      let lo=0,hi=points.length;
+      while(lo<hi){const k=(lo+hi)>>>1;if(points[k].x<value)lo=k+1;else hi=k;}
+      return lo;
+    };
+    function draw(){
+      if(cancelled||!view.isConnected)return;
+      const w=view.clientWidth,h=view.clientHeight;
+      if(!w||!h)return;
+      clearHover();drag=null;
+      const f=Math.min(cfg.font,Math.max(10,Math.floor((h-23)/6))),[a,b]=range.x,[c,d]=range.y;
+      const yt=ticks(c,d,clamp(cfg.ticks?cfg.ticks-1:Math.floor((h-64)/(f+20)),2,Math.max(2,Math.min(10,Math.floor(h/(f+9))))));
+      const xt=ticks(a,b,clamp(cfg.ticks?cfg.ticks-1:Math.floor((w-92)/(f*5.7)),2,Math.max(2,Math.min(12,Math.floor(w/(f*4.5))))));
+      const left=Math.max(36,...yt.map(v=>compact(v).length*f*.62+13));
+      const right=w-Math.max(22,compact(b).length*f*.32+5),top=f+19,bottom=h-f*2-16;
+      const W=right-left,H=bottom-top;
+      if(W<15||H<15){axes=null;view.textContent='请放大绘图区或收起摘要。';return;}
+      const X=x=>left+(x-a)/(b-a)*W,Y=y=>bottom-(y-c)/(d-c)*H;
+      const ix=x=>a+(x-left)/W*(b-a),iy=y=>c+(bottom-y)/H*(d-c);
+      axes={X,Y,ix,iy,left,right,top,bottom};
+      const fg=style().color,grid=style().getPropertyValue('--line').trim()||'#52657a';
+      const text=(x,y,v,align='middle',attr='')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+align+'" '+attr+'>'+esc(v)+'</text>';
+      const path=(d,s,opacity=1)=>'<path d="'+d+'" fill="none" stroke="'+s+'" opacity="'+opacity+'"/>';
+      let svg='<svg xmlns="http://www.w3.org/2000/svg" class="ta-chart" role="img" aria-label="'+esc(title+' · '+cfg.left)+'" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" font-size="'+f+'" font-family="'+esc(cfg.family)+', Microsoft YaHei UI, sans-serif" fill="'+fg+'"><defs><clipPath id="ta-clip"><rect x="'+(left-1)+'" y="'+top+'" width="'+(W+2)+'" height="'+(H+2)+'"/></clipPath></defs>';
+      svg+=text(5,f+3,tag(cfg.left,Math.max(9,Math.floor((w-145)/f))),'start','font-weight="550"');
+      svg+=text(left+W/2,h-3,tag(cfg.xlabel,Math.floor(W/f)));
+      for(const v of yt){
+        const y=Y(v);
+        if(cfg.grid)svg+=path('M'+left+' '+y+'H'+right,grid,.53);
+        svg+=text(left-9,y+.34*f,compact(v),'end')+path('M'+left+' '+y+'h-4',fg,.65);
+      }
+      for(const v of xt){
+        const x=X(v);
+        if(cfg.grid)svg+=path('M'+x+' '+top+'V'+bottom,grid,.31);
+        svg+=text(x,bottom+f+6,compact(v))+path('M'+x+' '+bottom+'v4',fg,.65);
+      }
+      svg+=path('M'+left+' '+top+'V'+bottom+'H'+right,fg,.55);
+      let cursor=w-9;
+      for(let i=lines.length-1;i>=0;i--){
+        const line=lines[i],stroke=color(line,i);
+        if(cfg.legend&&w>=290){
+          const label=tag(line.name,Math.max(4,Math.floor((w*.5/lines.length-24)/f)));
+          const size=Math.ceil([...label].reduce((n,ch)=>n+(/[^\x00-\x7f]/.test(ch)?1:.62),0)*f);
+          svg+=text(cursor,f+3,label,'end');cursor-=size+6;
+          svg+='<path d="M'+cursor+' '+(f*.7)+'h-18" stroke="'+stroke+'" stroke-width="2.5" stroke-dasharray="'+(dashes[line.dash]||'none')+'"/>';cursor-=34;
+        }
+        const points=line.points,lo=line.ordered?Math.max(0,lower(points,a)-1):0,hi=line.ordered?Math.min(points.length,lower(points,b)+2):points.length;
+        const windowed=lo===0&&hi===points.length?points:points.slice(lo,hi);
+        line.display=GraphMath.reduce(windowed,Math.max(160,Math.round(W*2)));
+        svg+='<g clip-path="url(#ta-clip)" fill="'+stroke+'" opacity="'+line.alpha+'">';
+        for(const part of GraphMath.segments(line.display)){
+          if(part.length===1||line.dash==='points'){
+            for(const p of part)svg+='<circle cx="'+X(p.x)+'" cy="'+Y(p.y)+'" r="'+Math.max(2,line.width)+'"/>';
+          }else svg+='<polyline fill="none" stroke="'+stroke+'" stroke-width="'+line.width+'" stroke-dasharray="'+(dashes[line.dash]||'none')+'" stroke-linecap="round" stroke-linejoin="round" points="'+part.map(p=>X(p.x).toFixed(2)+','+Y(p.y).toFixed(2)).join(' ')+'"/>';
+        }
+        svg+='</g>';
+      }
+      view.innerHTML=svg+'</svg>';
+    }
+    function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(draw);}
+    const reset=()=>{range=full;draw();};
+    const point=e=>{
+      const rect=view.getBoundingClientRect();
+      return {x:clamp(e.clientX-rect.left,axes.left,axes.right),y:clamp(e.clientY-rect.top,axes.top,axes.bottom)};
+    };
+    function nearest(p){
+      let best=Infinity;hit=null;
+      for(const [i,line] of lines.entries()){
+        const pts=line.ordered?line.points:line.display;
+        const j=line.ordered?lower(pts,axes.ix(p.x)):0;
+        const start=Math.max(0,j-1),end=line.ordered?Math.min(pts.length,j+1):pts.length;
+        for(let k=start;k<end;k++){
+          const v=pts[k],x=axes.X(v.x),y=axes.Y(v.y),d=(x-p.x)**2+(y-p.y)**2;
+          if(x<axes.left||x>axes.right||y<axes.top||y>axes.bottom||d>=best)continue;
+          best=d;hit={x,y,v,line,i};
+        }
+      }
+      if(!hit)return clearHover();
+      const {v,line,x,y,i}=hit;
+      view.querySelector('.ta-cursor')?.remove();
+      const col=color(line,i);
+      view.querySelector('svg').insertAdjacentHTML('beforeend','<g class="ta-cursor"><path d="M'+x+' '+axes.top+'V'+axes.bottom+'" stroke="'+col+'" stroke-dasharray="4 4" opacity=".75"/><circle cx="'+x+'" cy="'+y+'" r="3.5" fill="'+col+'" stroke="'+style().color+'"/></g>');
+      readout.textContent=line.name+'　·　'+cfg.xlabel+' '+num(v.x,8)+'　·　'+cfg.left+' '+num(v.y,8);
+      return hit;
+    }
+    view.onpointerdown=e=>{
+      if(!axes||e.button!==0)return;
+      drag={...point(e),id:e.pointerId};view.setPointerCapture(e.pointerId);clearHover();
+    };
+    view.onpointermove=e=>{
+      if(!axes)return;
+      const p=point(e);
+      if(!drag){
+        if(!hover)requestAnimationFrame(()=>{if(hover&&!cancelled&&!drag)nearest(hover);hover=null;});
+        hover=p;return;
+      }
+      view.querySelector('.ta-box')?.remove();
+      view.querySelector('svg').insertAdjacentHTML('beforeend','<rect class="ta-box" x="'+Math.min(p.x,drag.x)+'" y="'+Math.min(p.y,drag.y)+'" width="'+Math.abs(p.x-drag.x)+'" height="'+Math.abs(p.y-drag.y)+'" fill="currentColor" fill-opacity=".12" stroke="currentColor"/>');
+    };
+    view.onpointerup=e=>{
+      if(!drag||e.pointerId!==drag.id)return;
+      const p=point(e),start=drag;drag=null;view.querySelector('.ta-box')?.remove();
+      const dx=Math.abs(p.x-start.x),dy=Math.abs(p.y-start.y);
+      if(dx<5&&dy<5){nearest(p);return;}
+      const next={...range};
+      if(dx>=5)next.x=[axes.ix(Math.min(start.x,p.x)),axes.ix(Math.max(start.x,p.x))];
+      if(dy>=5)next.y=[axes.iy(Math.max(start.y,p.y)),axes.iy(Math.min(start.y,p.y))];
+      if(['x','y'].every(k=>next[k][1]-next[k][0]>(full[k][1]-full[k][0])*1e-10)){range=next;draw();}
+    };
+    view.onpointercancel=view.onlostpointercapture=()=>{drag=null;view.querySelector('.ta-box')?.remove();};
+    view.onpointerleave=()=>{if(!drag)clearHover();};
+    view.ondblclick=reset;
+    function editor(){
+      launch(lines.map((s,i)=>({...s,color:color(s,i),inlineIndex:i})),{...options,style:cfg,
+        bounds:range===full?{}:{x:range.x,left:range.y},
+        apply:(next,curves,limits)=>{
+          Object.assign(cfg,{xlabel:next.xlabel,left:next.left||yLabel,grid:next.grid,legend:next.legend,font:next.font,ticks:next.ticks,family:next.family});
+          const heading=view.parentElement.querySelector('.ta-plot-head strong');
+          if(heading){heading.textContent=next.title||title;heading.title=heading.textContent;}
+          for(const line of curves){
+            const s=lines[line.inlineIndex];if(!s)continue;
+            Object.assign(s,{name:line.name,localColor:line.color,width:line.width,dash:line.dash,alpha:line.alpha});
+          }
+          range={x:limits.x||full.x,y:limits.left||full.y};draw();
+        }});
+    }
+    async function save(){
+      const svg=view.querySelector('svg')?.cloneNode(true);
+      if(!svg)return;
+      svg.querySelector('.ta-box')?.remove();svg.querySelector('.ta-cursor')?.remove();
+      const bg=style().getPropertyValue('--dock').trim()||'#162033';
+      svg.insertAdjacentHTML('afterbegin','<rect width="100%" height="100%" fill="'+bg+'"/>');
+      svg.insertAdjacentHTML('afterbegin','<title>'+esc(title)+'</title>');
+      await api.save(title.replace(/[\\/:*?"<>|]/g,'_')+'.svg',new XMLSerializer().serializeToString(svg));
+    }
+    view.oncontextmenu=e=>{
+      e.preventDefault();e.stopPropagation();
+      const nearestHit=axes&&nearest(point(e));
+      const items=[['sliders-horizontal','编辑曲线与坐标轴',editor],['scan','恢复全图',reset],['download','导出当前图 · SVG',save]];
+      if(nearestHit?.line.pick)items.push(['locate','定位对应结构',()=>nearestHit.line.pick(nearestHit.v.x)]);
+      if(window.StudioPanes?.detach)items.push(['panels-top-left','在独立窗口查看',()=>StudioPanes.detach('ta-chart')]);
+      if(window.StudioPanes?.edit)items.push(null,['palette','面板外观',()=>StudioPanes.edit('ta-chart')]);
+      StudioWorkbench.menu(e.clientX,e.clientY,items);
+    };
+    const observer=new ResizeObserver(schedule);observer.observe(view);
+    const theme=new MutationObserver(schedule);theme.observe(view.parentElement,{attributes:true,attributeFilter:['style','class']});theme.observe(document.documentElement,{attributes:true,attributeFilter:['data-palette','data-finish','style']});
+    bounds();draw();
+    return {editor,reset,save,update(rows){
+      rows.forEach((row,i)=>{lines[i].points=row.points;});bounds();draw();
+    },dispose(){cancelled=true;cancelAnimationFrame(frame);observer.disconnect();theme.disconnect();}};
+  }
   let active;
   function launch(series,options={},compare=false){
     const list=series.map(tidy);
+    if(options.apply)for(const [i,s] of list.entries()){
+      const src=series[i];Object.assign(s,{width:src.width,dash:src.dash,alpha:src.alpha});
+    }
     active?.close();const dialog=document.createElement('dialog');dialog.id='graph20';active=dialog;
     const cfg={title:options.title||'',xlabel:options.xLabel||list[0]?.xLabel||'X',
-      left:options.yLabel||'',right:'',font:16,family:'Segoe UI',ticks:6,paper:false,grid:true};
-    let selected=0,range={},axes=null,drag=null,pairs=[],section='',destroyed=false,pairEpoch=0,tabEpoch=0;
+      left:options.yLabel||'',right:'',font:16,family:'Segoe UI',ticks:6,paper:false,grid:true,legend:true,...options.style};
+    let selected=0,range={...options.bounds},axes=null,drag=null,pairs=[],section='',destroyed=false,pairEpoch=0,tabEpoch=0;
     const selectedLine=()=>list[selected];
     const sources=[],inputs=[],models=[],logs=[];
     const el=k=>dialog.querySelector('#gs-'+k);
@@ -126,12 +321,17 @@ window.StudioGraphs=(()=>{
     const close=()=>dialog.close();
     dialog.innerHTML=`<header><nav>${[['plot','科研绘图'],['logs','算例曲线'],['models','并排结构'],['inputs','输入差异']].map(([key,text])=>`<button data-gtab="${key}">${text}</button>`).join('')}</nav>
       <span class="push"></span>${button('import','添加文件','folder-open')}<button class="icon" id="gs-close" title="关闭">${icon('x')}</button></header>
-      <div id="gs-body"></div><footer><span id="gs-notice" role="status"></span><span class="push"></span><div id="gs-output">
+      <div id="gs-body"></div><footer><span id="gs-notice" role="status"></span><span class="push"></span><div id="gs-output">${options.apply?button('apply-style','应用外观到分析页','check'):''}
         ${select('format',{svg:'SVG · 矢量图',png:'PNG · 3200 px',pdf:'PDF · 高清位图',xlsx:'Excel · 曲线数据'},'svg')}${button('export','导出','download')}</div></footer>`;
     document.body.append(dialog);
     function clearModels(){pairEpoch++;pairs.forEach(p=>p.viewer.dispose());pairs=[];}
     dialog.addEventListener('close',()=>{document.dispatchEvent(new Event('wb-refresh'));destroyed=true;clearModels();dialog.remove();if(active===dialog)active=null;},{once:true});
     click('close',close);
+    if(options.apply)click('apply-style',()=>{
+      if(list.length!==series.length||list.some((s,i)=>s.inlineIndex!==i||s.axis!=='left'||!s.visible))
+        throw Error('分析页仅使用原始曲线和共用左轴。请恢复曲线和左轴，或在这里直接导出。');
+      options.apply(cfg,list,range);close();
+    });
     dialog.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();close();}};
     const table=(head,rows)=>`<div class="gs-table"><table><thead><tr>${head.map(h=>'<th>'+esc(h)+'</th>').join('')}</tr></thead><tbody>${rows.map(r=>'<tr>'+r.map(v=>'<td>'+esc(v??'—')+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`;
     for(const b of dialog.querySelectorAll('[data-gtab]'))b.onclick=guard(()=>tab(b.dataset.gtab));
@@ -162,11 +362,11 @@ window.StudioGraphs=(()=>{
       if(!list.length){el('body').innerHTML=empty('添加计算日志、能量文件或数值表');click('pick',()=>el('import').click());return;}
       const s=selectedLine(),tpl=templates();
       el('body').innerHTML=`<section class="gs-layout"><div class="gs-canvas">
-        <div class="gs-toolbar">${button('reset','全图','scan')}<span id="gs-status"></span><span class="push"></span>
+        <div class="gs-toolbar">${button('reset','全图','scan')}${button('edit-toggle','样式','panel-right')}<span id="gs-status"></span><span class="push"></span>
           <button class="icon" title="切换白底 / 深色" id="gs-theme">${icon(cfg.paper?'moon':'sun')}</button></div>
         <div id="gs-view" title="拖动框选放大，双击恢复。单击数据点查看对应结构。"></div>
         <div id="gs-readout"></div><div id="gs-stats"></div>
-      </div><aside id="gs-editor">
+      </div><div id="gs-divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="样式栏宽度" title="拖动调整宽度，双击恢复"></div><aside id="gs-editor">
       <div class="gs-label">曲线</div>
       <div id="gs-series">${list.map((r,i)=>`<div class="gs-series-row" data-i="${i}" data-active="${i===selected}">
         <button data-visibility title="显示或隐藏">${icon(r.visible?'eye':'eye-off')}</button><button data-choose title="${esc(r.name)}"><i style="background:${r.color}"></i><span>${esc(r.name)}</span></button>
@@ -183,12 +383,32 @@ window.StudioGraphs=(()=>{
       ${Object.entries({title:'图标题',xlabel:'横轴',left:'左轴',right:'右轴'}).map(([k,v])=>field(v,`<input id="gs-${k}" maxlength="100" value="${esc(cfg[k])}">`)).join('')}
       ${field('字体',select('family',{'Segoe UI':'Segoe UI',Arial:'Arial','Times New Roman':'Times New Roman',Consolas:'Consolas'},cfg.family))}
       ${field('字号',number('font',cfg.font,11,24,1))}${field('刻度数',number('ticks',cfg.ticks,3,10,1))}
-      ${field('网格',`<input id="gs-grid" type="checkbox" ${cfg.grid?'checked':''}>`)}</div>
+      ${field('网格',`<input id="gs-grid" type="checkbox" ${cfg.grid?'checked':''}>`)}
+      ${field('图例',`<input id="gs-legend" type="checkbox" ${cfg.legend?'checked':''}>`)}</div>
       <div id="gs-range"></div>${button('bounds','应用范围')}</details>
       <details><summary>绘图模板</summary><div class="gs-add"><input id="gs-template" placeholder="模板名称" maxlength="36">${button('save','保存')}</div>
       ${tpl.length?`<div class="gs-add"><select id="gs-templates">${tpl.map((t,i)=>opt(i,t.name)).join('')}</select>${button('load','应用')}${button('delete','','trash-2')}</div>`:''}</details>
       </aside></section>`;
 
+      const pane=el('editor').parentElement,divider=el('divider'),toggle=el('edit-toggle');
+      const resize=w=>{
+        const width=Math.round(Math.max(244,Math.min(495,w,pane.clientWidth*.58)));
+        dialog.style.setProperty('--gs-width',width+'px');
+      };
+      const drawer=open=>{
+        pane.classList.toggle('gs-wide',!open);toggle.setAttribute('aria-pressed',String(open));
+      };
+      const pref=templateKey+'.editor';
+      try{const w=+localStorage.getItem(pref);if(w)resize(w);}catch{}
+      drawer(true);
+      toggle.onclick=()=>drawer(pane.classList.contains('gs-wide'));
+      divider.onpointerdown=e=>{if(!e.button){e.preventDefault();divider.setPointerCapture(e.pointerId);}};
+      divider.onpointermove=e=>{if(divider.hasPointerCapture(e.pointerId))resize(pane.getBoundingClientRect().right-e.clientX);};
+      const saveWidth=()=>{try{localStorage.setItem(pref,el('editor').clientWidth);}catch{}};
+      divider.onlostpointercapture=saveWidth;
+      divider.ondblclick=()=>{dialog.style.removeProperty('--gs-width');try{localStorage.removeItem(pref);}catch{}};
+      divider.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();resize(el('editor').clientWidth+(e.key==='ArrowLeft'?12:-12));saveWidth();}};
+      el('view').oncontextmenu=e=>{e.preventDefault();drawer(true);el('name').focus();el('name').select();};
       for(const row of el('series').children){
         const i=+row.dataset.i;
         row.querySelector('[data-choose]').onclick=guard(()=>{selected=i;tab('plot');});
@@ -196,7 +416,7 @@ window.StudioGraphs=(()=>{
         row.querySelector('[data-remove]').onclick=guard(()=>{list.splice(i,1);selected=Math.max(0,selected-(selected>=i?1:0));range={};tab('plot');});
       }
       if(sources.length)click('add',()=>{append(sources[+el('source').value].load());tab('plot');});
-      for(const [keys,obj] of [[['name','axis','color','dash','width','alpha'],s],[['title','xlabel','left','right','font','family','grid','ticks'],cfg]]){
+      for(const [keys,obj] of [[['name','axis','color','dash','width','alpha'],s],[['title','xlabel','left','right','font','family','grid','legend','ticks'],cfg]]){
         for(const k of keys)event(k,'change',()=>{
           const input=el(k);
           if(!input.checkValidity()||input.type==='number'&&!input.value)throw Error('请检查数值范围。');
@@ -249,7 +469,7 @@ window.StudioGraphs=(()=>{
         click('load',()=>{
           const {cfg:c,lines}=tpl[+el('templates').value];
           for(const k of ['title','xlabel','left','right'])cfg[k]=String(c[k]||'').slice(0,100);
-          for(const k of ['paper','grid'])cfg[k]=!!c[k];
+          for(const k of ['paper','grid'])cfg[k]=!!c[k];cfg.legend=c.legend!==false;
           if(['Segoe UI','Arial','Times New Roman','Consolas'].includes(c.family))cfg.family=c.family;
           if(Number.isInteger(c.ticks)&&c.ticks>=3&&c.ticks<=10)cfg.ticks=c.ticks;
           if(Number.isInteger(c.font)&&c.font>=11&&c.font<=24)cfg.font=c.font;
@@ -285,7 +505,7 @@ window.StudioGraphs=(()=>{
       };
       const bounds=Object.fromEntries(['x',...sides].map(k=>[k,extent(k)]));
       const f=cfg.font,columns=Math.max(2,Math.floor(1000/(f*15))),maxLegend=columns*4;
-      const legend=lines.slice(0,maxLegend);
+      const legend=cfg.legend?lines.slice(0,maxLegend):[];
       const x0=sides.includes('left')?Math.round(f*6.3+26):40,x1=sides.includes('right')?1040-Math.round(f*6.3+26):1003;
       const y0=(cfg.title?f*2.2:0)+22+Math.ceil(legend.length/columns)*(f+9),y1=600-f*3.6-18;
       const scale=(value,k)=>{
@@ -332,7 +552,11 @@ window.StudioGraphs=(()=>{
       for(const s of lines){
         const coord=(p,k='y')=>scale(p.x,'x').toFixed(2)+' '+scale(p[k],s.axis).toFixed(2);
         svg+=`<g data-curve-line="" fill="${s.color}" opacity="${s.alpha}">`;
-        for(const piece of GraphMath.segments(GraphMath.reduce(s.points))){
+        // Bound mouse picking to what was painted, keeping the full series for export and fitting.
+        const ordered=s.ordered??=s.points.every((p,i,a)=>!i||p.x>=a[i-1].x);
+        const points=ordered&&range.x?s.points.filter((p,i,a)=>(i===0||a[i-1].x<=range.x[1])&&(i===a.length-1||a[i+1].x>=range.x[0])):s.points;
+        s.rendered=GraphMath.reduce(points,Math.max(512,Math.round((x1-x0)*3)));
+        for(const piece of GraphMath.segments(s.rendered)){
           if(piece[0].lo!=null)svg+=`<path d="M${piece.map(p=>coord(p,'lo')).join('L')}L${piece.slice().reverse().map(p=>coord(p,'hi')).join('L')}Z" fill-opacity=".22"/>`;
           if(piece.length===1||s.dash==='points'){
             for(const p of piece)svg+=`<circle cx="${scale(p.x,'x')}" cy="${scale(p.y,s.axis)}" r="${Math.max(2,s.width)}"/>`;
@@ -357,7 +581,7 @@ window.StudioGraphs=(()=>{
       };
       function nearest(p){
         let result=null,best=Infinity;
-        for(const s of axes.lines)for(const point of s.points){
+        for(const s of axes.lines)for(const point of s.rendered){
           if(point.x<axes.bounds.x[0]||point.x>axes.bounds.x[1])continue;
           const x=axes.scale(point.x,'x'),y=axes.scale(point.y,s.axis);
           if(y>axes.y1||y<axes.y0)continue;
@@ -587,5 +811,5 @@ window.StudioGraphs=(()=>{
   function open(){const line=current();launch(line?[line]:[]);}
   function compare(){launch([],{},true);}
   function overlay(series,options={}){launch(series,options);}
-  return {open,compare,overlay,availableCurves,plot};
+  return {open,compare,overlay,inline,availableCurves,plot};
 })();

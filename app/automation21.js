@@ -52,32 +52,50 @@ window.StudioAPI=(()=>{
       views:Object.keys(studioViewNames),workflow:window.StudioTasks?.summary?.()};
   }
   async function run(args,submit,workflowContext,signal){
-    const before=input();
+    const before=input(),independent=args.text!==undefined||args.patch!==undefined;
     if(args.revision&&args.revision!==before.revision)throw Error('草稿已更新，操作取消。');
-    if(taskDocument())throw Error('当前显示已接入任务的输入。请先建立独立草稿。');
-    if(before.errors.length)throw Error(before.errors.join('\n'));
-    const d=readDraft(),c=draft.config,remote=StudioRemote.active(),original=draft,owner=CPWorkflow.workspace(project);
-    if((draft.resumeToken||draft.resumeRemoteId)&&draft.resumeRemoteId!==remote?.id)throw Error('检查点与计算位置不一致。');
+    if(taskDocument()&&!args.text)throw Error('当前显示已接入任务的输入。请先建立独立草稿。');
+    if(!args.text&&before.errors.length)throw Error(before.errors.join('\n'));
+    let d=readDraft(),c=draft.config;
+    const remote=StudioRemote.active(),original=draft,owner=CPWorkflow.workspace(project);
+    if(independent){
+      const base=args.text??before.text;
+      if(typeof base!=='string'||!base.trim())throw Error('算例输入为空。');
+      c=args.text?CPInputs.parse(base):structuredClone(c);
+      for(const [k,v] of Object.entries(args.patch||{})){
+        if(!Object.hasOwn(c,k)||v==null||typeof v==='object'||typeof v!==typeof c[k]&&!(c[k]===''&&Number.isFinite(v)))throw Error('无效的参数改动 · '+k);
+        c[k]=v;
+      }
+      d=CPInputs.render(c,base);
+      if(d.errors.length)return {submitted:false,errors:d.errors};
+    }
+    const token=workflowContext?.resumeToken??(!args.text?draft.resumeToken:undefined);
+    if((token||draft.resumeRemoteId)&&!workflowContext?.resumeToken&&draft.resumeRemoteId!==remote?.id)throw Error('检查点与计算位置不一致。');
     const stem=String(c.project||'run').replace(/[^\w.-]/g,'_').slice(0,60);
     const dir=args.dir||(remote?StudioRemote.launchDir(stem):settings.documents+'\\Studio\\'+stem+'-'+Date.now());
     const payload={dir,mpi:args.mpi||settings.mpi,omp:args.omp||settings.omp,project:c.project,text:d.text,env:d.env,runType:c.runType,
-      startStep:c.runType==='MD'?c.stepStart:null,totalSteps:c.runType==='MD'?c.steps:null,resumeToken:draft.resumeToken,guided:true,
-      ...(remote?{remoteId:remote.id,sourceDir:draft.dir,remoteSource:StudioRemote.validFile(draft)||undefined}:{})};
+      startStep:c.runType==='MD'?c.stepStart:null,totalSteps:c.runType==='MD'?c.steps:null,resumeToken:token,guided:true,
+      requestId:workflowContext?.requestId||args.requestId,workflowRunId:workflowContext?.runId,modelSnapshot:workflowContext?.modelSnapshot||window.StudioModeling?.launchSnapshot?.(d.text),
+      ...(remote?{remoteId:remote.id,sourceDir:workflowContext?.sourceDir||draft.dir,remoteSource:!args.text&&StudioRemote.validFile(draft)||undefined}:{})};
     const report=await api.preflight(payload);
     if(!submit||report.errors?.length)return {dir,submitted:false,...report};
     signal?.throwIfAborted();
     if(workflowContext)StudioTasks.assertActive(workflowContext);
     if(original!==draft||owner!==CPWorkflow.workspace(project)||before.revision!==input().revision||StudioRemote.active()?.id!==remote?.id)throw Error('输入或目标已更改。');
     const job=await api.launch(payload);
-    let monitorError;
-    try{
+    if(!workflowContext?.background)window.StudioModeling?.bindJob?.(job,d.text);
+    let monitorError=job.attachError;
+    if(!workflowContext?.background)try{
       if(workflowContext)StudioTasks.assertActive(workflowContext);
       if(original===draft&&before.revision===input().revision&&owner===CPWorkflow.workspace(project)&&StudioRemote.active()?.id===remote?.id){
         if(remote)await StudioRemote.follow(job,job,workflowContext);
         else await observe(job,{startStep:job.startStep,totalSteps:job.totalSteps});
       }else monitorError='已提交，工作台已切换。';
     }catch(e){monitorError=displayError(e);}
-    return {submitted:true,dir,file:job.file,project:job.project,jobId:job.remoteJobId,monitorError};
+    return {submitted:true,dir:job.remoteDir||job.dir||dir,file:job.file,input:job.input,localDir:job.dir,project:job.project,
+      remoteId:job.remoteId,remoteDir:job.remoteDir,remotePath:job.remotePath,jobId:job.remoteJobId,pid:job.pid,started:job.started,date:job.date,
+      requestId:job.requestId,runType:job.runType||c.runType,mpi:payload.mpi,omp:payload.omp,revision:revision(d.text),monitorError,
+      comparisonKey:workflowContext?CPWorkflow.coordinates(d.text)?.key:undefined};
   }
   async function remoteOperation(a){
     const state=await api.remote('state');
@@ -98,7 +116,7 @@ window.StudioAPI=(()=>{
   }
   function seriesInfo(data,previewLimit){
     const {frames,normalization,points,range,reference,summary}=data;
-    return {frames,normalization,range,reference,summary,count:points.length,
+    return {frames,normalization,range,reference,summary,provenance:data.provenance,blocks:data.blocks,count:points.length,
       ...(previewLimit?{preview:points.slice(0,previewLimit),truncated:points.length>previewLimit}:{points})};
   }
   async function invoke(name,a,origin,workflowContext,signal){
@@ -138,12 +156,13 @@ window.StudioAPI=(()=>{
             return {changed:true,before:diff.before,after:diff.after,revision:saved.revision,actual:CPSchema.resolve(CPSchema.document(saved.text),target,a.choices||{}).value};
           }
           case 'studio_trajectory':{
+            if(a.mode==='events')return StudioScience.events(a,signal);
             if(!a.mode){
               if(a.saveTo)throw Error('导出轨迹统计时需要指定分析类型。');
-              return {modes:ScienceMath.kinds};
+              return {modes:{...ScienceMath.kinds,events:'轨迹事件'}};
             }
             const report=await StudioScience.run({...a,...(a.indices?{indices:a.indices.map(i=>i-1)}:{}),
-              active:()=>!signal?.aborted});
+              signal,active:()=>!signal?.aborted});
             const format=limit=>({mode:a.mode,sourceFile:trajectory?.file||null,...seriesInfo(report,limit),
               ...(report.comparison?{comparison:seriesInfo(report.comparison,limit)}:{})});
             // Keep the existing top-level series and add the second window alongside it.
@@ -162,7 +181,14 @@ window.StudioAPI=(()=>{
             if(a.shell==='ssh'&&!StudioRemote.active())throw Error('请先连接服务器。');
             await TerminalDock.create(a.shell,a.directory);return {shell:a.shell};
           }
+          case 'studio_package':return StudioRecovery.packageProject(a);
+          case 'studio_recovery':return StudioRecovery.invoke(a);
+          case 'studio_hosted':return StudioHosted.invoke(a,signal);
           case 'studio_project_save':{
+            if(typeof saveProject==='function'){
+              if(a.target==='remote'&&!StudioRemote.active())throw Error('请先连接服务器。');
+              const file=await saveProject(a.target!=='remote',a);return {file,target:a.target||'local'};
+            }
             const original=project;
             const data={...project,draft:input().text,models:StudioModeling.archive(),guided:!!draft.guided,saveTo:a.path,overwrite:a.overwrite===true};
             const file=await api.saveProject(data);
@@ -189,15 +215,20 @@ window.StudioAPI=(()=>{
         draft=older.pop().before;group='任务';if(page==='input')paintEditor();return input();
       }
       case 'studio_data':{
+        if(workflowContext?.artifact&&['log','series'].includes(a.kind))
+          return StudioAnalysis22.query({...a,scope:a.scope||'all'},signal,workflowContext.artifact);
+        if(['series','log'].includes(a.kind)&&(a.scope!=='visible'||a.kind==='series'&&globalThis.StudioAnalysis22&&queryData?.envelope)&&typeof StudioAnalysis22!=='undefined'&&StudioAnalysis22.available())
+          return StudioAnalysis22.query(a,signal);
         const start=a.offset??0,limit=Math.min(a.limit||40,200);
         if(a.kind==='log'){
           const allLines=logText.trimEnd()?logText.trimEnd().split(/\r?\n/):[];
+          if(a.scope==='visible')allLines.splice(0,Math.max(0,allLines.length-280));
           const slice=allLines.slice(-start-limit,start?-start:undefined);
           const out={totalCount:allLines.length,returned:slice.length,truncated:allLines.length>slice.length,sourceFile:source?.log||source?.file||null,lines:slice};
-          return exported(a,out,logText);
+          return exported(a,out,a.scope==='visible'?allLines.join('\n'):logText);
         }
         if(a.kind==='series'){
-          const q=a.quantity||chartKey,values=snap.series?.[q]||[];
+          const q=a.quantity||chartKey,values=a.scope==='visible'&&typeof StudioAnalysis22!=='undefined'?StudioAnalysis22.visiblePoints(q):snap.series?.[q]||[];
           const slice=values.slice(start,start+limit);
           let min=Infinity,max=-Infinity;
           for(const pt of values){const y=Array.isArray(pt)?pt[1]:pt?.y;if(Number.isFinite(y)){if(y<min)min=y;if(y>max)max=y;}}
@@ -213,8 +244,10 @@ window.StudioAPI=(()=>{
           const v=viewer(),s=v?.getScene();if(!s)throw Error('没有活动结构。');
           const frame=v.getRenderFrame(),atoms=frame.xyz.split('\n').slice(2);
           const slice=atoms.slice(start,start+limit);
-          const out={frame:currentFrame+1,atomCount:s.symbols.length,returned:slice.length,truncated:atoms.length>slice.length,
-            sourceFile:trajectory?.file||null,xyzLines:slice,cell:s.vectors,periodic:s.periodic,selection:s.indices.map(i=>i+1)};
+          const model=page==='modeling'?window.StudioModeling?.summary?.():null;
+          const out={origin:model?'model':'trajectory',modelVersion:model?.version,segment:model?undefined:((typeof activeStructure!=='undefined'&&activeStructure?.segment)||0)+1,
+            step:model?undefined:trajectory?.steps?.[currentFrame],frame:model?null:currentFrame+1,atomCount:s.symbols.length,returned:slice.length,truncated:atoms.length>slice.length,
+            sourceFile:model?null:trajectory?.file||null,xyzLines:slice,cell:s.vectors,periodic:s.periodic,selection:s.indices.map(i=>i+1)};
           return exported(a,out,frame.xyz);
         }
         const out=shareableContext(turnContext()[a.kind]);
@@ -223,18 +256,35 @@ window.StudioAPI=(()=>{
       case 'studio_project':return {title:project.title,files:project.files.map(({file,name,kind})=>({file,name,kind}))};
       case 'studio_import':{
         if(!a.paths.every(p=>typeof p==='string'&&p.length))throw Error('文件路径为空。');
-        if(draft.dirty&&a.paths.some(p=>/\.(inp|inc|in|restart|cp2.s)$/i.test(p)))throw Error('请先保留未保存的输入草稿。');
-        await importFiles(a.kind||'all',a.paths,true);return inspect();
+        const remote=a.target==='remote';
+        if(remote&&!StudioRemote.active())throw Error('请先连接服务器。');
+        if(a.paths.some(p=>remote?!p.startsWith('/'):!/^(?:[a-z]:[\\/]|\\\\|\/)/i.test(p)))throw Error('请选择绝对路径。');
+        const kind=a.kind||'all';
+        const entries=remote?await StudioRemote.mirror(a.paths.map(path=>({path})),kind):await api.files(kind,a.paths);
+        if(!entries.length)throw Error('未找到可导入文件。');
+        if(!a.replace&&entries.some(r=>r.kind==='project'&&(project.files.length||draft.dirty)||r.kind==='input'&&draft.dirty))throw Error('请先保存草稿或明确指定 replace。');
+        await importRecords(entries,kind,a.paths,true);return inspect();
       }
       case 'studio_identify_folder':{
-        const data=StudioRemote.active()?await StudioRemote.scan(a.directory):await api.identifyFolder(a.directory);
+        const remote=a.target?a.target==='remote':!!StudioRemote.active();
+        if(remote&&!StudioRemote.active())throw Error('请先连接服务器。');
+        const data=remote?await StudioRemote.scan(a.directory):await api.identifyFolder(a.directory);
         if(!data)return {jobs:[]};
-        if(data.jobs.length===1&&!draft.dirty&&!source?.file&&!project.files.length){await loadFolderJob(data.jobs[0]);return {loaded:true,...inspect()};}
-        return {loaded:false,jobs:data.jobs.map(({title,dir,input,log,trajectory})=>({title,dir,input,log,trajectory})),warnings:data.warnings};
+        const jobs=data.jobs.map(j=>({candidateId:JSON.stringify([j.remoteId||null,j.remoteDir||j.dir,j.input||null,j.log||null,j.trajectory||null]),title:j.title,dir:j.remoteDir||j.dir,input:j.input,log:j.log,trajectory:j.trajectory}));
+        const empty=!draft.dirty&&!source?.file&&!project.files.length;
+        if(a.candidateId||jobs.length===1&&empty){
+          const idx=a.candidateId?jobs.findIndex(j=>j.candidateId===a.candidateId):0;
+          if(idx<0)throw Error('指定算例已变化，请刷新目录。');
+          if(!empty&&!a.replace)throw Error('请先保存当前工作空间或指定 replace。');
+          await loadFolderJob(data.jobs[idx]);return {loaded:true,candidateId:jobs[idx].candidateId,...inspect()};
+        }
+        return {loaded:false,jobs,warnings:data.warnings};
       }
       case 'studio_available':return executeStudioCommand({op:'available'});
       case 'studio_plot':return executeStudioCommand({op:'plot',...a});
-      case 'studio_extreme':return executeStudioCommand({op:'extreme',...a});
+      case 'studio_extreme':
+        if(a.scope==='all'||a.scope==='range')return StudioAnalysis22.extreme(a,signal);
+        return StudioTimeline.extreme(a.metric,a.maximum,signal);
       case 'studio_group':return executeStudioCommand({...a,op:a.operation});
       case 'studio_rdf':return executeStudioCommand({op:'run',mode:'rdf',...a});
       case 'studio_jobs':return api.history();

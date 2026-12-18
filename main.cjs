@@ -18,7 +18,7 @@ let prefs,win,configFile;
 const suite=process.env.CP2K_STUDIO_QA==='local' && !app.isPackaged;
 if (suite) app.setPath('userData',fs.mkdtempSync(path.join(os.tmpdir(),'cp2k-studio-qa-')));
 function writePrefs(){
-  const tmp=configFile+'.new';
+  const tmp=configFile+'.'+process.pid+'.new';
   fs.writeFileSync(tmp,JSON.stringify(prefs,null,2)); fs.renameSync(tmp,configFile);
 }
 function publicPrefs(){
@@ -31,8 +31,13 @@ function updatePreferences(patch){
   AI.updateProfiles(copy,patch,safeStorage);
   prefs=copy;writePrefs();return publicPrefs();
 }
+function localJobs(){
+  const jobs=new Map((prefs.jobs||[]).map(j=>[j.file,j]));
+  for(const j of journal.accepted('local'))if(!jobs.has(j.file))jobs.set(j.file,j);
+  return [...jobs.values()].sort((a,b)=>b.date-a.date).slice(0,256);
+}
 function saveJob(entry) {
-  prefs.jobs=[entry,...(prefs.jobs||[]).filter(x=>x.file!==entry.file)].slice(0,30);writePrefs();
+  prefs.jobs=[entry,...localJobs().filter(x=>x.file!==entry.file)].slice(0,256);writePrefs();
 }
 function saveRecent(file){
   prefs.recent=[file,...(prefs.recent||[]).filter(it=>it!==file)].slice(0,12);writePrefs();
@@ -73,14 +78,15 @@ async function readBlock(file,position) {
     const offset=position.offset<=size&&position.id===id?position.offset:0;
     const buf=Buffer.alloc(Math.max(0,Math.min(size-offset,1024*1024)));
     const {bytesRead}=buf.length?await fd.read(buf,0,buf.length,offset):{bytesRead:0};
-    return {offset:offset+bytesRead,size,id,reset:offset===0&&position.offset>0,chunk:buf.subarray(0,bytesRead).toString('utf8')};
+    return {offset:offset+bytesRead,size,id,reset:offset===0&&position.offset>0,chunk:position.bytes?buf.subarray(0,bytesRead):buf.subarray(0,bytesRead).toString('utf8')};
   }catch(e){if(e.code==='ENOENT')return {missing:true};throw e;}finally{await fd?.close();}
 }
 async function status(job) {
   if (!job?.state) return null;
   try {
     const result=JSON.parse(await f.readFile(job.state,'utf8'));
-    if(result.state==='failed'){
+    if(job.requestId&&(result.requestId!==job.requestId||result.started!==job.started))return {state:'unknown',details:'启动记录与任务身份不符。'};
+     if(result.state==='failed'){
       let fd;
       try {fd=await f.open(job.stderr,'r');const {size}=await fd.stat();const buf=Buffer.alloc(Math.min(size,2400));
         await fd.read(buf,0,buf.length,size-buf.length);result.details=buf.toString('utf8');}catch{}finally{await fd?.close();}
@@ -103,19 +109,20 @@ async function checkLaunch(payload){
     await availableOutput(payload);
   }catch(e){return {errors:[e.message],warnings:[],details:[],resources:null};}
   const report=await Preflight.check(jobSettings(payload),resources,dir,text,env);
-  if(payload.runType==='MD' && !report.errors.length){
+  if(['MD','GEO_OPT','CELL_OPT','GEOMETRY_OPTIMIZATION'].includes(payload.runType) && !report.errors.length){
     const {warning}=await Live.prepare(dir,text,payload.project);
     if(warning)report.warnings.push(warning);
   }
   return report;
 }
 async function launch(payload) {
+  if(payload.hosted)throw Error('服务器托管需要 Slurm。');
   const {dir,text,project,env,startStep,totalSteps,runType}=payload;
   if(!dir || !path.isAbsolute(dir) || !text?.trim()) throw new Error('请选择工作目录并准备输入。');
   const id='studio-'+Date.now(),names={input:id+'.inp',output:id+'.out'};
   const config=jobSettings(payload);
   await availableOutput(payload);
-  const other=(prefs.jobs||[]).find(j=>path.resolve(j.dir)===path.resolve(dir)&&j.project===project);
+  const other=localJobs().find(j=>path.resolve(j.dir)===path.resolve(dir)&&j.project===project);
   if(other&&['running','pending'].includes((await status(other)).state))throw Error('该目录中已有同名任务，请为本次计算另选工作目录。');
   const x=Engine.spec(config,resources,dir,env,names);
   await f.mkdir(dir,{recursive:true});
@@ -123,30 +130,48 @@ async function launch(payload) {
   await availableOutput(payload);
   const state=id+'.status.json',stderr=id+'.launcher.log';
   const manifest=path.join(dir,id+'.launch.json');
-  const plan={command:x.command,argv:x.argv,env:x.linux?{}:x.vars,stderr,state};
+  const started=Date.now();
+  const plan={requestId:payload.requestId,started,command:x.command,argv:x.argv,env:x.linux?{}:x.vars,stderr,state};
   await f.writeFile(path.join(dir,names.input),text,{flag:'wx'});
   await f.writeFile(manifest,JSON.stringify(plan,null,2),{flag:'wx'});
-  const {live}=runType==='MD'?await Live.prepare(dir,text,project):{};
-  const proc=spawn(process.execPath,[path.join(root,'worker.cjs'),manifest,dir],{
-    detached:true,stdio:'ignore',windowsHide:true,cwd:dir,env:{...process.env,ELECTRON_RUN_AS_NODE:'1'}});
-  await new Promise((ok,fail)=>{proc.once('spawn',ok);proc.once('error',fail);});
-  proc.unref();
+  const {live}=['MD','GEO_OPT','CELL_OPT','GEOMETRY_OPTIMIZATION'].includes(runType)?await Live.prepare(dir,text,project):{};
   const job={file:path.join(dir,names.output),dir,state:path.join(dir,state),stderr:path.join(dir,stderr),
     input:path.join(dir,names.input),project,startStep,totalSteps,runType,date:Date.now(),name:names.output};
   job.mpi=x.mpi;job.omp=Number(x.vars.OMP_NUM_THREADS)||x.omp;
   if(live)job.live=live;
+  Object.assign(job,{requestId:payload.requestId,started});payload.beforeIssue?.(job);
+  const proc=spawn(process.execPath,[path.join(root,'worker.cjs'),manifest,dir],{
+    detached:true,stdio:'ignore',windowsHide:true,cwd:dir,env:{...process.env,ELECTRON_RUN_AS_NODE:'1'}});
+  await new Promise((ok,fail)=>{proc.once('spawn',ok);proc.once('error',fail);});
+  proc.unref();
   saveJob(job);allowed.add(job.file);allowed.add(job.input);return job;
 }
-let remote;
+let remote,journal;
 function handler(name,fn) {
   ipcMain.handle(name,async (event,...args)=>{
     if(!trusted(event))throw new Error('不支持的窗口');
-    return remote.route(name,args,fn);
+    if(name==='launch'){
+       const p=args[0],scope=remote.scope(p.remoteId);
+       return journal.submit(scope,p,data=>remote.route(name,[data],fn));
+     }
+     if(name==='preflight'){
+       const [report,advice]=await Promise.all([remote.route(name,args,fn),require('./checks22.cjs').review(args[0].text)]);
+       report.issues=advice.issues;report.details=[...(report.details||[]),...advice.details];
+       return report;
+     }
+     const result=await remote.route(name,args,fn);
+     return name==='recent'&&args[1]!=='input'?journal.snapshot(result):result;
   });
 }
 function trusted(e){return (e.sender===win?.webContents||panels.has(e.sender.id))&&e.senderFrame===e.sender.mainFrame;}
 function protect(w){
   w.setMenu(null);
+  const reportWindowVisibility=hidden=>{
+    if(!w.isDestroyed()&&!w.webContents.isDestroyed())
+      w.webContents.send('workspace-message',{type:'window-visibility',hidden:!!hidden});
+  };
+  for(const event of ['minimize','hide'])w.on(event,()=>reportWindowVisibility(true));
+  for(const event of ['restore','show'])w.on(event,()=>reportWindowVisibility(false));
   w.webContents.on('will-navigate',e=>e.preventDefault());
   w.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   w.webContents.session.setPermissionRequestHandler((_wc,_permission,callback)=>callback(false));
@@ -166,7 +191,7 @@ function wirePanels(){
     setImmediate(()=>{panel.window.close();win.show();win.focus();});
   });
   ipcMain.on('workspace-message',(e,data)=>{
-    if(data?.type==='studio-agent')return;
+    if(data?.type==='studio-agent'||data?.type==='window-visibility')return;
     if(!trusted(e))return;
     if(e.sender!==win.webContents){win.webContents.send('workspace-message',data);return;}
     for(const p of panels.values()){
@@ -176,7 +201,7 @@ function wirePanels(){
   });
   handler('popup',async state=>{
     const route=state.route,small=route==='ai';
-    if(!['input','structure','output','log','ai','overview'].includes(route))throw Error('未知窗口');
+    if(!['input','structure','output','log','ai','overview','inspection'].includes(route))throw Error('未知窗口');
     const w=new BrowserWindow({width:small?460:route==='overview'?1190:940,height:small?740:760,
       minWidth:small?355:route==='input'?740:555,minHeight:490,show:false,backgroundColor:'#101620',
       title:state.title+' · CP2K Studio',icon:path.join(root,'assets','mark.ico'),
@@ -185,14 +210,33 @@ function wirePanels(){
     panels.set(id,{window:w,route,initial:state});protect(w);
     w.once('closed',()=>{panels.delete(id);if(!win.isDestroyed())win.webContents.send('workspace-message',{type:'closed',route,id});});
     w.on('page-title-updated',e=>e.preventDefault());
-    await w.loadFile(path.join(root,'app','index.html'));
+    await w.loadFile(path.join(root,'app',route==='inspection'?'inspection221.html':'index.html'));
     if(!suite)w.show();return id;
   });
 }
 function register() {
   const indexes=new Map();
-  remote=require('./remote.cjs').createRemote({userDir:app.getPath('userData'),resources,allowed,indexes,dialog,owner});
+   handler('cleanWorkflow',data=>require('./projects22.cjs').cleanDefinition(data));
+   journal=require('./launch22.cjs').createJournal(app.getPath('userData'));
+   app.once('will-quit',journal.close);
+   require('./projects22.cjs').register({handler,allowed,saveRecent,dialog,owner,resources,getPrefs:()=>prefs,remote:()=>remote});
+   handler('recoverJob',async ({remoteId,requestId})=>{
+     const scope=remote.scope(remoteId);
+     if(!requestId)return journal.list(scope);
+     return journal.reconcile(scope,requestId,async job=>{
+       if(remoteId)return remote.reconcile(job);
+       const state=await status(job);
+       if(state?.requestId!==job.requestId||state.started!==job.started)throw Error('尚未找到与本次启动时间、请求号匹配的状态文件。');
+       saveJob(job);allowed.add(job.file);allowed.add(job.input);return job;
+     });
+   });
+  remote=require('./remote.cjs').createRemote({journal,userDir:app.getPath('userData'),resources,allowed,indexes,dialog,owner});
   handler('remote',remote.action);
+   require('./analysis22.cjs').register({handler,dialog,owner,allowed});
+   ipcMain.handle('modelCompute',(event,payload)=>{
+     if(!trusted(event))throw Error('不支持的窗口');
+     return require('./model22.cjs').invoke(event.sender,payload);
+   });
   app.once('before-quit',remote.close);
   wirePanels();
   require('./updates.cjs').registerUpdates({handler,dialog,owner,shell,net:require('electron').net,prefs:()=>prefs,save:writePrefs});
@@ -235,14 +279,16 @@ function register() {
   handler('save',saveFile);
   handler('snapshot',async png=>saveFile('structure.png',Buffer.from(png.split(',')[1],'base64')));
   handler('watch',readBlock);
-  handler('progress',async file=>status(prefs.jobs?.find(j=>j.file===file)));
-  handler('history',async()=>Promise.all((prefs.jobs||[]).map(async j=>({...j,status:await status(j)}))));
+  handler('progress',async file=>status(localJobs().find(j=>j.file===file)));
+  handler('history',async()=>Promise.all(localJobs().map(async j=>{
+    const state=await status(j);return {...j,pid:state.pid,status:state};
+  })));
   handler('stop',async file=>{
-    const job=prefs.jobs?.find(j=>j.file===file);
+    const job=localJobs().find(j=>j.file===file);
     if(!job||(await status(job)).state!=='running')throw Error('当前任务已退出或正在准备。');
     if(!/^[\p{L}\p{N}_. -]+$/u.test(job.project))throw Error('项目名含路径或变量，请按实际 CP2K 项目名检查停止文件。');
     const token=path.join(job.dir,job.project+(job.runType==='MD'?'.EXIT_MD':'.EXIT'));
-    await f.writeFile(token,'',{flag:'wx'});job.stopRequested=true;writePrefs();
+    await f.writeFile(token,'',{flag:'wx'});job.stopRequested=true;saveJob(job);
     return path.basename(token);
   });
   handler('readLibrary',async (key,requested)=>{
@@ -259,7 +305,7 @@ function register() {
     return {name:prefs.engine==='windows'?file:Engine.linuxPath(file,prefs.distro),text:await f.readFile(file,'utf8')};
   });
   handler('recent',async(file,kind)=>{
-    const job=prefs.jobs?.find(j=>j.file===file);
+    const job=localJobs().find(j=>j.file===file);
     if(!job) throw new Error('找不到这条任务记录。');
     if(kind==='input')return openFile('input',job.input);
     allowed.add(file);return job;

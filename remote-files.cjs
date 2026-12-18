@@ -75,7 +75,7 @@ if ((size>start)); then dd bs=65536 iflag=skip_bytes,count_bytes skip="$start" c
   async function watch(file,pos={}){
     const r=await block(remote(file),pos.offset||0,MiB,pos.id||'');
     if(r.missing)return r;
-    return {id:r.id,size:r.size,reset:r.start===0&&pos.offset>0,offset:r.start+r.buf.length,chunk:r.buf.toString('utf8')};
+    return {id:r.id,size:r.size,reset:r.start===0&&pos.offset>0,offset:r.start+r.buf.length,chunk:pos.bytes?r.buf:r.buf.toString('utf8')};
   }
   async function syncNow(abs,opts){
     const target=local(abs),max=opts.max??Infinity;

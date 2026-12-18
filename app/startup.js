@@ -13,7 +13,7 @@ function setup(){
     const {atoms,distance}=selection,m=$('measure');
     m.textContent=atoms.length>2?'已选 '+atoms.length+' 个原子':atoms.map(a=>a.symbol+a.index).join(' – ')+(distance!=null?'   '+val(distance,3)+' Å':'');show(m,!!atoms.length);
   }});
-  mountModelTools();mountStudioTools();mountAgentTools();mountRunSetup();
+  mountModelTools();mountStudioTools();mountAgentTools();mountRunSetup();StudioRecovery.mount();
   const observer=new ResizeObserver(plot);observer.observe($('plot'));
   $('quantity').onchange=e=>CPPlots.choose(e.target.value);
   $('style').onchange=e=>view.setStyle(e.target.value);
@@ -25,6 +25,7 @@ function setup(){
   mountEclipse();
   mountRenderExport();
   StudioWorkbench.mount();
+  StudioPanes.mount();
   on('graph-full',()=>go(page==='output'?'overview':'output'));
   on('log-full',()=>go(page==='output'?'overview':'output'));
   on('view-full',()=>go(page==='structure'?'overview':'structure'));

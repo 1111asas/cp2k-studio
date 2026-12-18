@@ -23,6 +23,10 @@ const studioCommands=[
   ['工程|project','打开工程页','view',{view:'project'}],
   ['计算设置|输入参数|输入|input','打开计算设置','view',{view:'input'}],
   ...[
+    ['优化能量|optEnergy','optEnergy'],['优化用时|optSeconds','optSeconds'],
+    ['最大力|maxForce','maxForce'],['均方根力|rmsForce','rmsForce'],['最大位移|maxDisplacement','maxDisplacement'],['均方根位移|rmsDisplacement','rmsDisplacement'],
+    ['最大力阈值|maxForceLimit','maxForceLimit'],['均方根力阈值|rmsForceLimit','rmsForceLimit'],
+    ['最大位移阈值|maxDisplacementLimit','maxDisplacementLimit'],['均方根位移阈值|rmsDisplacementLimit','rmsDisplacementLimit'],
     ['残差|收敛|residual','residual'],['能量|势能|energy','energy'],['温度|temperature','temperature'],
     ['动能|kineticEnergy','kineticEnergy'],['总能量|totalEnergy','totalEnergy'],['守恒量|conservedEnergy','conservedEnergy'],
     ['模拟时间|timeFs','timeFs'],['能量漂移|energyDrift','energyDrift'],['压力|pressure','pressure'],['晶胞体积|cellVolume','cellVolume'],
@@ -74,6 +78,12 @@ function studioPlan(text){
 }
 function studioSnapshot(){
   const values={};
+  if(snap.geometryStatus){
+    values.geometryStatus=snap.geometryStatus;values.programStatus=snap.status;values.scfConverged=snap.scfConverged;
+    if(source?.taskStatus)values.taskStatus=source.taskStatus;
+    for(const key of ['optEnergy','optSeconds','maxForce','rmsForce','maxDisplacement','rmsDisplacement','maxForceLimit','rmsForceLimit','maxDisplacementLimit','rmsDisplacementLimit'])
+      if(snap[key]!=null)values[key]=snap[key];
+  }
   for(const key of ['runType','step','completed','total','startStep','etaSeconds','energyLabel','residualLabel','residualKind','scfIteration','scfConverged','scfConvergence',...Object.keys(quantities)]){
     if(snap[key]!=null)values[key]=snap[key];
   }
@@ -103,14 +113,15 @@ async function performStudioAction({name,args}){
     if(detecting)throw Error('正在检测计算，请稍后再试。');
     await detectComputations();
     if(!scanResult)throw Error('检测未完成，请在任务页查看提示。');
-    const jobs=scanResult.jobs.map((j,i)=>({number:i+1,title:String(j.title).split(/[\\/]/).at(-1).slice(0,96),location:j.location,processes:j.isSlurm?null:j.pids.length,cpus:j.cpus,canAttach:j.automatic}));
-    const joined=jobs.length===1&&page==='overview'&&!source?.disconnected&&source?.detected?.pidKey===detectedPids(scanResult.jobs[0])&&scanResult.jobs[0].logs.some(l=>l.file===source?.file);
+    const {main,workers}=scanCounts(scanResult.jobs);
+    const jobs=scanResult.jobs.map((j,i)=>({number:i+1,title:scanLabel(j).split(/[\\/]/).at(-1).slice(0,96),location:j.location,processes:j.isSlurm?null:j.pids.length,cpus:j.cpus,canAttach:j.automatic,auxiliary:!!j.shellMode,runType:j.logs[0]?.runType}));
+    const joined=jobs.length===1&&!workers&&page==='overview'&&!source?.disconnected&&source?.detected?.pidKey===detectedPids(scanResult.jobs[0])&&scanResult.jobs[0].logs.some(l=>l.file===source?.file);
     const note=scanResult.warnings.length?' 部分进程信息不可用，可在任务页查看。':'';
     let message=joined?'已接入 '+jobs[0].title+' · '+jobs[0].location:
       !jobs.length?'未发现可访问的后台计算。可选择计算目录或手动打开日志。':
-      '检测到 '+jobs.length+' 项计算，请在任务页选择。'+(jobs.some(j=>j.canAttach)?'可接入编号 '+jobs.find(j=>j.canAttach).number+'。':'需要手动指定日志。');
-    if(!joined&&jobs.length)message+='\n'+jobs.slice(0,20).map(j=>j.number+'. '+j.title+' · '+(j.processes?j.processes+' 进程':j.location)+(j.canAttach?'':' · 手选日志')).join('\n');
-    return {message:message+note,jobs:jobs.slice(0,100),attached:joined};
+      '检测到 '+main+' 项主计算'+(workers?'，另有 '+workers+' 项辅助计算（CP2K Shell，单独列出）':'')+'。请在任务页选择。';
+    if(!joined&&jobs.length)message+='\n'+jobs.slice(0,20).map(j=>j.number+'. '+(j.auxiliary?'[辅助] ':'')+j.title+' · '+[j.runType,j.location,j.processes&&j.processes+' 进程',j.canAttach?'可接入':'手选日志'].filter(Boolean).join(' · ')).join('\n');
+    return {message:message+note,jobs:jobs.slice(0,100),mainCount:main,auxiliaryCount:workers,attached:joined};
   }
   if(name==='studio_attach'){
     const job=scanResult?.jobs[args.number-1];
