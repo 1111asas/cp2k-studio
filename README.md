@@ -202,30 +202,145 @@
   <img src="docs/divider.svg" width="100%" alt="">
 </p>
 
-## 快速开始与计算环境
+<a id="install"></a>
 
-<table width="100%">
-  <tr>
-    <td width="33%" valign="top">
-      <h4>1. 安装启动</h4>
-      <p>运行 Windows x64 安装包获取开始菜单入口，或解压便携版 ZIP 后直接启动 <code>CP2K Studio.exe</code>。</p>
-    </td>
-    <td width="33%" valign="top">
-      <h4>2. 载入或新建</h4>
-      <p>点击「打开 → 识别计算目录」接管已有算例，或通过「新建计算」从结构文件、已有输入或轨迹帧创建草稿。</p>
-    </td>
-    <td width="33%" valign="top">
-      <h4>3. 选择算力运行</h4>
-      <p>本机启用内置 WSL2 CP2K 2026.2，或在左上角「本机 → 添加服务器」接入集群后直接「准备运行」。</p>
-    </td>
-  </tr>
-</table>
+## 安装与环境指南
 
-| 运行环境 | 配置说明 |
+### 快速安装
+
+| 项目 | 要求与说明 |
 | --- | --- |
-| **内置 CPU 引擎** | 内置 CP2K 2026.2 SSMP，通过 WSL2 运行，可自由调节 OpenMP 线程数，离线即可编辑输入与分析结果。 |
-| **外部本机 CP2K** | 在「设置 → 计算引擎」指定本机 Windows 或 WSL 可执行文件、数据目录与 MPI 启动器。 |
-| **远程 Linux / Slurm** | 在「本机 → 添加服务器」配置 SSH 主机、密钥/密码或 OpenSSH 别名；退出 Studio 后作业仍在后台运行。 |
+| **操作系统与架构** | Windows 10 / 11 64 位（x64 / x86-64） |
+| **磁盘空间** | 程序本体约需 1 GB（解压后约 854 MB）；启用 WSL2 本机计算建议额外预留 2–4 GB 及算例空间 |
+| **内存建议** | 仅编辑输入、建模与结果分析 4 GB 即可；WSL2 本机跑计算建议 8 GB 以上（常见 DFT / MD 建议 16 GB+） |
+| **下载入口** | [最新版本发布页](https://github.com/1111asas/cp2k-studio/releases/latest)（请选择 Windows 安装包或便携版，不要下载 `Source.zip` 或 GitHub 自动生成的 Source code） |
+
+| 发行版本 | 体积 | 适合场景与启动方式 |
+| --- | --- | --- |
+| **安装包（`Setup.exe`）** | 约 333 MB | 默认安装至 `%LOCALAPPDATA%\Programs\CP2K Studio`（当前用户权限即可安装，无需管理员权限），自动创建开始菜单与桌面快捷方式，卸载时保留个人工程与设置。 |
+| **便携版（`Portable.zip`）** | 约 361 MB（解压约 854 MB） | 完整解压到可写目录后双击 `CP2K Studio.exe`，须保留同级 `resources` 文件夹；移动目录后若已接入 MCP，请在「设置 → 智能体 · MCP」重新点击「连接」。 |
+
+> 发行包当前未做商业代码签名。如 Windows SmartScreen 弹出提示，点击「更多信息 → 仍要运行」。文件校验值见同页 `SHA256SUMS-2.2.2.txt`。
+
+1. **下载并启动**：从 [Releases 最新页](https://github.com/1111asas/cp2k-studio/releases/latest)获取 `Setup.exe` 或 `Portable.zip`，安装或完整解压后运行 `CP2K Studio.exe`。
+2. **载入或新建工程**：点击「打开 → 识别计算目录」接管已有算例，或通过「新建计算」从结构文件、已有输入或轨迹帧创建草稿。
+3. **选择计算位置**：仅建模、改输入和看结果可离线直接使用；本机跑内置 CP2K 需按下方准备 WSL2；远程集群用户在左上角「本机 → 添加服务器」配置 SSH 即可。
+
+### 环境准备：内置组件与按需依赖
+
+**软件已内置（普通用户无需另装）：**
+
+- **Electron 45.7.0 桌面运行时**（内置 Chromium 与 Node.js，普通用户**无需安装 Node.js**）。
+- **官方 CP2K 2026.2 Linux x86-64 SSMP 程序**、完整基组与赝势库（`BASIS_MOLOPT`、`GTH_POTENTIALS` 等）以及同版 XML 输入定义。
+- **内置 SSH 客户端（`ssh2`）与终端组件**（`xterm.js` / `node-pty`）。
+- **内置 Pi Agent Core 运行时与本机 MCP stdio 桥接**。
+
+| 使用场景 | 是否需要额外环境 | 说明 |
+| --- | --- | --- |
+| **看结构、鼠标建模、成键补氢、扩胞切面吸附、编辑 `.inp`、轨迹与专业分析** | 否 | 仅需 Windows x64，可完全离线使用；无需 WSL、Python、Node.js 或 CP2K。 |
+| **本机内置 CP2K 2026.2 计算** | **WSL2 + x86-64 Linux** | 只需安装并完成初始化的 WSL2 发行版（如 Ubuntu）；无需在 Linux 内自行编译或安装 CP2K。 |
+| **远程 SSH / Slurm 集群计算** | 远程服务器侧 CP2K | 仅需 SSH 账号与服务器上的 CP2K；**本机 Windows 无需安装 WSL2 或 CP2K**。退出 Studio 后作业仍在后台运行。 |
+| **建模「预优化」与「晶体学转换」（可选）** | Python + 对应科学库 | 调用本机 `python.exe` 或 WSL `python3`：`MMFF94`/`UFF` 分子力场预优化需 `rdkit`；金属 `EMT` 预优化与有序 CIF 展开需 `ase` + `numpy`；空间群识别与原胞/常规胞转换需 `spglib` + `numpy`。 |
+| **本机多进程 MPI 计算（可选）** | 外部 MPI 版 CP2K | 内置 SSMP 固定 `MPI=1`（按 OMP 线程并行）；多进程需在 WSL 或 Windows 另装支持 MPI 的 CP2K 与启动器（`mpirun.openmpi` / `mpiexec.exe`）。 |
+| **内置 AI 助手 / 外部 MCP** | 按模式按需配置 | 离线「本地摘要」零依赖；在线模型只需 API 地址与 Key；本地 Ollama 需自装 Ollama；外部 MCP 需安装 Codex / Claude Code / Antigravity 客户端（无需另装 Node.js）；内置助手中的旧版 Codex CLI 只读档案需本机已装 Codex 并执行 `codex login`。 |
+
+<details>
+  <summary><strong>展开查看：WSL2 安装、初始化与可选 Python 组件命令</strong>（仅本机跑内置 CP2K 或力场预优化时需要）</summary>
+  <br/>
+
+  **1. 安装并初始化 WSL2 Ubuntu（仅本机运行内置 CP2K 时执行）**
+
+  以管理员身份打开 PowerShell，运行：
+
+  ```powershell
+  wsl.exe --install -d Ubuntu
+  ```
+
+  按提示重启电脑后，从开始菜单打开一次 `Ubuntu`，设置 Linux 用户名和密码，完成首次初始化。
+
+  **2. 检查 WSL2 状态**
+
+  ```powershell
+  wsl.exe --list --verbose
+  ```
+
+  确认对应发行版的 `VERSION` 为 `2`（内置引擎要求 WSL2）。若显示为 `1`，可执行：
+
+  ```powershell
+  wsl.exe --set-version Ubuntu 2
+  ```
+
+  **3. 可选：为建模「预优化」与「晶体学转换」安装 Python 包**
+
+  不需要力场预优化或空间群转换的普通用户可以跳过这一步。若需要，可在准备使用的本机 Python 或 WSL `python3` 环境中按需安装：
+
+  ```bash
+  # 分子力场预优化（MMFF94 / UFF）
+  pip install rdkit
+
+  # 金属 EMT 预优化、有序 CIF 展开与晶体学原胞/常规胞转换
+  pip install ase spglib numpy
+  ```
+
+  **4. 开发者编译源码环境（普通用户无需安装）**
+
+  仅在从源码自行构建安装包或运行测试时需要 WSL2 Ubuntu x86-64、Node.js ≥ 22.19.0、npm、Python 3、`curl`/`tar`/`bzip2`/`dpkg` 与 Windows PowerShell 7。具体步骤见 [构建说明](packaging/README.md)。
+</details>
+
+<details>
+  <summary><strong>展开查看：首次启动与环境确认步骤</strong></summary>
+  <br/>
+
+  1. 启动 `CP2K Studio.exe` 后，中央会显示自带的五水分子演示模型。
+  2. 点击右上角齿轮进入「设置 → 计算引擎」，默认选中内置 CP2K 2026.2 SSMP。「WSL 发行版」留空时自动使用默认发行版（也可手动指定，如 `Ubuntu`）。
+  3. 点击「检测运行环境」。返回 `已找到内核 · x86_64 · N CPUs` 即表示本机计算就绪；如暂时只做建模、改输入或连远程服务器，可跳过检测。
+  4. 如需使用力场预优化或空间群转换，进入「建模 → 预优化」或「晶体学」，选择本机 Python 或 WSL 后点击「检测组件」，确认所需包已勾选。
+  5. 如需更换主题与玻璃质感，打开「设置 → 外观 → 浏览主题」选择 10 套深色或 5 套浅色预设。
+</details>
+
+<details>
+  <summary><strong>展开查看：常见安装与环境问题排查</strong></summary>
+  <br/>
+
+  | 现象 | 原因与解决方法 |
+  | --- | --- |
+  | 解压后找不到 `CP2K Studio.exe` | 误下载了 `Source.zip` 或 GitHub 自动生成的 Source code。请回到 [Releases 最新页](https://github.com/1111asas/cp2k-studio/releases/latest)下载 `Setup.exe` 或 `Portable.zip`。 |
+  | 提示「Windows 已保护你的电脑」 | 发行包未进行商业代码签名。核对来自本仓库 Release 且 `SHA256SUMS-2.2.2.txt` 一致后，点击「更多信息 → 仍要运行」。 |
+  | 便携版双击无法启动或报错 | 未完整解压压缩包，或单独移动了 `.exe`。请将 `Portable.zip` 完整解压到可写目录并保留 `resources` 等同级文件夹。 |
+  | 「检测运行环境」提示找不到内置引擎 | 通常是尚未安装 WSL2、发行版仍为 WSL1，或 Ubuntu 还未完成首次启动初始化。按上方命令运行 `wsl.exe --list --verbose` 核对并重启检测。 |
+  | 调大「MPI 进程数」后预检失败 | 内置 CP2K 为单进程多线程（SSMP），`MPI 进程数` 固定为 `1`，请通过「每进程 OMP 线程」并行。多进程需切换为外部 MPI 版 CP2K 并配置启动器。 |
+  | 预优化提示缺少 `rdkit` / `ase` / `spglib` | 这些是可选 Python 组件。在对应 Python 环境中按需安装，或直接在「建模」页点击「导入」查看教程提供的对照结构。 |
+  | 便携版移动目录后 MCP 工具消失 | 配置文件仍指向旧路径。在新位置启动 Studio 后进入「设置 → 智能体 · MCP」重新点击「连接」并刷新客户端。 |
+
+  更多运行、SSH、Slurm 与数据分析问题见 [完整故障排查](docs/faq.md)。
+</details>
+
+<p align="center">
+  <img src="docs/divider.svg" width="100%" alt="">
+</p>
+
+<a id="tutorials"></a>
+
+## 系列实机教程
+
+配套 **CP2K Studio 2.2.2** 录制的十期实机教程，覆盖从零安装、交互建模、参数设置到工作流、轨迹分析、AI / Codex 接入与集群计算。前四期详细教程与跟练包已制作完成，尚未发布的视频标注为「即将发布」。
+
+| 期数 | 主题 | 主要内容 | 视频 | 跟练资料 |
+| --- | --- | --- | --- | --- |
+| 00 | 从建模到出图 · 功能总览 | 工作台核心流程与界面能力速览 | 即将发布 | — |
+| 01 | 导入结构与新建工程 | 下载安装、首次启动、导入结构、检查晶胞、新建/保存工程与外观设置 | 即将发布 | [CP2K-Studio-01-Practice.zip](https://github.com/1111asas/cp2k-studio/releases/download/v2.2.2/CP2K-Studio-01-Practice.zip) |
+| 02 | 鼠标建模与结构编辑 | 鼠标绘制甲醛、双键与补氢、RDKit 预优化、选区编辑、乙醇键长键角测量与草稿 | 即将发布 | [CP2K-Studio-02-Practice.zip](https://github.com/1111asas/cp2k-studio/releases/download/v2.2.2/CP2K-Studio-02-Practice.zip) |
+| 03 | 晶体、超胞与表面建模 | 晶胞周期性、硅扩胞、Cu(111) 切面与真空层、CO 顶位/桥位吸附、检查与导出 | 即将发布 | [CP2K-Studio-03-Practice.zip](https://github.com/1111asas/cp2k-studio/releases/download/v2.2.2/CP2K-Studio-03-Practice.zip) |
+| 04 | CP2K 计算参数设置 | 甲醛 `GEO_OPT` 参数详解：任务类型、周期边界、泛函/基组/赝势、截断能、SCF、优化与预检 | 即将发布 | [CP2K-Studio-04-Practice.zip](https://github.com/1111asas/cp2k-studio/releases/download/v2.2.2/CP2K-Studio-04-Practice.zip) |
+| 05 | 计算运行、任务管理与工作流 | 启动与监控计算、收敛诊断、任务恢复与多步工作流编排 | 即将发布 | 即将发布 |
+| 06 | 轨迹分析与科研绘图 | 曲线与帧联动、原子分组、RDF 与配位统计、绘图样式与数据导出 | 即将发布 | 即将发布 |
+| 07 | AI 接口配置与 Codex 接入 | 内置助手模型配置、工作目录与权限、Codex / Claude Code / Antigravity MCP 接入 | 即将发布 | 即将发布 |
+| 08 | AI 自动搭建单原子催化体系 | 借助 AI 助手与工作台工具协同搭建并检查单原子催化模型 | 即将发布 | 即将发布 |
+| 09 | SSH 服务器与集群计算 | 连接 Linux 服务器、Slurm 提交与托管、外部作业检测与断线续看 | 即将发布 | 即将发布 |
+
+<p align="center">
+  <img src="docs/divider.svg" width="100%" alt="">
+</p>
 
 ## 文档索引
 
