@@ -204,30 +204,139 @@ The desktop UI is in Chinese; menu labels in the documentation below mirror the 
   <img src="divider.svg" width="100%" alt="">
 </p>
 
-## Quick Start &amp; Compute Environments
+<a id="install"></a>
 
-<table width="100%">
-  <tr>
-    <td width="33%" valign="top">
-      <h4>1. Install</h4>
-      <p>Run the Windows x64 installer for a Start menu shortcut, or extract the portable ZIP and launch <code>CP2K Studio.exe</code>.</p>
-    </td>
-    <td width="33%" valign="top">
-      <h4>2. Open or Create</h4>
-      <p>Use <strong>打开 → 识别计算目录</strong> to load existing runs, or <strong>新建计算</strong> from structure files, inputs, or trajectory frames.</p>
-    </td>
-    <td width="33%" valign="top">
-      <h4>3. Compute</h4>
-      <p>Run offline-ready edits, compute locally with WSL2 CP2K 2026.2, or add an SSH/Slurm server under <strong>本机 → 添加服务器</strong>.</p>
-    </td>
-  </tr>
-</table>
+## Installation &amp; Environment Guide
 
-| Environment | Configuration |
+### Quick Install
+
+| Item | Requirement |
 | --- | --- |
-| **Bundled CPU engine** | CP2K 2026.2 SSMP runs under an x86-64 WSL2 distribution with configurable OpenMP threads. |
-| **External local CP2K** | Configure a Windows or WSL executable, data directory, and MPI launcher in **设置 → 计算引擎**. |
-| **Remote Linux / Slurm** | Add host, credentials, or OpenSSH aliases in **本机 → 添加服务器**; jobs persist independently on the cluster. |
+| **OS &amp; Architecture** | Windows 10 / 11 64-bit (x64 / x86-64) |
+| **Disk Space** | ~1 GB for the app (~854 MB extracted); reserve 2–4 GB+ plus run directories if using WSL2 local compute |
+| **Memory** | 4 GB is sufficient for editing inputs, modeling, and analysis; 8 GB+ recommended for local WSL2 calculations (16 GB+ for typical DFT/MD) |
+| **Downloads** | [Latest Release](https://github.com/1111asas/cp2k-studio/releases/latest) (choose `Setup.exe` or `Portable.zip`, not `Source.zip` or GitHub's auto-generated Source code) |
+
+| Package | Size | Install &amp; Launch |
+| --- | --- | --- |
+| **Installer (`Setup.exe`)** | ~333 MB | Installs to `%LOCALAPPDATA%\Programs\CP2K Studio` for the current user (no admin required), creates Start menu and desktop shortcuts, and preserves user projects and settings on uninstall. |
+| **Portable (`Portable.zip`)** | ~361 MB (~854 MB extracted) | Extract the full archive to a writable folder and run `CP2K Studio.exe` while keeping the sibling `resources` folder intact. Re-click **连接** in **设置 → 智能体 · MCP** after moving the folder. |
+
+> The Windows packages are unsigned. If Windows SmartScreen prompts, click **More info → Run anyway**. Verify checksums against `SHA256SUMS-2.2.2.txt` on the release page.
+
+1. **Download &amp; launch**: Grab `Setup.exe` or `Portable.zip` from the [Latest Release](https://github.com/1111asas/cp2k-studio/releases/latest) and run `CP2K Studio.exe`.
+2. **Open or create a project**: Use **打开 → 识别计算目录** to load existing runs, or **新建计算** from structures, inputs, or trajectory frames.
+3. **Choose compute**: Modeling, input editing, and analysis work offline. Set up WSL2 only when running the bundled CP2K locally, or add an SSH/Slurm server under **本机 → 添加服务器**.
+
+### Bundled Components vs Optional Dependencies
+
+**Already bundled (no separate install needed):**
+
+- **Electron 45.7.0 runtime** (Chromium + Node.js — regular users **do not** need to install Node.js).
+- **Official CP2K 2026.2 Linux x86-64 SSMP binary**, basis/potential libraries (`BASIS_MOLOPT`, `GTH_POTENTIALS`, etc.), and matching XML input definitions.
+- **Built-in SSH client (`ssh2`) and terminal** (`xterm.js` / `node-pty`).
+- **Pi Agent Core runtime and local MCP stdio bridge**.
+
+| Workflow | Extra Environment Needed | Notes |
+| --- | --- | --- |
+| **3D viewing, mouse modeling, H-fill, slab/adsorption builders, `.inp` editing &amp; analysis** | None | Runs fully offline on Windows x64 without WSL, Python, Node.js, or CP2K. |
+| **Bundled local CP2K 2026.2 compute** | **WSL2 + x86-64 Linux** | Needs an initialized WSL2 distro (e.g. Ubuntu). No separate CP2K install inside Linux is required. |
+| **Remote SSH / Slurm compute** | Server-side CP2K | Needs only SSH access and CP2K on the server. **No WSL2 or CP2K needed on Windows.** |
+| **Modeling pre-optimization &amp; crystallography (optional)** | Python + packages | Uses Windows `python.exe` or WSL `python3`: `rdkit` for `MMFF94`/`UFF`; `ase` + `numpy` for `EMT` and ordered CIF expansion; `spglib` + `numpy` for space groups and cell conversion. |
+| **Local MPI multi-process compute (optional)** | External MPI CP2K | Bundled SSMP is fixed to `MPI=1` (parallelized via OMP threads). Multi-process runs require an external MPI-enabled CP2K and launcher (`mpirun.openmpi` / `mpiexec.exe`). |
+| **Built-in AI assistant / external MCP** | Per-mode config | Offline local summary needs nothing. Cloud APIs need endpoint + key. Ollama requires a local Ollama install. External MCP needs Codex / Claude Code / Antigravity (no extra Node.js). The legacy read-only Codex CLI profile requires Codex CLI with `codex login`. |
+
+<details>
+  <summary><strong>Expand: WSL2 Setup, Verification &amp; Optional Python Packages</strong></summary>
+  <br/>
+
+  **1. Install and initialize WSL2 Ubuntu (only for local bundled CP2K)**
+
+  Run in an elevated PowerShell:
+
+  ```powershell
+  wsl.exe --install -d Ubuntu
+  ```
+
+  Restart if prompted, then launch `Ubuntu` once from the Start menu to create your Linux username and password.
+
+  **2. Verify WSL2 version**
+
+  ```powershell
+  wsl.exe --list --verbose
+  ```
+
+  Confirm `VERSION` is `2`. If a distro is on version `1`, convert it with `wsl.exe --set-version Ubuntu 2`.
+
+  **3. Optional Python packages for pre-optimization &amp; crystallography**
+
+  ```bash
+  # Molecular force-field pre-optimization (MMFF94 / UFF)
+  pip install rdkit
+
+  # Metal EMT pre-optimization, ordered CIF expansion & cell conversion
+  pip install ase spglib numpy
+  ```
+
+  **4. Building from source (developers only)**
+
+  Regular users do not need a development toolchain. Building installers or running tests requires WSL2 Ubuntu x86-64, Node.js ≥ 22.19.0, npm, Python 3, `curl`/`tar`/`bzip2`/`dpkg`, and PowerShell 7. See the [Build guide](../packaging/README.md).
+</details>
+
+<details>
+  <summary><strong>Expand: First-Run Verification Steps</strong></summary>
+  <br/>
+
+  1. Launch `CP2K Studio.exe`; the workspace opens with the built-in five-water demo model.
+  2. Open **设置 → 计算引擎** (gear icon) and confirm the bundled CP2K 2026.2 SSMP engine is selected. Leave **WSL 发行版** blank to use the default distro, or specify one such as `Ubuntu`.
+  3. Click **检测运行环境**. Seeing `已找到内核 · x86_64 · N CPUs` confirms local compute is ready. Skip this step if you only edit inputs, model structures, or run remotely.
+  4. For optional pre-optimization or space-group tools, open **建模 → 预优化** or **晶体学**, select local Python or WSL, and click **检测组件**.
+  5. Switch themes or glassmorphism under **设置 → 外观 → 浏览主题** (10 dark and 5 light presets).
+</details>
+
+<details>
+  <summary><strong>Expand: Common Installation &amp; Environment Issues</strong></summary>
+  <br/>
+
+  | Symptom | Cause &amp; Fix |
+  | --- | --- |
+  | No `CP2K Studio.exe` after extracting | You downloaded `Source.zip` or GitHub's auto-generated Source code. Download `Setup.exe` or `Portable.zip` from the [Latest Release](https://github.com/1111asas/cp2k-studio/releases/latest). |
+  | SmartScreen warning | Packages are unsigned. Verify the file came from this repo and matches `SHA256SUMS-2.2.2.txt`, then select **More info → Run anyway**. |
+  | Portable build fails to launch | Extract the entire ZIP to a writable folder and keep `resources` alongside `CP2K Studio.exe`. |
+  | Bundled engine not detected | WSL2 is missing, on version 1, or Ubuntu has never been launched to finish initialization. Check with `wsl.exe --list --verbose` and re-run detection. |
+  | Preflight fails when increasing MPI ranks | Bundled SSMP is fixed to `MPI=1`; scale **每进程 OMP 线程** instead. Use an external MPI CP2K build for multi-process runs. |
+  | Pre-optimization reports missing `rdkit` / `ase` / `spglib` | Install the optional package in the selected Python/WSL environment, or inspect the pre-built reference structures in the tutorial practice pack. |
+  | MCP tools disappear after moving portable folder | Re-click **连接** in **设置 → 智能体 · MCP** and reload your client. |
+
+  See [FAQ](faq.md) for SSH, Slurm, and analysis troubleshooting.
+</details>
+
+<p align="center">
+  <img src="divider.svg" width="100%" alt="">
+</p>
+
+<a id="tutorials"></a>
+
+## Video Tutorials (Chinese)
+
+A 10-episode hands-on series recorded on **CP2K Studio 2.2.2**. Episodes 01–04 and their practice archives are ready; unreleased episodes are marked as coming soon.
+
+| Ep | Topic | Summary | Video | Practice Pack |
+| --- | --- | --- | --- | --- |
+| 00 | Overview: Modeling to Figures | End-to-end tour of the workspace | Coming soon | — |
+| 01 | Importing Structures &amp; First Project | Install, first run, structure import, cell check, project save &amp; themes | Coming soon | [CP2K-Studio-01-Practice.zip](https://github.com/1111asas/cp2k-studio/releases/download/v2.2.2/CP2K-Studio-01-Practice.zip) |
+| 02 | Mouse Modeling &amp; Structure Editing | Draw formaldehyde, double bond, H-fill, RDKit pre-opt, ethanol angle &amp; draft | Coming soon | [CP2K-Studio-02-Practice.zip](https://github.com/1111asas/cp2k-studio/releases/download/v2.2.2/CP2K-Studio-02-Practice.zip) |
+| 03 | Crystals, Supercells &amp; Surfaces | Si supercell, Cu(111) slab &amp; vacuum, CO top/bridge adsorption &amp; export | Coming soon | [CP2K-Studio-03-Practice.zip](https://github.com/1111asas/cp2k-studio/releases/download/v2.2.2/CP2K-Studio-03-Practice.zip) |
+| 04 | CP2K Calculation Parameters | Formaldehyde `GEO_OPT`: run type, periodicity, XC/basis/potential, cutoff, SCF, opt &amp; preflight | Coming soon | [CP2K-Studio-04-Practice.zip](https://github.com/1111asas/cp2k-studio/releases/download/v2.2.2/CP2K-Studio-04-Practice.zip) |
+| 05 | Running Jobs &amp; Workflows | Launch, monitoring, convergence checks, recovery &amp; multi-step workflows | Coming soon | Coming soon |
+| 06 | Trajectory Analysis &amp; Plotting | Frame-synced curves, groups, RDF &amp; coordination, plot styles &amp; exports | Coming soon | Coming soon |
+| 07 | AI Providers &amp; Codex MCP Setup | Built-in assistant config, workspaces, permissions &amp; MCP clients | Coming soon | Coming soon |
+| 08 | AI-Assisted Single-Atom Catalyst Build | Building and verifying a single-atom catalyst model with the assistant | Coming soon | Coming soon |
+| 09 | SSH Servers &amp; Cluster Compute | Linux servers, Slurm hosting, job detection &amp; reconnection | Coming soon | Coming soon |
+
+<p align="center">
+  <img src="divider.svg" width="100%" alt="">
+</p>
 
 ## Documentation
 
