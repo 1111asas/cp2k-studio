@@ -323,7 +323,7 @@
 
 ## 系列实机教程
 
-配套 **CP2K Studio 2.2.2** 录制的十期实机教程，覆盖从零安装、交互建模、参数设置到工作流、轨迹分析、AI / Codex 接入与集群计算。前四期详细教程与跟练包已制作完成，尚未发布的视频标注为「即将发布」。
+配套 **CP2K Studio 2.2.2** 录制的十期实机教程，覆盖从零安装、交互建模、参数设置到工作流、轨迹分析、AI / Codex 接入与集群计算。第 01–07 期已制作完成，跟练包可独立下载。第 05–07 期共用一份水分子回放，解压后在「打开 → 识别计算目录」中选择 H2O 文件夹即可跟练。视频上线后会在下表补充链接。
 
 | 期数 | 主题 | 主要内容 | 视频 | 跟练资料 |
 | --- | --- | --- | --- | --- |
@@ -332,9 +332,9 @@
 | 02 | 鼠标建模与结构编辑 | 鼠标绘制甲醛、双键与补氢、RDKit 预优化、选区编辑、乙醇键长键角测量与草稿 | 即将发布 | [CP2K-Studio-02-Practice.zip](https://github.com/1111asas/cp2k-studio/releases/download/v2.2.2/CP2K-Studio-02-Practice.zip) |
 | 03 | 晶体、超胞与表面建模 | 晶胞周期性、硅扩胞、Cu(111) 切面与真空层、CO 顶位/桥位吸附、检查与导出 | 即将发布 | [CP2K-Studio-03-Practice.zip](https://github.com/1111asas/cp2k-studio/releases/download/v2.2.2/CP2K-Studio-03-Practice.zip) |
 | 04 | CP2K 计算参数设置 | 甲醛 `GEO_OPT` 参数详解：任务类型、周期边界、泛函/基组/赝势、截断能、SCF、优化与预检 | 即将发布 | [CP2K-Studio-04-Practice.zip](https://github.com/1111asas/cp2k-studio/releases/download/v2.2.2/CP2K-Studio-04-Practice.zip) |
-| 05 | 计算运行、任务管理与工作流 | 启动与监控计算、收敛诊断、任务恢复与多步工作流编排 | 即将发布 | 即将发布 |
-| 06 | 轨迹分析与科研绘图 | 曲线与帧联动、原子分组、RDF 与配位统计、绘图样式与数据导出 | 即将发布 | 即将发布 |
-| 07 | AI 接口配置与 Codex 接入 | 内置助手模型配置、工作目录与权限、Codex / Claude Code / Antigravity MCP 接入 | 即将发布 | 即将发布 |
+| 05 | 计算运行、任务管理与工作流 | 甲醛启动前检查、水分子 MD 回放、日志与收敛判断、任务恢复、几何优化 → 单点能工作流 | 即将发布 | [CP2K-Studio-05-Practice.zip](https://github.com/1111asas/cp2k-studio/releases/download/v2.2.2/CP2K-Studio-05-Practice.zip) |
+| 06 | 轨迹分析与科研绘图 | 曲线与结构联动、逐帧键长和键角、铜晶体 RDF 与配位数、温度图排版与 SVG 导出 | 即将发布 | [CP2K-Studio-06-Practice.zip](https://github.com/1111asas/cp2k-studio/releases/download/v2.2.2/CP2K-Studio-06-Practice.zip) |
+| 07 | AI 接口配置与 Codex 接入 | 本地指令、Base URL 与模型 ID、JSON 导入、只读权限、Codex CLI 与 MCP 连接测试 | 即将发布 | [CP2K-Studio-07-Practice.zip](https://github.com/1111asas/cp2k-studio/releases/download/v2.2.2/CP2K-Studio-07-Practice.zip) |
 | 08 | AI 自动搭建单原子催化体系 | 借助 AI 助手与工作台工具协同搭建并检查单原子催化模型 | 即将发布 | 即将发布 |
 | 09 | SSH 服务器与集群计算 | 连接 Linux 服务器、Slurm 提交与托管、外部作业检测与断线续看 | 即将发布 | 即将发布 |
 
