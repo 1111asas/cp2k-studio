@@ -316,7 +316,9 @@
 @media(prefers-reduced-motion:reduce){#file-list button.drop-area:after{transition:none}}
 
 /* One typographic scale for headings, controls and data. */
-:root{--sans:Roboto,"Segoe UI Variable Text","Microsoft YaHei UI","Microsoft YaHei",sans-serif;--corner:18px}
+@font-face{font-family:StudioHan;src:local("MicrosoftYaHeiUI");font-weight:100 549;unicode-range:U+4E00-9FFF}
+@font-face{font-family:StudioHan;src:local("MicrosoftYaHeiUI-Bold");font-weight:550 900;unicode-range:U+4E00-9FFF}
+:root{--sans:StudioHan,Roboto,"Segoe UI Variable Text","Microsoft YaHei UI","Microsoft YaHei",sans-serif;--corner:18px}
 :root[data-palette=orbit]{--muted:#abb9cd;--copy:#dce5f3;--edge:#d1e1ff21}
 :root .brand{font-size:18px;letter-spacing:-.45px}
 .titlebar .crumb{display:none}

@@ -15,7 +15,7 @@ const duration=seconds=>{
   const t=Math.round(seconds),m=Math.floor(t/60),h=Math.floor(m/60);
   return h>0?h+' 小时 '+m%60+' 分':m>0?m+' 分 '+t%60+' 秒':t+' 秒';
 };
-let settings, page='overview', snap={}, trajectory=null, source=null, view, player=null, currentFrame=0, watchId=0, chartKey='energy', logText='', toastId, queryData, jobId;
+let settings, page='', snap={}, trajectory=null, source=null, view, player=null, currentFrame=0, watchId=0, chartKey='energy', logText='', toastId, queryData, jobId;
 // Hold only the latest work for each view. No replay of intermediate hidden frames.
 const StudioRenderGate=(typeof window!=='undefined'?window:globalThis).StudioRenderGate=(typeof window!=='undefined'?window:globalThis).StudioRenderGate||(()=>{
   let hidden=false,resuming=false,flushes=0,skipped=0,ticket=0,allow='';
@@ -87,7 +87,7 @@ function go(next){
   if(next!=='project'){pausePreview();releaseScene();}
   if(page==='input' && next!=='input') rememberRaw();
   if(next!=='structure'&&next!=='overview')pause();
-  const moved=page!==next;page=next;
+  const moved=page&&page!==next;page=next;
   const analysis=['overview','structure','output','tables','science'].includes(page);
   all('.page').forEach(el=>show(el,el.id===page));all('.nav').forEach(el=>el.classList.toggle('active',el.dataset.page===(analysis?'overview':page)));
   window.StudioBoard?.page(page==='board'&&!isPanel);
