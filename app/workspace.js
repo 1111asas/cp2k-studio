@@ -16,44 +16,51 @@ const duration=seconds=>{
   return h>0?h+' 小时 '+m%60+' 分':m>0?m+' 分 '+t%60+' 秒':t+' 秒';
 };
 let settings, page='overview', snap={}, trajectory=null, source=null, view, player=null, currentFrame=0, watchId=0, chartKey='energy', logText='', toastId, queryData, jobId;
-// Keep monitoring and task state live while coalescing only expensive hidden-window painting.
+// Hold only the latest work for each view. No replay of intermediate hidden frames.
 const StudioRenderGate=(typeof window!=='undefined'?window:globalThis).StudioRenderGate=(typeof window!=='undefined'?window:globalThis).StudioRenderGate||(()=>{
-  let hidden=false,resuming=false,flushes=0,skipped=0;
+  let hidden=false,resuming=false,flushes=0,skipped=0,ticket=0,allow='';
   const pending=new Map();
-  let flushTimer=0;
-  const flush=()=>{
-    flushTimer=0;
-    if(hidden)return;
-    resuming=false;
-    const jobs=[...pending.values()];
-    pending.clear();
-    if(!jobs.length)return;
-    flushes++;
-    for(const job of jobs)try{job();}catch(error){console.error(error);}
-    if(typeof window!=='undefined'&&typeof Event==='function')window.dispatchEvent(new Event('resize'));
-  };
-  const queueFlush=()=>{
-    if(flushTimer)return;
-    const frame=(typeof window!=='undefined'&&window.requestAnimationFrame)||((fn)=>setTimeout(fn,0));
-    flushTimer=frame(()=>{setTimeout(flush,0);});
-  };
-  const setHidden=value=>{
-    value=!!value;
-    if(value){hidden=true;resuming=false;return;}
-    if(!hidden&&!resuming)return;
-    hidden=false;resuming=true;queueFlush();
-  };
+  function schedule(){
+    const id=++ticket;
+    function wake(){
+      if(hidden||ticket!==id)return;
+      ++ticket;
+      // Higher-level refresh paints the chart and cursor. Drop duplicate hidden callbacks.
+      if(pending.has('workspace-refresh')||pending.has('workspace-plot'))pending.delete('plot-tools-render');
+      if(pending.has('workspace-refresh'))pending.delete('workspace-plot');
+      if(pending.has('workspace-refresh')||pending.has('workspace-plot')||pending.has('plot-tools-render'))pending.delete('plot-cursor');
+      const start=performanceNow();
+      for(const [key,job] of [...pending]){
+        if(!pending.has(key))continue;
+        pending.delete(key);allow=key;
+        try{job();}catch(e){console.error(e);}finally{allow='';}
+        if(performanceNow()-start>=6)break;
+      }
+      if(pending.size){schedule();return;}
+      resuming=false;
+      if(typeof window!=='undefined'&&typeof Event==='function')window.dispatchEvent(new Event('resize'));
+    }
+    if(typeof window!=='undefined'&&window.requestAnimationFrame){
+      window.requestAnimationFrame(()=>{if(id===ticket)setTimeout(wake,0);});
+      setTimeout(wake,40);
+    }else setTimeout(wake,0);
+  }
+  function performanceNow(){return typeof performance!=='undefined'?performance.now():Date.now();}
+  function setHidden(value){
+    if(value){++ticket;hidden=true;resuming=false;return;}
+    if(!hidden)return;
+    hidden=false;
+    if(!pending.size)return;
+    resuming=true;flushes++;schedule();
+  }
   if(typeof document!=='undefined'&&document?.addEventListener)
     document.addEventListener('visibilitychange',()=>setHidden(document.visibilityState==='hidden'||document.hidden));
-  return {
-    get blocked(){return hidden||resuming;},
+  return {get blocked(){return hidden||resuming;},setHidden,
     defer(key,job){
-      if(!hidden&&!resuming)return false;
+      if(!hidden&&!resuming||key===allow)return false;
       pending.set(key,job);skipped++;return true;
     },
-    setHidden,
-    inspect:()=>({hidden,pending:pending.size,resuming,flushes,skipped})
-  };
+    inspect:()=>({hidden,pending:pending.size,resuming,flushes,skipped})};
 })();
 const states={loaded:'已载入',completed:'已完成',running:'计算中',pending:'准备中',failed:'已出错',stopped:'已停止',idle:'等待数据'};
 const on=(selector,fn)=>$(selector).addEventListener('click',wrap(fn));
@@ -73,7 +80,7 @@ function modal(title,markup,actions){
   }
   icons();if(!dlg.open)dlg.showModal();
 }
-let pendingPagePaint;
+let pendingPagePaint,resetPageScroll=false;
 function go(next){
   window.StudioWorkbench?.exitMax();
   window.StudioPanes?.exitMax();
@@ -83,27 +90,34 @@ function go(next){
   const moved=page!==next;page=next;
   const analysis=['overview','structure','output','tables','science'].includes(page);
   all('.page').forEach(el=>show(el,el.id===page));all('.nav').forEach(el=>el.classList.toggle('active',el.dataset.page===(analysis?'overview':page)));
+  window.StudioBoard?.page(page==='board'&&!isPanel);
   all('[data-analysis]').forEach(el=>el.classList.toggle('active',el.dataset.analysis===page));
   show($('analysis-tabs'),analysis&&!isPanel);$('main').classList.toggle('analysis',analysis&&!isPanel);
-  if(page==='project')paintLibrary();
+  if(page==='project'){paintLibrary();requestAnimationFrame(()=>{if(page==='project')ensurePreview();});}
   if(page==='modeling')window.StudioModeling?.mount();
   if(page==='workflow')window.StudioTasks?.mount(page);
   if(page==='science')window.StudioScience21?.mount();
   $('pop-current').title=page==='project'?'新建独立工程窗口':'在独立窗口打开';
-  show($('pop-current'),!['settings','jobs','tables','modeling','workflow','science'].includes(page));
+  show($('pop-current'),!['settings','jobs','tables','modeling','workflow','science','board'].includes(page));
   for(const [id,home,full,route] of [['view-card','viewer-home','big-view','structure'],['graph-card','graph-home','big-graph','output'],['log-card','log-home','big-log','output']]){
     const dest=$(page==='tables'&&id==='graph-card'?'table-graph':page===route?full:home);if($(id).parentElement!==dest)dest.append($(id));
   }
-  $('log-full').innerHTML=(page==='output'?'返回概览':'查看详情')+icon('arrow-up-right');
+  const logLabel=page==='output'?'返回概览':'查看详情';
+  if($('log-full').textContent!==logLabel)$('log-full').innerHTML=logLabel+icon('arrow-up-right');
   if(page==='jobs'){wrap(loadJobs)();if(scanResult&&!detecting)paintDetected();}if(page==='settings')renderSettings();
-  if(page==='input')paintEditor();if(moved)$('main').scrollTop=0;
-  $('crumb').textContent=page==='project'?project.title:page==='tables'?sheet?.file.name||'数据表':page==='input'?(displayedInput().config.project || '输入编辑器'):source?.project || trajectory?.name || project.title;
+  if(page==='input')paintEditor();
+  if(moved)resetPageScroll=true;
+  $('crumb').textContent=page==='project'?project.title:page==='board'?'监控台':page==='tables'?sheet?.file.name||'数据表':page==='input'?(displayedInput().config.project || '输入编辑器'):source?.project || trajectory?.name || project.title;
   updateAssistantDoc();window.StudioChat?.refreshWorkspace?.();icons();
   if(pendingPagePaint)cancelAnimationFrame(pendingPagePaint);
   pendingPagePaint=requestAnimationFrame(()=>{
     pendingPagePaint=null;
+    // Writing scrollTop forces layout. Finish the DOM changes first, then
+    // share this frame's layout with the canvas and chart measurements.
+    if(resetPageScroll){resetPageScroll=false;$('main').scrollTop=0;}
     if(['structure','overview'].includes(page)||page==='project'&&liveScene)view?.resize();
-    if(['output','overview','tables'].includes(page))plot();
+    if(analysisDirty&&['output','overview'].includes(page))refresh();
+    else if(['output','overview','tables'].includes(page))plot();
     if(['output','overview'].includes(page))$('log').scrollTop=$('log').scrollHeight;
     document.dispatchEvent(new Event('wb-refresh'));
   });
@@ -168,9 +182,16 @@ function sampleMetrics(record,ref){
   }
   return cards.join('');
 }
+let analysisDirty=false;
 function refresh(){
   if(StudioRenderGate.defer('workspace-refresh',refresh))return;
   if(page==='project')updateFrameCards();
+  if(page!=='overview'&&page!=='output'){
+    analysisDirty=true;
+    updateAssistantDoc();
+    return;
+  }
+  analysisDirty=false;
   const s=snap, series=s.series || {}, example=source?.example, step=s.step;
   const pct=s.progress==null?null:Math.round(s.progress*1000)/10;
   $('project-title').textContent=source?.project||'计算概览';
@@ -199,7 +220,7 @@ function refresh(){
     metric(s.residualLabel||'收敛指标','chart-no-axes-combined','#c1a6e7',sci(s.residual),'',s.residual==null?'等待记录':'最近一次记录'+spark(series.residual,'#c1a6e7'))+
     (geometry?metric('最大力分量','move-diagonal-2','#81c3d8',sci(s.maxForce),'Ha/bohr','阈值 '+sci(s.maxForceLimit)+spark(series.maxForce,'#81c3d8')):metric('离子温度','thermometer','#81c3d8',val(s.temperature,2),'K',s.temperature==null?CPPlots.temperatureNote():'MD 步 '+step+spark(series.temperature,'#81c3d8')))+
     (geometry?metric('几何优化','scan-line','#abc0ca',geometry,'',s.scfConverged==null?'等待 SCF 记录':s.scfConverged?'SCF 已收敛':'SCF 未收敛'):metric('预计剩余时间','clock-3','#abc0ca',finished?'00:00:00':s.etaSeconds==null?'—':Math.floor(s.etaSeconds/3600).toString().padStart(2,'0')+':'+new Date(Math.max(0,s.etaSeconds)*1000).toISOString().slice(14,19) ,'',timing));
-  window.StudioWorkbench?.metrics();
+  if(page==='overview'||page==='output')window.StudioWorkbench?.metrics();
   $('monitor-src').textContent=example?s.source||source.name||'CP2K 示例':source?.remotePath||source?.file||'打开 CP2K 输出或 .ener 文件后自动跟踪';
   $('monitor-src').title=$('monitor-src').textContent;
   const diag=example&&s.runType==='REFTRAJ'?[['构型数',trajectory?.frames],['原子数',trajectory?.atoms],['方法',s.method]]:[['核步',step],['本段',s.total?s.completed+' / '+s.total:null],['剩余时间',s.etaSeconds==null?null:duration(s.etaSeconds)],
@@ -218,18 +239,33 @@ function refresh(){
   $('range-btn').disabled=!source?.file || example || !!source?.disconnected;
   $('log-label').textContent=example?'示例 · '+(source.name||'CP2K'):(source?.name||'')+(source?.recentOnly?' · 大日志，仅显示最近数据':'');
   if(page==='overview'||page==='output')$('crumb').textContent=source?.project||project.title;
-  updateAssistantDoc();icons();showLog();plot();
+  updateAssistantDoc();
+  icons();
+  if(!StudioRenderGate.defer('workspace-log',showLog))showLog();
+  if(!pendingPagePaint)plot();
 }
+let lastLogText,previousLogRows=[];
 function showLog(){
-  const el=$('log'),sticky=el.scrollHeight-el.clientHeight-el.scrollTop<32 || page!=='output';
+  if(!['output','overview'].includes(page))return;
+  const el=$('log');
+  if(lastLogText===logText&&el.childElementCount===2*previousLogRows.length)return;
+  const sticky=page!=='output'||el.scrollHeight-el.clientHeight-el.scrollTop<32;
   const rows=logText.trimEnd().split(/\r?\n/).slice(-280);
-  el.innerHTML=rows.map((line,i)=>{
-    const color=/abort|failed|error\s*:|exception/i.test(line)?'error':/PROGRAM ENDED|CONVERGED IN/i.test(line)?'ok':/MD\||^\s*#/.test(line)?'mark':'';
-    return `<span class="num">${i+1}</span><span class="${color}">${esc(line)}</span>`;
+  const color=line=>/abort|failed|error\s*:|exception/i.test(line)?'error':/PROGRAM ENDED|CONVERGED IN/i.test(line)?'ok':/MD\||^\s*#/.test(line)?'mark':'';
+  // Keep existing nodes, selection and scroll position for unchanged lines.
+  if(rows.length===previousLogRows.length&&el.childElementCount===2*rows.length){
+    for(let i=0;i<rows.length;i++){
+      if(rows[i]===previousLogRows[i])continue;
+      const row=el.children[2*i+1];row.className=color(rows[i]);row.textContent=rows[i];
+    }
+  }else el.innerHTML=rows.map((line,i)=>{
+    return `<span class="num">${i+1}</span><span class="${color(line)}">${esc(line)}</span>`;
   }).join('\n');
+  previousLogRows=rows;lastLogText=logText;
   if(sticky)el.scrollTop=el.scrollHeight;
 }
 function plot(){
+  if(!['overview','output','tables'].includes(page))return;
   if(StudioRenderGate.defer('workspace-plot',plot))return;
   CPPlots.render();
 }
@@ -262,7 +298,10 @@ function setFrame(n,quiet=false){
   $('traj-src').textContent=trajectory.name+' · '+trajectory.atoms+' 原子'+(step!=null?(snap.geometryStatus?' · 优化步 ':' · MD 步 ')+step:'');
   drawCursor();if(!quiet)syncFrame();return request;
 }
-function pause(){clearInterval(player);player=null;$('play').title='播放轨迹';$('play').innerHTML=icon('play');icons();}
+function pause(){
+  if(player===null&&$('play').title==='播放轨迹')return;
+  clearInterval(player);player=null;$('play').title='播放轨迹';$('play').innerHTML=icon('play');icons();
+}
 function loadXYZ(text,name,file,example=false,display={}){
   const info=view.load(text,display);
   pause();trajectory={...info,file,name,example,raw:text,display};$('trajectory-info').replaceChildren();
@@ -383,16 +422,25 @@ async function csv(){
 }
 async function loadJobs(limit=30){
   const key=++jobId||1;jobId=key;
-  const history=await api.history();if(key!==jobId)return;
+  const requested=Math.max(30,Math.min(256,Number.isSafeInteger(limit)?limit:30));
+  const history=await api.history(requested+1);if(key!==jobId||page!=='jobs')return;
   const records=history.slice(0,Number.isSafeInteger(limit)?limit:30);
   $('job-list').innerHTML=records.length?records.map((j,i)=>`<article class="card job"><div class="row"><h2>${esc(j.project)}</h2><span class="badge ${j.status.state}">${(j.remoteId&&j.status.state==='pending'&&j.remoteScheduler==='slurm'?'排队中':states[j.status.state])||'等待记录'}</span><span class="push"></span><span class="subtle">${new Date(j.date).toLocaleString()}</span></div><div class="meta">${j.remoteId?esc([j.remoteHost,j.remoteJobId?(j.remoteScheduler==='slurm'?'Slurm #':'PID ')+j.remoteJobId:'',j.remoteDir].filter(Boolean).join(' · ')):esc(j.dir)}</div><div class="row"><button class="link" data-job="${i}" data-op="log">监控输出</button><button class="link" data-job="${i}" data-op="input">打开输入</button><button class="link" data-job="${i}" data-op="folder">查看目录</button></div></article>`).join(''):`<p class="task-note">暂无启动记录</p>`;
-  if(history.length>records.length){
+  if(history.length>requested&&requested<256){
     const more=document.createElement('button');more.className='btn';
-    more.textContent='显示更多任务 · '+records.length+' / '+history.length;
-    more.onclick=wrap(()=>loadJobs(records.length+30));$('job-list').append(more);
+    more.textContent='继续加载任务 · 已显示 '+records.length+' 条';
+    more.onclick=wrap(()=>loadJobs(Math.min(256,requested+30)));$('job-list').append(more);
   }
   for(const [i,el] of all('#job-list .job').entries()){
     const j=records[i];
+    if(!isPanel&&api.board&&j.file){
+      const pin=document.createElement('button');pin.className='link';pin.textContent='加入监控台';
+      pin.onclick=wrap(async()=>{
+        const list=await api.board('choices'),src=list.sources.find(s=>s.remoteId===(j.remoteId||'')&&s.name===(j.remotePath||j.file));
+        if(!src)throw Error('请重新连接任务所在服务器。');
+        await StudioBoard.addSource(src);
+      });el.lastElementChild.append(pin);
+    }
     if(j.hosted){
       const next=document.createElement('button');next.className='link';next.textContent='第二阶段 · '+j.hosted.next;
       next.onclick=wrap(async()=>{

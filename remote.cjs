@@ -67,7 +67,49 @@ function createRemote({journal,userDir,resources,allowed,indexes,dialog,owner,co
     return current;
   }
   function check(s){if(s!==current||!s.shell.alive)throw Error('连接已更换，请重新打开远程任务。');}
-  function close(){serial++;const old=current;current=null;old?.shell.close();}
+  // Active is the one write target. Read-only subscriptions lease *their own*
+  // connection and never change that target or invoke the scheduler.
+  const sessions=new Map(),opening=new Map(),leases=new Set();
+  let disposed=false;
+  function drop(id){
+    const s=sessions.get(id);sessions.delete(id);
+    if(s){clearTimeout(s.idleTimer);if(current===s)current=null;s.shell.close();}
+    opening.delete(id);
+  }
+  function idle(s){
+    if(!s||s===current||leases.has(s.profile.id)||s.idleTimer)return;
+    s.idleTimer=setTimeout(()=>{if(sessions.get(s.profile.id)===s&&s!==current&&!leases.has(s.profile.id))drop(s.profile.id);},60000);
+    s.idleTimer.unref?.();
+  }
+  function keep(s){clearTimeout(s.idleTimer);s.idleTimer=null;return s;}
+  function disconnect(){
+    serial++;const old=current;current=null;
+    if(old&&!leases.has(old.profile.id))drop(old.profile.id);
+  }
+  function close(){
+    disposed=true;serial++;current=null;opening.clear();
+    for(const id of sessions.keys())drop(id);
+  }
+  function retain(ids){
+    leases.clear();for(const id of ids)leases.add(id);
+    for(const [id,s] of sessions)if(leases.has(id))keep(s);else idle(s);
+  }
+  function session(id){
+    const s=sessions.get(id);
+    if(!s?.shell.alive)throw Error('连接已断开，点「重新连接」继续监控。');
+    return s;
+  }
+  const profiles=()=>store.profiles.map(({id,name,host,auth})=>({id,name,host,auth,connected:!!sessions.get(id)?.shell.alive}));
+  async function monitorConnect(id,password){
+    const p=store.profiles.find(x=>x.id===id);
+    if(!p)throw Error('请先保存服务器配置。');
+    const s=await acquire(p,password||'');
+    idle(s);return {root:s.root,home:s.home};
+  }
+  function monitorJobs(id){
+    const s=session(id);
+    return saved(s).map(j=>localJob(s,j));
+  }
   async function verify(p,hash){
     const id=p.host+':'+(p.port||22),known=store.pins[id];
     if(known&&known!==hash)throw Error('SSH 主机指纹已改变，请向管理员核实。');
@@ -98,31 +140,43 @@ function createRemote({journal,userDir,resources,allowed,indexes,dialog,owner,co
       mpi:j.mpi,omp:j.omp,date:j.date,remoteHost:profile.name,remoteId:profile.id,remoteDir:j.dir,remotePath:j.file,
       remoteJobId:j.jobId||j.pid,remoteScheduler:j.scheduler,status:j.status,stopRequested:j.stopRequested,managed:j.managed};
   }
-  async function status(s,j){
+  async function status(s,j,deferSave){
     if(j.managed&&done(j.status))return j.status;
     const result=await s.jobs.status(j);
     if(j.managed&&JSON.stringify(result)!==JSON.stringify(j.status)){
-      j.status=result;persist();
+      j.status=result;if(deferSave)deferSave();else persist();
     }
     return result;
   }
-  async function history(s){
-    const out=[];
-    for(const j of saved(s)){
-      try{await status(s,j);out.push(localJob(s,j));}
+  function history(s,limit=256){
+    if(!Number.isSafeInteger(limit))limit=256;
+    if(s.refresh&&s.limit>=limit)return s.refresh.then(a=>a.slice(0,limit));
+    const request=checkHistory(s,limit).finally(()=>{if(request===s.refresh)s.refresh=null;});
+    s.limit=limit;return s.refresh=request;
+  }
+  async function checkHistory(s,limit){
+    const out=[];let changed=false;
+    for(const j of saved(s).slice(0,limit)){
+      if(current!==s||!s.shell.alive)break;
+      try{const st=await status(s,j,()=>{changed=true;});out.push({...localJob(s,j),status:st});}
       catch(e){out.push({...localJob(s,j),status:{state:'unknown',details:e.message}});}
     }
+    if(changed)persist();
     return out;
   }
-  async function state(){
-    const s=current;
-    if(!s?.shell.alive)return {profiles:store.profiles,active:null,connected:false,jobs:[],aliases:aliases()};
-    const items=await history(s);check(s);
-    return {profiles:store.profiles,active:s.profile,connected:true,aliases:aliases(),jobs:items,root:s.root,home:s.home,scheduler:s.scheduler};
+  const aliasCache={at:0};
+  function aliasList(){
+    if(!aliasCache.at||Date.now()-aliasCache.at>30000){aliasCache.value=aliases();aliasCache.at=Date.now();}
+    return aliasCache.value;
   }
-  async function open(data){
-    const p=normalize(data),seq=++serial;
-    const shell=await connector(p,String(data.password||''),verify);
+  async function state(fast=false){
+    const s=current;
+    if(!s?.shell.alive)return {profiles:store.profiles,active:null,connected:false,jobs:[],aliases:aliasList()};
+    const items=fast?saved(s).map(j=>localJob(s,j)):await history(s);check(s);
+    return {profiles:store.profiles,active:s.profile,connected:true,aliases:aliasList(),jobs:items,root:s.root,home:s.home,scheduler:s.scheduler};
+  }
+  async function createSession(p,password){
+    const shell=await connector(p,String(password||''),verify);
     let s;
     try{
       const answer=await shell.exec(`printf '%s\\0%s\\0%s' "$HOME" "$(id -un)" "$(if command -v sbatch >/dev/null || command -v squeue >/dev/null; then printf slurm; else printf nohup; fi)"`);
@@ -133,26 +187,48 @@ function createRemote({journal,userDir,resources,allowed,indexes,dialog,owner,co
       const jobs=createJobs({exec:shell.exec,put:files.put,profile:p,home});
       s={home,root,scheduler,profile:p,shell,files,jobs,hostKey:JSON.stringify([identity(p),home,login]),tracked:new Map(),scanned:new Map()};
       if(resumeFactory)s.resume=resumeFactory(s);
-      if(seq!==serial)throw Error('已取消旧的连接请求。');
-      save(p);
+      return s;
     }catch(e){shell.close();throw e;}
-    current?.shell.close();current=s;
-    return state();
+  }
+  function acquire(p,password,force=false){
+    const key=JSON.stringify(p),old=sessions.get(p.id),pending=opening.get(p.id);
+    if(!force&&old?.shell.alive&&JSON.stringify(old.profile)===key)return Promise.resolve(keep(old));
+    if(!force&&pending?.key===key)return pending.promise;
+    const token={key};opening.set(p.id,token);
+    token.promise=createSession(p,password).then(s=>{
+      if(disposed||opening.get(p.id)!==token){s.shell.close();throw Error('连接请求已取消。');}
+      if(old){clearTimeout(old.idleTimer);old.shell.close();}
+      sessions.set(p.id,s);if(old&&current===old)current=s;
+      return s;
+    }).finally(()=>{if(opening.get(p.id)===token)opening.delete(p.id);});
+    return token.promise;
+  }
+  async function open(data,fast){
+    const p=normalize(data),seq=++serial;
+    const s=await acquire(p,data.password,!!data.forceReconnect);
+    if(seq!==serial){idle(s);throw Error('已取消旧的连接请求。');}
+    const previous=current;current=keep(s);idle(previous);
+    if(!store.profiles.some(v=>JSON.stringify(v)===JSON.stringify(p)))save(p);
+    return state(fast);
   }
   async function action(key,data={}){
     if(key==='state')return state();
+    if(key==='summary')return state(true);
+    if(key==='connectFast')return open(data,true);
     if(key==='key')return (await dialog.showOpenDialog(owner(),{title:'选择 SSH 私钥文件',properties:['openFile']})).filePaths[0]||null;
     if(key==='connect')return open(data);
     if(key==='save'){
       const p=normalize(data);
-      if(p.id===current?.profile.id)close();
-      save(p);return state();
+      if(p.id===current?.profile.id)serial++;
+      drop(p.id);
+      save(p);return state(true);
     }
     if(key==='remove'){
-      if(current?.profile.id===data.id)close();
-      store.profiles=store.profiles.filter(p=>p.id!==data.id);persist();return state();
+      if(current?.profile.id===data.id)serial++;
+      drop(data.id);
+      store.profiles=store.profiles.filter(p=>p.id!==data.id);persist();return state(true);
     }
-    if(key==='disconnect'){close();return state();}
+    if(key==='disconnect'){disconnect();return state(true);}
     const s=use(),{files,shell}=s,p=files.resolve(data.path);
     if(key==='resumeScan'&&s.resume)return s.resume.scan(data);
     if(key==='resumeDraft'&&s.resume)return s.resume.draft(data);
@@ -177,6 +253,8 @@ function createRemote({journal,userDir,resources,allowed,indexes,dialog,owner,co
       }
       Object.assign(j,target,{verified:true,name:posix.basename(target.file)});
       s.scanned.set(selected.log,j);
+      onDetected?.({partial:true,jobs:[{title:j.jobName||j.name,location:'Slurm #'+j.jobId,
+        dir:j.dir,pids:[j.jobId],remoteTrajectory:j.trajectory,logs:[{remotePath:target.file,verified:true}]}]},s);
       return {log:{file:selected.log,remotePath:target.file,verified:true,reason:'已关联目录'}};
     }
     if(key==='file'){
@@ -271,7 +349,8 @@ function createRemote({journal,userDir,resources,allowed,indexes,dialog,owner,co
   function linkId(s,j){
     return JSON.stringify([s.profile.id,s.hostKey,j.jobId,j.submitted,j.jobName,j.submitDir,j.command]);
   }
-  async function discover(s){
+  let onDetected;
+  async function discover(s,boardOnly=false){
     const jobs=[],warnings=[],scanned=new Map();
     let live=[];
     try{live=await s.jobs.discover();}catch(e){warnings.push(e.message);}
@@ -313,12 +392,17 @@ function createRemote({journal,userDir,resources,allowed,indexes,dialog,owner,co
       if(canLink)candidates.set(scanKey,item);
       const verified=!!local.file&&!!(j.managed||!j.jobId||j.verified);
       jobs.push({title:j.jobName&&!j.managed?j.jobName:local.project||local.name,dir:local.remoteDir,scanKey,managed:j.managed,
-        isSlurm:!!j.jobId,queueState:j.queueState,cpus:j.cpus,canLink,
+        remoteTrajectory:item.trajectory||(j.live?.file?posix.resolve(j.dir,j.live.file):undefined),runType:j.runType,isSlurm:!!j.jobId,queueState:j.queueState,cpus:j.cpus,canLink,
         pids:j.pids?.length?j.pids:[j.jobId||j.pid],exe:posix.basename(j.executable||'cp2k'),
         location:'SSH · '+(j.jobId?'Slurm #'+j.jobId:'PID '+j.pid),automatic:verified,
         logs:local.file?[{file:local.file,remotePath:j.file,verified,reason:verified?'远程输出':'候选日志 · 请核对',project:j.managed?j.project:undefined}]:[]});
     }
-    check(s);s.scanned=scanned;s.candidates=candidates;return {jobs,warnings};
+    if(boardOnly){
+      if(session(s.profile.id)!==s)throw Error('服务器已更换，请重新检测。');
+    }else{check(s);s.scanned=scanned;s.candidates=candidates;}
+    const result={jobs,warnings};
+    onDetected?.(result,s);
+    return result;
   }
   async function prepare(s,payload){
     if(payload.remoteId!==s.profile.id)throw Error('计算位置已改变，请重新核对运行设置。');
@@ -347,7 +431,7 @@ function createRemote({journal,userDir,resources,allowed,indexes,dialog,owner,co
       persist();check(s);
       try{return await attach(s,j);}catch(e){return {...localJob(s,j),live:null,attachError:e.message};}
     }
-    if(name==='history'&&current)return history(use());
+    if(name==='history'&&current)return history(use(),args[0]);
     if(name==='discover'&&current)return discover(use());
     if(name==='attachLog'&&String(second).startsWith('ssh:')){
       const s=use(),j=s.scanned.get(first);
@@ -404,6 +488,10 @@ function createRemote({journal,userDir,resources,allowed,indexes,dialog,owner,co
      }
      return {...localJob(s,known),native:known};
    }
-   return {action,route,close,scope,reconcile,terminal:dir=>{const s=use();return s.shell.terminal(s.files.resolve(dir));}};
+   return {monitor:{profiles,session,connect:monitorConnect,jobs:monitorJobs,retain,
+     listen(fn){onDetected=fn;},async discover(id){
+       const s=keep(session(id));
+       try{return await discover(s,true);}finally{idle(s);}
+     }},action,route,close,scope,reconcile,terminal:dir=>{const s=use();return s.shell.terminal(s.files.resolve(dir));}};
 }
 module.exports={createRemote,stageInputs};

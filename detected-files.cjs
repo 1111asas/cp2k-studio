@@ -203,12 +203,12 @@ async function follow(track,indexes,allowed,version){
   }
   return Object.keys(result).length?result:null;
 }
-function registerDetected({handler,allowed,indexes,openFile,getPrefs}){
+function registerDetected({handler,allowed,indexes,openFile,getPrefs,scan,enriched}){
   let detected=[],scanning,next=0;
   const tracks=new Map();
   handler('discover',async()=>{
     if(scanning)return scanning;
-    scanning=Discovery.discover(getPrefs()).then(result=>{
+    scanning=(typeof scan==="function"?scan():Discovery.discover(getPrefs())).then(result=>{
       detected=result.jobs;
       for(const job of detected)job.scanKey=++next;
       return result;
@@ -220,6 +220,7 @@ function registerDetected({handler,allowed,indexes,openFile,getPrefs}){
     if(!job)throw Error('检测结果已更新，请重新检测计算。');
     const opened=await openFile('log',file),log=job.logs.find(l=>l.file===file);
     const {related,track,model,inputSnapshot}=await inspect(job,log);
+    enriched?.(file,related);
     for(const r of related.files)allowed.add(r.file);
     const live=track.positions.length||track.energies.length?++next:null;
     if(live){tracks.set(live,track);if(tracks.size>16)tracks.delete(tracks.keys().next().value);}

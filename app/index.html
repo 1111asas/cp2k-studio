@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>CP2K Studio</title>
 <link rel="stylesheet" href="app.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="schema.css"><link rel="stylesheet" href="atelier.css"><link rel="stylesheet" href="model-tools.css"><link rel="stylesheet" href="plot-tools.css"><link rel="stylesheet" href="agent-tools.css"><link rel="stylesheet" href="tools.css"><link rel="stylesheet" href="press.css"><link rel="stylesheet" href="run-setup.css"><link rel="stylesheet" href="structure-setup.css"><link rel="stylesheet" href="assistant.css"><link rel="stylesheet" href="chat-history.css"><link rel="stylesheet" href="mention-menu.css"><link rel="stylesheet" href="terminal-dock.css"><link rel="stylesheet" href="appearance.css"><link rel="stylesheet" href="orbit.css"><link rel="stylesheet" href="orbit-parameters.css">
 <link rel="stylesheet" href="eclipse.css"><link rel="stylesheet" href="eclipse-data.css"><link rel="stylesheet" href="eclipse-panels.css">
-<link rel="stylesheet" href="material-lab.css"><link rel="stylesheet" href="render-export.css"><link rel="stylesheet" href="science20.css"><link rel="stylesheet" href="graph20.css"><link rel="stylesheet" href="render20.css"><link rel="stylesheet" href="workbench20.css"><link rel="stylesheet" href="remote.css"><link rel="stylesheet" href="assistant21.css"><link rel="stylesheet" href="modeling21.css"><link rel="stylesheet" href="workspace21.css"><link rel="stylesheet" href="science21.css"><link rel="stylesheet" href="studio22.css"><link rel="stylesheet" href="panes221.css"><link rel="stylesheet" href="themes222.css"></head>
+<link rel="stylesheet" href="material-lab.css"><link rel="stylesheet" href="render-export.css"><link rel="stylesheet" href="science20.css"><link rel="stylesheet" href="graph20.css"><link rel="stylesheet" href="render20.css"><link rel="stylesheet" href="workbench20.css"><link rel="stylesheet" href="remote.css"><link rel="stylesheet" href="assistant21.css"><link rel="stylesheet" href="modeling21.css"><link rel="stylesheet" href="workspace21.css"><link rel="stylesheet" href="science21.css"><link rel="stylesheet" href="studio22.css"><link rel="stylesheet" href="panes221.css"><link rel="stylesheet" href="themes222.css"><link rel="stylesheet" href="watch-board.css"></head>
 <body>
 <header class="titlebar">
   <svg class="brand-mark" viewBox="0 0 38 38" fill="none" aria-hidden="true">
@@ -22,6 +22,7 @@
   <button data-page="modeling" class="nav"><i data-lucide="box"></i>建模</button>
   <button data-page="input" class="nav"><i data-lucide="sliders-horizontal"></i>计算设置</button>
   <button data-page="workflow" class="nav"><i data-lucide="workflow"></i>工作流</button>
+  <button data-page="board" class="nav"><i data-lucide="layout-dashboard"></i>监控台</button>
   <button data-page="jobs" class="nav"><i data-lucide="layers-3"></i>任务</button>
   <button data-page="overview" class="nav"><i data-lucide="chart-spline"></i>分析</button>
 </nav>
@@ -163,6 +164,13 @@
       <div id="raw-wrap" class="hide"><div class="code-tools"><span>CP2K · UTF-8</span><button id="read-config" class="link">从文本更新表单</button></div><textarea spellcheck="false" id="raw" aria-label="CP2K 输入文本"></textarea></div>
     </div>
   </section>
+  <section id="board" class="page fullpage hide">
+    <div class="headline"><div><h1>监控台</h1><div class="meta">本机与多台服务器 · 独立选择任务和显示内容</div></div>
+      <div class="row"><button class="btn" id="board-detect"><i data-lucide="scan-search"></i>检测计算</button><button class="btn primary" id="board-add"><i data-lucide="plus"></i>添加视图</button><button class="btn" id="board-manage"><i data-lucide="settings-2"></i>管理</button><select id="board-layout" class="compact" aria-label="监控台布局"><option value="quad">四格</option><option value="dual">双栏</option><option value="six">六格</option><option value="single">主视图 + 侧栏</option><option value="custom">自定义</option></select><button class="icon" id="board-hide-all" title="隐藏所有视图"><i data-lucide="eye-off"></i></button></div>
+    </div>
+    <div id="board-empty" class="board-empty hide"><i data-lucide="layout-dashboard"></i><h2>先添加一个监控视图</h2><p>可以选择本机日志、已连接服务器的任务，或打开内置示例熟悉布局。</p><button class="btn primary" id="board-add-first">添加视图</button></div>
+    <div id="board-grid" class="board-grid layout-quad" aria-live="polite"></div>
+  </section>
   <section id="jobs" class="page fullpage hide">
     <div class="headline"><div><h1>计算任务</h1><div id="scan-scope" class="meta">Windows / WSL · 外部任务只读</div></div>
       <div class="row"><button class="btn" data-action="open-log"><i data-lucide="folder-open"></i>打开日志</button>
@@ -228,5 +236,5 @@
 <script src="workspace.js"></script><script src="editor.js"></script><script src="settings.js"></script><script src="library.js"></script><script src="panels.js"></script><script src="discovery.js"></script><script src="../domain/excel.js"></script><script src="../domain/graph20.js"></script><script src="plot-tools.js"></script><script src="graph20.js"></script>
 <script src="../domain/analysis.js"></script><script src="../domain/science20.js"></script><script src="analysis.js"></script><script src="model-tools.js"></script><script src="terminal-dock.js"></script><script src="tools.js"></script><script src="../domain/commands20.js"></script><script src="agent-tools.js"></script><script src="../domain/structure-setup.js"></script><script src="structure-setup.js"></script><script src="run-setup.js"></script><script src="../domain/diagnostics.js"></script><script src="../domain/chat-workspace.js"></script><script src="assistant21.js"></script><script src="assistant.js"></script><script src="chat-history.js"></script><script src="mention-menu.js"></script><script src="../domain/appearance222.js"></script><script src="appearance.js"></script><script src="material-lab.js"></script><script src="eclipse.js"></script><script src="render-export.js"></script><script src="render20.js"></script>
 <script src="../assets/mp4-muxer.js"></script><script src="../domain/timeline20.js"></script><script src="timeline20.js"></script>
-<script src="panes221.js"></script><script src="workbench20.js"></script><script src="actions20.js"></script><script src="remote.js"></script><script src="../domain/modeling21.js"></script><script src="modeling21.js"></script><script src="update21.js"></script><script src="../domain/science21.js"></script><script src="science21.js"></script><script src="../domain/workflow21.js"></script><script src="workspace21.js"></script><script src="analysis22.js"></script><script src="studio22.js"></script><script src="automation21.js"></script><script src="startup.js"></script>
+<script src="panes221.js"></script><script src="workbench20.js"></script><script src="actions20.js"></script><script src="remote.js"></script><script src="../domain/modeling21.js"></script><script src="modeling21.js"></script><script src="update21.js"></script><script src="../domain/science21.js"></script><script src="science21.js"></script><script src="../domain/workflow21.js"></script><script src="workspace21.js"></script><script src="analysis22.js"></script><script src="studio22.js"></script><script src="automation21.js"></script><script src="watch-views.js"></script><script src="watch-board.js"></script><script src="startup.js"></script>
 </body></html>

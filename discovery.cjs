@@ -95,11 +95,12 @@ async function describe(group,sample,known){
     if(text.includes('\0'))continue;
     const marker=/\bPROGRAM STARTED AT\b|^\s*(?:GLOBAL\||CP2K\||MD(?:_PAR)?\||ENERGY\||SCF WAVEFUNCTION OPTIMIZATION|#\s*Step\s+Nr\.?\s+Time\[fs\])/im.test(text);
     if(!marker&&priority!==4)continue;
-    const ended=/\bPROGRAM ENDED AT\b|\[\s*ABORT\s*\]|\bMPI_ABORT\b/i.test(text);
+    const failed=/\[\s*ABORT\s*\]|\bMPI_ABORT\b/i.test(text);
+    const ended=failed||/\bPROGRAM ENDED AT\b/i.test(text);
     const project=/^\s*GLOBAL\|\s+Project name[ \t]+([^\r\n]+)/im.exec(data.head)?.[1].trim();
     const runType=/^\s*GLOBAL\|\s+Run type[ \t]+(\w+)/im.exec(data.head)?.[1].toUpperCase();
     const inputName=/^\s*CP2K\|\s+Input file name[ \t]+([^\r\n]+)/im.exec(data.head)?.[1].trim();
-    logs.push({...item,name:win32.basename(file),project,runType,inputName,verified:marker&&!ended&&priority>0});
+    logs.push({...item,ended:ended&&!failed,failed,name:win32.basename(file),project,runType,inputName,verified:marker&&!ended&&priority>0});
     if(priority===4&&marker&&!ended)break;
   }
   logs.sort((a,b)=>Number(b.verified)-Number(a.verified)||b.priority-a.priority);

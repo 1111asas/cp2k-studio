@@ -243,3 +243,62 @@ linux('Slurm folder link reopens for the same submission only and remains read-o
   assert.equal((await scan()).j.automatic,false);
 });
 
+
+linux('Two live board profiles can read simultaneously with a local foreground and unique host-bound sources',async t=>{
+  const h=await harness(t),h2=await harness(t),r=h.fresh(),pool=r.monitor;
+  await r.action('save',h.profile);await r.action('save',h2.profile);
+  const ids=[h.profile.id,h2.profile.id];
+  pool.retain(ids);
+  await Promise.all([pool.connect(ids[0],h.profile.password),pool.connect(ids[1],h2.profile.password)]);
+  const [a,b]=ids.map(id=>pool.session(id));
+  await fs.writeFile(path.join(h.home,'run.ener'),'1 0.5 0.1 310 -5 -4.9 1\n');
+  await fs.writeFile(path.join(h2.home,'run.ener'),'2 1.0 0.1 420 -3 -2.9 2\n');
+  assert.equal((await r.action('summary')).connected,false);
+  await r.action('connectFast',h.profile);assert.equal(pool.session(ids[0]),a);
+  const at=await r.action('connectFast',h2.profile);
+  assert.equal(at.active.id,ids[1]);assert.equal(pool.session(ids[1]),b);
+  assert.equal((await r.action('disconnect')).connected,false);
+  const {register}=require('../watch-board.cjs'),{EventEmitter}=require('node:events');
+  const app=new EventEmitter();app.getPath=()=>h.home;
+  const got=new Map(),mainFrame={};
+  const sender={isDestroyed:()=>false,mainFrame,send:(_,d)=>{if(d.type==='feed')got.set(d.key,d.value);}};
+  let rpc;
+  const local=path.join(h.home,'local.ener');await fs.writeFile(local,'3 1.5 0.1 530 -1 -0.9 1\n');
+  const board=register({app,root:path.resolve(__dirname,'..'),ipcMain:{handle:(_,fn)=>rpc=fn},main:()=>({webContents:sender,isDestroyed:()=>false}),allowed:new Set([local]),remote:r,jobs:()=>[],choose:()=>local});
+  t.after(()=>board.close());
+  const call=(op,d)=>rpc({sender,senderFrame:mainFrame},op,d);
+  // Use a controlled process list and real SSH reads. Detection must not switch
+  // the active machine or invalidate the foreground's attach tokens.
+  for(const [i,session] of [a,b].entries()){
+    const dir=[h,h2][i].home;
+    session.jobs.discover=async()=>[{file:path.join(dir,'run.ener'),dir,pid:910+i,pids:[910+i],project:'water',managed:false}];
+  }
+  await r.action('connectFast',h.profile);
+  const top=await r.route('discover',[],()=>assert.fail('wrong location'));
+  const prior=a.scanned.get(top.jobs[0].logs[0].file);
+  assert.equal((await call('detected')).rows.length,1);
+  await call('detect',{id:ids[1]});await call('detect',{id:ids[0]});
+  assert.equal((await r.action('summary')).active.id,ids[0]);
+  assert.equal(a.scanned.get(top.jobs[0].logs[0].file),prior);
+  assert.equal((await call('detected')).rows.length,2);
+  await r.action('disconnect');
+  assert.equal((await call('detected')).rows.length,2);
+  const offline=await call('detected');
+  assert.equal(offline.profiles.find(p=>p.id===ids[0]).connected,false);
+  await call('connect',{id:ids[0],password:h.profile.password});
+  const restored=await call('detected');
+  assert.equal(restored.profiles.find(p=>p.id===ids[0]).connected,true);
+  const picks=ids.map(id=>restored.rows.find(row=>row.remoteId===id));
+  assert.equal((await r.action('summary')).connected,false);
+  for(const [i,id] of ids.entries()){
+    const loc=await call('list',{id});const entry=loc.entries.find(x=>x.name==='run.ener');
+    assert.equal((await call('select',{id,path:entry.path})).key,picks[i].key);
+  }
+  picks.push(await call('file',{kind:'log'}));assert.equal(new Set(picks.map(x=>x.key)).size,3);
+  const items=picks.map((src,i)=>({key:src.key,id:'i'+i,kind:'curve',metric:'temperature'}));
+  await call('commit',{items,layout:'six'});await call('visible',{value:true});
+  await poll(async()=>got.size===3);
+  assert.deepEqual(picks.map(s=>got.get(s.key)?.snap.series.temperature?.at(-1).y),[310,420,530]);
+  const disk=await fs.readFile(path.join(h.home,'monitor-board.json'),'utf8');assert.ok(!disk.includes(h.profile.password));
+  await call('visible',{value:false});board.close();
+});

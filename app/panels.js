@@ -91,7 +91,7 @@ function selectStep(step,broadcast=true){
 }
 function mountPanels(initial){
   api.listen(wrap(async data=>{
-    if(data.type==='window-visibility'){window.StudioRenderGate?.setHidden?.(!!data.hidden);return;}
+    if(data.type==='window-visibility'){window.StudioBoard?.hidden(!!data.hidden);window.StudioRenderGate?.setHidden?.(!!data.hidden);return;}
     if(data.type==='job-started'&&!isPanel){const job=await api.recent(data.job.file,'log');return observe(job,{startStep:job.startStep,totalSteps:job.totalSteps});}
     if(data.type==='closed'){if(data.route==='inspection')return;peerCount=Math.max(0,peerCount-1);return;}
     if(data.type==='dock'){if(data.route==='ai'){$('layout').classList.remove('collapsed');$('ai-toggle').classList.add('active');return;}

@@ -302,6 +302,25 @@ window.StudioWorkbench=(()=>{
       ['panels-top-left','帧间玻璃卡',cards],['layout-grid','概览指标',()=>metricEditor()],['layout-dashboard','工作区布局',layout]
     ]);
   }
+  // A resize, scroll or page change can invalidate all dividers at once.
+  // Read their bounds together before changing a single style.
+  const dividerPages={left:'project',inspector:'project',strip:'project',panel:'overview',log:'overview',out:'output',table:'tables',liveJobs:'jobs',jobHistory:'jobs',modelLeft:'modeling',wfLeft:'workflow',wfCards:'workflow',wfOut:'workflow',sciDetail:'science'};
+  const dividers=[];
+  let dividerObserver,dividerFrame=0;
+  function layoutDividers(){
+    if(dividerFrame)return;
+    if(window.StudioRenderGate?.defer('dividers',layoutDividers))return;
+    dividerFrame=requestAnimationFrame(()=>{
+      dividerFrame=0;
+      if(window.StudioRenderGate?.defer('dividers',layoutDividers))return;
+      const placements=dividers.map(({measure})=>measure());
+      dividers.forEach(({handle},i)=>{
+        const position=placements[i];
+        if(handle.hidden!==!position)handle.hidden=!position;
+        if(position)Object.assign(handle.style,position);
+      });
+    });
+  }
   function split(name,label,anchor,edge,measure,valid=()=>true){
     const h=document.createElement('div'),vert=edge==='right';h.className='wb-split '+(vert?'right':'top');
     h.dataset.split=name;h.title=label+' · 双击复位';h.setAttribute('role','separator');h.tabIndex=0;
@@ -309,14 +328,15 @@ window.StudioWorkbench=(()=>{
     document.body.append(h);
     let currentAnchor;
     function draw(){
+      if(isPanel||dividerPages[name]!==page)return;
       const el=document.querySelector(anchor),r=el?.getBoundingClientRect();
       if(el!==currentAnchor){
-        if(currentAnchor)observed.unobserve(currentAnchor);
-        if(el)observed.observe(el);
+        if(currentAnchor)dividerObserver.unobserve(currentAnchor);
+        if(el)dividerObserver.observe(el);
         currentAnchor=el;
       }
 
-      if(!r?.width||!r.height||!valid()||active||isPanel||el.closest('.pn-fold,.pn-max')||document.querySelector('.pn-max')||el.closest('.wf-grid,.m21-grid')?.querySelector(':scope > .pn-hide,:scope > .pn-fold')&&vert){h.hidden=true;return;}
+      if(!r?.width||!r.height||!valid()||active||isPanel||el.closest('.pn-fold,.pn-max')||document.querySelector('.pn-max')||el.closest('.wf-grid,.m21-grid')?.querySelector(':scope > .pn-hide,:scope > .pn-fold')&&vert)return;
       const limit=el.closest('.wf-pane,#workflow,#modeling,#science,#jobs');
       const y=edge==='bottom'?r.bottom+3:r.top;
       let top=r.top,bottom=r.bottom,left=r.left,right=r.right;
@@ -326,18 +346,18 @@ window.StudioWorkbench=(()=>{
         left=Math.max(left,bounds.left,main.left);right=Math.min(right,bounds.right,main.right);
         if(vert ? bottom<=top||r.right<left||r.right>right+1 :
           right<=left||y<Math.max(bounds.top-1,main.top)||y>Math.min(bounds.bottom+2,main.bottom)){
-          h.hidden=true;return;
+          return;
         }
       }
-      h.hidden=false;
-      Object.assign(h.style,vert?{left:(r.right+1)+'px',top:top+'px',height:(bottom-top)+'px'}:{left:left+'px',top:y+'px',width:(right-left)+'px'});
+      return vert?{left:(r.right+1)+'px',top:top+'px',height:(bottom-top)+'px'}:{left:left+'px',top:y+'px',width:(right-left)+'px'};
     }
-    let queued=false;
-    const schedule=()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;draw();});}};
-    const observed=new ResizeObserver(schedule);
-    for(const e of [$('main'),$('project'),$('panels'),$('layout'),$('sample-tile')])if(e)observed.observe(e);
-    document.addEventListener('scroll',schedule,true);window.addEventListener('resize',schedule);
-    document.addEventListener('wb-refresh',schedule);
+    dividers.push({handle:h,measure:draw});
+    if(!dividerObserver){
+      dividerObserver=new ResizeObserver(layoutDividers);
+      for(const e of [$('main'),$('project'),$('panels'),$('layout'),$('sample-tile')])if(e)dividerObserver.observe(e);
+      document.addEventListener('scroll',layoutDividers,true);window.addEventListener('resize',layoutDividers);
+      document.addEventListener('wb-refresh',layoutDividers);
+    }
     let startY=0,startHeight=0;
     h.onpointerdown=e=>{
       if(e.button)return;

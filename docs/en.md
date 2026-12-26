@@ -28,10 +28,10 @@
 </p>
 
 <p>
-  <a href="https://github.com/1111asas/cp2k-studio/releases/download/v2.2.2/CP2K-Studio-2.2.2-ui-cp2k-Setup.exe">
-    <img src="https://img.shields.io/badge/Windows_Installer-v2.2.2-0284C7?style=for-the-badge&logo=windows&logoColor=white" alt="Windows Installer">
+  <a href="https://github.com/1111asas/cp2k-studio/releases/download/v2.3.1/CP2K-Studio-2.3.1-ui-cp2k-Setup.exe">
+    <img src="https://img.shields.io/badge/Windows_Installer-v2.3.1-0284C7?style=for-the-badge&logo=windows&logoColor=white" alt="Windows Installer">
   </a>
-  <a href="https://github.com/1111asas/cp2k-studio/releases/download/v2.2.2/CP2K-Studio-2.2.2-ui-cp2k-Portable.zip">
+  <a href="https://github.com/1111asas/cp2k-studio/releases/download/v2.3.1/CP2K-Studio-2.3.1-ui-cp2k-Portable.zip">
     <img src="https://img.shields.io/badge/Portable-ZIP-1E293B?style=for-the-badge&logo=files&logoColor=white" alt="Portable ZIP">
   </a>
   <a href="https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-SSH-GitHub-1080p.mp4">
@@ -77,6 +77,16 @@ The desktop UI is in Chinese; menu labels in the documentation below mirror the 
 </p>
 
 ## Core Capabilities
+
+### Monitor local and remote jobs together
+
+[Download v2.3.1](https://github.com/1111asas/cp2k-studio/releases/tag/v2.3.1) · [Changelog](../CHANGELOG.md)
+
+1. Open **Monitor** (监控台) and choose **Add view** (添加视图). The first tab lists jobs already detected in this session, grouped by machine. Select several jobs to add them together.
+2. Use **Detect calculations** (检测计算) to scan this computer or a saved SSH server without changing the main workspace’s active machine. You can also choose a saved job or open a file or directory.
+3. Pick a log, metric, status, 3D structure or summary. Drag the title to reorder a card or its bottom-right corner to resize it. Pop a view out and pin it while you work on another page.
+
+The layout is saved locally. After a restart, reconnect remote hosts and scan again to refresh the list of detected jobs. Closing a view leaves the calculation running.
 
 <table width="100%">
   <tr>
@@ -222,7 +232,7 @@ The desktop UI is in Chinese; menu labels in the documentation below mirror the 
 | **Installer (`Setup.exe`)** | ~333 MB | Installs to `%LOCALAPPDATA%\Programs\CP2K Studio` for the current user (no admin required), creates Start menu and desktop shortcuts, and preserves user projects and settings on uninstall. |
 | **Portable (`Portable.zip`)** | ~361 MB (~854 MB extracted) | Extract the full archive to a writable folder and run `CP2K Studio.exe` while keeping the sibling `resources` folder intact. Re-click **连接** in **设置 → 智能体 · MCP** after moving the folder. |
 
-> The Windows packages are unsigned. If Windows SmartScreen prompts, click **More info → Run anyway**. Verify checksums against `SHA256SUMS-2.2.2.txt` on the release page.
+> The Windows packages are unsigned. If Windows SmartScreen prompts, click **More info → Run anyway**. Verify checksums against `SHA256SUMS-2.3.1.txt` on the release page.
 
 1. **Download &amp; launch**: Grab `Setup.exe` or `Portable.zip` from the [Latest Release](https://github.com/1111asas/cp2k-studio/releases/latest) and run `CP2K Studio.exe`.
 2. **Open or create a project**: Use **打开 → 识别计算目录** to load existing runs, or **新建计算** from structures, inputs, or trajectory frames.
@@ -301,7 +311,7 @@ The desktop UI is in Chinese; menu labels in the documentation below mirror the 
   | Symptom | Cause &amp; Fix |
   | --- | --- |
   | No `CP2K Studio.exe` after extracting | You downloaded `Source.zip` or GitHub's auto-generated Source code. Download `Setup.exe` or `Portable.zip` from the [Latest Release](https://github.com/1111asas/cp2k-studio/releases/latest). |
-  | SmartScreen warning | Packages are unsigned. Verify the file came from this repo and matches `SHA256SUMS-2.2.2.txt`, then select **More info → Run anyway**. |
+  | SmartScreen warning | Packages are unsigned. Verify the file came from this repo and matches `SHA256SUMS-2.3.1.txt`, then select **More info → Run anyway**. |
   | Portable build fails to launch | Extract the entire ZIP to a writable folder and keep `resources` alongside `CP2K Studio.exe`. |
   | Bundled engine not detected | WSL2 is missing, on version 1, or Ubuntu has never been launched to finish initialization. Check with `wsl.exe --list --verbose` and re-run detection. |
   | Preflight fails when increasing MPI ranks | Bundled SSMP is fixed to `MPI=1`; scale **每进程 OMP 线程** instead. Use an external MPI CP2K build for multi-process runs. |

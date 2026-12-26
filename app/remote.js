@@ -2,7 +2,7 @@
 // Mirrors are ordinary Studio documents. The browser keeps server paths separate
 // from their cache paths, so all analysis and visualization stays in one place.
 const StudioRemote=(()=>{
-  let state={profiles:[],aliases:[],jobs:[]},lastPath='',connecting=false,revision=0;
+  let state={profiles:[],aliases:[],jobs:[]},lastPath='',connecting=false,revision=0,switchId=0;
   const active=()=>state.connected&&state.active||null;
   const name=p=>p?.name||p?.host||'本机';
   const scheduler=()=>state.scheduler==='slurm'?'Slurm':state.scheduler==='nohup'?'nohup':'自动调度';
@@ -39,7 +39,7 @@ const StudioRemote=(()=>{
     $('save-input').title=remote?'在本机另存 INP':'保存 INP';
     $('save-input').lastChild.textContent=remote?'保存到本机':'保存 INP';
     $('run').lastChild.textContent=remote?'准备远程运行':'准备运行';
-    if(page==='project')paintLibrary();
+    if(changed&&page==='project')paintLibrary();
     renderMenu();icons();
   }
   function showMenu(open){
@@ -56,43 +56,59 @@ const StudioRemote=(()=>{
       '<hr><button id="remote-add">'+icon('plus')+'添加服务器<small>SSH</small></button>'+
       (p?'<hr><button id="remote-browse">'+icon('folder-open')+'浏览远程目录</button><button id="remote-terminal">'+icon('square-terminal')+'SSH 终端</button><button id="remote-detect">'+icon('radar')+'检测远程计算<small>'+scheduler()+'</small></button><button id="remote-reconnect">'+icon('refresh-cw')+'重新连接</button>':'');
   }
+  async function resumeConnection(records,valid){
+    if(!valid())return;
+    const candidates=records.filter(busy);
+    const same=!!source?.remoteId&&source.remoteId===active()?.id;
+    const resume=same&&records.find(j=>j.file===source.file);
+    if(!isPanel&&same&&!resume&&source.file){
+      if(!source.detected&&!source.state){
+        await observe({...source,disconnected:false},source.opts||{},!!trajectory);
+        return;
+      }
+      const previous=source;
+      const result=await api.discover().catch(()=>null);
+      const match=result?.jobs?.find(j=>j.automatic&&j.logs?.some(l=>l.file===previous.file)&&detectedPids(j)===previous.detected?.pidKey);
+      if(valid()&&previous===source&&match){
+        source.disconnected=true;
+        await connectDetected(match,match.logs.find(l=>l.file===previous.file));
+        return;
+      }
+    }
+    if(!isPanel&&(resume||candidates.length&&!source?.file)){
+      const job=resume||candidates.length===1&&candidates[0];
+      if(job?.file){
+        if(valid())await follow(job,null,null,valid);
+      }else go('jobs');
+    }
+  }
   async function connect(profile){
-    if(connecting)return;
-    connecting=true;
-    const button=$('remote-switch');button.disabled=true;
+    const token=++switchId,button=$('remote-switch'),prior=page,doc=source;
+    connecting=true;button.setAttribute('aria-busy','true');
+    button.querySelector('span').textContent='连接中…';
     try{
-      const next=await call('connect',profile);
-      setState(next);$('dialog').close();
-      const records=state.jobs||[],candidates=records.filter(busy);
-      toast('已连接 '+name(active())+' · '+scheduler()+(candidates.length?' · '+candidates.length+' 项运行中':''));
-      const same=!!source?.remoteId&&source.remoteId===active()?.id;
-      const resume=same&&records.find(j=>j.file===source.file);
-      if(!isPanel&&same&&!resume&&source.file){
-        if(!source.detected&&!source.state){
-          await observe({...source,disconnected:false},source.opts||{},!!trajectory);
-          return;
-        }
-        const previous=source;
-        const result=await api.discover().catch(()=>null);
-        const match=result?.jobs?.find(j=>j.automatic&&j.logs?.some(l=>l.file===previous.file)&&detectedPids(j)===previous.detected?.pidKey);
-        if(previous===source&&match){
-          source.disconnected=true;
-          await connectDetected(match,match.logs.find(l=>l.file===previous.file));
-          return;
-        }
-      }
-      if(!isPanel&&(resume||candidates.length&&!source?.file)){
-        const job=resume||candidates.length===1&&candidates[0];
-        if(job?.file){
-          try{await follow(job);}catch(e){toast('已连接，恢复监控失败 · '+displayError(e),6000);go('jobs');}
-        }else go('jobs');
-      }
-    }finally{button.disabled=false;connecting=false;}
+      const next=await call('connectFast',profile);
+      if(token!==switchId)return;
+      setState(next);
+      if($('dialog').open&&$('remote-config'))$('dialog').close();
+      toast('已连接 '+name(active())+' · '+scheduler());
+      const id=active()?.id,records=state.jobs||[],valid=()=>token===switchId&&active()?.id===id&&page===prior&&doc===source;
+      if(prior!=='board')setTimeout(()=>resumeConnection(records,valid).catch(e=>{
+        if(valid())toast('恢复监控失败 · '+displayError(e),6000);
+      }),0);
+    }catch(e){if(token===switchId)throw e;}
+    finally{
+      if(token===switchId){connecting=false;button.removeAttribute('aria-busy');button.querySelector('span').textContent=name(active());}
+    }
   }
   async function choose(e){
-    const b=e.target.closest('button');if(!b||connecting)return;showMenu(false);
+    const b=e.target.closest('button');if(!b)return;showMenu(false);
     if(b.id==='remote-local'){
-      if(active()){setState(await call('disconnect'));toast('已切回本机，远程任务继续运行。');}
+      if(active()||connecting){
+        const token=++switchId;connecting=false;$('remote-switch').removeAttribute('aria-busy');
+        const next=await call('disconnect');if(token!==switchId)return;
+        setState(next);toast('已切回本机，远程任务继续运行。');
+      }
       return;
     }
     if(b.id==='remote-add')return configure();
@@ -101,9 +117,9 @@ const StudioRemote=(()=>{
     if(b.id==='remote-terminal')return StudioRemote.terminal();
     if(b.dataset.remoteEdit!==undefined)return configure(state.profiles[+b.dataset.remoteEdit]);
     const retry=b.id==='remote-reconnect',profile=retry?active():state.profiles[+b.dataset.remoteId];if(!profile)return;
-    if(!retry&&profile.id===active()?.id)return browse();
+    if(!retry&&!connecting&&profile.id===active()?.id)return browse();
     if(profile.auth==='password')return configure(profile);
-    try{await connect(profile);}catch(err){configure(profile);throw err;}
+    try{await connect({...profile,forceReconnect:retry});}catch(err){configure(profile);throw err;}
   }
   function configure(profile={}){
     showMenu(false);
@@ -410,9 +426,10 @@ const StudioRemote=(()=>{
     if(target.overwrite)modal('覆盖服务器上的输入？','<code>'+esc(target.path)+'</code>',[['取消'],['覆盖保存',write,true]]);
     else await write();
   }
-  async function follow(record,job,workflowContext){
+  async function follow(record,job,workflowContext,valid){
     const id=active()?.id;
     const rec=job||await api.recent(record.file,'log');
+    if(valid&&!valid())return;
     if(rec.attachError)toast('任务已提交，关联文件暂不可用 · '+rec.attachError,6000);
     if(!id||id!==active()?.id||record.remoteId&&id!==record.remoteId)return;
     const {model,related,inputSnapshot,...opened}=rec;
@@ -534,7 +551,7 @@ const StudioRemote=(()=>{
     on('remote-files',()=>{show($('open-options'),false);return browse();});
     document.addEventListener('click',e=>{if(!e.target.closest('#remote-location'))showMenu(false);});
     document.addEventListener('keydown',e=>{if(e.key==='Escape')showMenu(false);});
-    return call('state').then(setState).catch(e=>toast(displayError(e),5000));
+    const token=switchId;return call('summary').then(data=>{if(token===switchId)setState(data);}).catch(e=>toast(displayError(e),5000));
   }
   return {mount,mirror,readProject,saveProjectFile,visual,configure,setState,active,launchDir,browse,pick,file,structures,getStructure,scan,saveInput,follow,stop,validFile,
     scheduler,root,revision:()=>revision,name:()=>name(active()),terminal:()=>TerminalDock.create('ssh',source?.remoteId===active()?.id&&source?.remoteDir||lastPath||root())};

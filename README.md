@@ -28,10 +28,10 @@
 </p>
 
 <p>
-  <a href="https://github.com/1111asas/cp2k-studio/releases/download/v2.2.2/CP2K-Studio-2.2.2-ui-cp2k-Setup.exe">
-    <img src="https://img.shields.io/badge/Windows_%E5%AE%89%E8%A3%85%E5%8C%85-v2.2.2-0284C7?style=for-the-badge&logo=windows&logoColor=white" alt="Windows 安装包">
+  <a href="https://github.com/1111asas/cp2k-studio/releases/download/v2.3.1/CP2K-Studio-2.3.1-ui-cp2k-Setup.exe">
+    <img src="https://img.shields.io/badge/Windows_%E5%AE%89%E8%A3%85%E5%8C%85-v2.3.1-0284C7?style=for-the-badge&logo=windows&logoColor=white" alt="Windows 安装包">
   </a>
-  <a href="https://github.com/1111asas/cp2k-studio/releases/download/v2.2.2/CP2K-Studio-2.2.2-ui-cp2k-Portable.zip">
+  <a href="https://github.com/1111asas/cp2k-studio/releases/download/v2.3.1/CP2K-Studio-2.3.1-ui-cp2k-Portable.zip">
     <img src="https://img.shields.io/badge/%E4%BE%BF%E6%90%BA%E7%89%88-ZIP-1E293B?style=for-the-badge&logo=files&logoColor=white" alt="便携版 ZIP">
   </a>
   <a href="https://github.com/1111asas/cp2k-studio/releases/download/v2.0.8/CP2K-Studio-SSH-GitHub-1080p.mp4">
@@ -75,6 +75,21 @@
 </p>
 
 ## 核心能力
+
+### 同时看本机和多台服务器
+
+[下载 v2.3.1](https://github.com/1111asas/cp2k-studio/releases/tag/v2.3.1) · [查看更新记录](CHANGELOG.md)
+
+打开顶部的「监控台」。第一次看到的四张卡是内置示例。可点右上角的眼睛隐藏全部示例，再从「添加视图」开始。
+
+1. 已用顶部「检测计算」找到任务时，直接在「已识别计算」勾选。也可以在监控台点「检测计算」，选择本机或已保存的服务器再开始检测。检测结果在本次会话内按机器保留，打开列表不会重新扫描。
+2. 手动选择时打开「文件或目录」，选择「本机」，用「选择日志」打开输出文件，把「显示内容」设为「日志」。
+3. 再添加一个视图，点「文件或目录」，选择已保存的 SSH 服务器，点「连接并浏览」，选中任务的输出文件。选「曲线」和一个指标，例如温度。需要第三台机器时重复这一步。新服务器先在顶部计算位置保存 SSH 配置。
+4. 选「双栏」「四格」或「六格」并排看。拖动卡片标题换位置，拖右下角调大小。右键可以改玻璃配色、复制或隐藏卡片。隐藏后在「管理」里找回。
+5. 点卡片标题栏的「弹出独立窗口」，可以置顶，主窗口切到其他模块后仍能跟踪更新。需要合回时选择停靠。
+
+每张卡可单独设刷新间隔。监控只读取数据，关闭窗口、隐藏或移除视图都会保留原任务。布局保存在本机，重新启动后，服务器需要重新连接，识别列表需要重新检测。
+
 
 <table width="100%">
   <tr>
@@ -220,7 +235,7 @@
 | **安装包（`Setup.exe`）** | 约 333 MB | 默认安装至 `%LOCALAPPDATA%\Programs\CP2K Studio`（当前用户权限即可安装，无需管理员权限），自动创建开始菜单与桌面快捷方式，卸载时保留个人工程与设置。 |
 | **便携版（`Portable.zip`）** | 约 361 MB（解压约 854 MB） | 完整解压到可写目录后双击 `CP2K Studio.exe`，须保留同级 `resources` 文件夹；移动目录后若已接入 MCP，请在「设置 → 智能体 · MCP」重新点击「连接」。 |
 
-> 发行包当前未做商业代码签名。如 Windows SmartScreen 弹出提示，点击「更多信息 → 仍要运行」。文件校验值见同页 `SHA256SUMS-2.2.2.txt`。
+> 发行包当前未做商业代码签名。如 Windows SmartScreen 弹出提示，点击「更多信息 → 仍要运行」。文件校验值见同页 `SHA256SUMS-2.3.1.txt`。
 
 1. **下载并启动**：从 [Releases 最新页](https://github.com/1111asas/cp2k-studio/releases/latest)获取 `Setup.exe` 或 `Portable.zip`，安装或完整解压后运行 `CP2K Studio.exe`。
 2. **载入或新建工程**：点击「打开 → 识别计算目录」接管已有算例，或通过「新建计算」从结构文件、已有输入或轨迹帧创建草稿。
@@ -305,7 +320,7 @@
   | 现象 | 原因与解决方法 |
   | --- | --- |
   | 解压后找不到 `CP2K Studio.exe` | 误下载了 `Source.zip` 或 GitHub 自动生成的 Source code。请回到 [Releases 最新页](https://github.com/1111asas/cp2k-studio/releases/latest)下载 `Setup.exe` 或 `Portable.zip`。 |
-  | 提示「Windows 已保护你的电脑」 | 发行包未进行商业代码签名。核对来自本仓库 Release 且 `SHA256SUMS-2.2.2.txt` 一致后，点击「更多信息 → 仍要运行」。 |
+  | 提示「Windows 已保护你的电脑」 | 发行包未进行商业代码签名。核对来自本仓库 Release 且 `SHA256SUMS-2.3.1.txt` 一致后，点击「更多信息 → 仍要运行」。 |
   | 便携版双击无法启动或报错 | 未完整解压压缩包，或单独移动了 `.exe`。请将 `Portable.zip` 完整解压到可写目录并保留 `resources` 等同级文件夹。 |
   | 「检测运行环境」提示找不到内置引擎 | 通常是尚未安装 WSL2、发行版仍为 WSL1，或 Ubuntu 还未完成首次启动初始化。按上方命令运行 `wsl.exe --list --verbose` 核对并重启检测。 |
   | 调大「MPI 进程数」后预检失败 | 内置 CP2K 为单进程多线程（SSMP），`MPI 进程数` 固定为 `1`，请通过「每进程 OMP 线程」并行。多进程需切换为外部 MPI 版 CP2K 并配置启动器。 |

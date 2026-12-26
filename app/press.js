@@ -9,7 +9,7 @@
     if(!button || reduced.matches)return;
     pulse.get(button)?.cancel();
     const effect=button.animate([
-      {scale:'var(--press-size)',translate:'0 1px',boxShadow:'inset 0 0 0 1px color-mix(in srgb,var(--accent,#d2f99c) 55%,transparent)',easing:'cubic-bezier(.2,.65,.32,1)'},
+      {scale:'var(--press-size)',translate:'0 1px',easing:'cubic-bezier(.2,.65,.32,1)'},
       {scale:'var(--rebound-size)',translate:'0 -.45px',offset:.42,easing:'ease-in-out'},
       {scale:'1',translate:'0 0'}
     ],{duration:210,id:'button-release'});

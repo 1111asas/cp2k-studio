@@ -335,8 +335,14 @@ function inspectSelection({atoms,distance}){
   readout.textContent=distance!=null?'距离   '+distance.toFixed(4)+' Å':'显示坐标   X  /  Y  /  Z   (Å)';
   el.append(readout);
 }
+let previewLoading;
+function ensurePreview(){
+  if(isPanel||sampleMeta||previewLoading)return;
+  previewLoading=Promise.resolve().then(previewExample).catch(e=>{previewLoading=null;toast(displayError(e));});
+}
 async function previewExample(){
-  exampleCache=await api.loadSample();
+  exampleCache=exampleCache||await api.loadSample();
+  if(page!=='project'){previewLoading=null;return;}
   samplePreview=MoleculeViewer.create($('mini-view'),{dark:true,grid:true,background:'transparent',
     onPick:selection=>{if(!liveScene)inspectSelection(selection);},onOrientation:name=>{sampleAxis=name;if(!liveScene)markAxis(name);}
   });

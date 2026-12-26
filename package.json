@@ -1,7 +1,7 @@
 {
   "name": "cp2k-studio",
   "productName": "CP2K Studio",
-  "version": "2.2.2",
+  "version": "2.3.1",
   "versionSuffix": "-ui-cp2k",
   "description": "Independent desktop workbench for CP2K",
   "main": "main.cjs",

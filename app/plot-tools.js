@@ -172,6 +172,28 @@ const CPPlots=(()=>{
     if(table)info.textContent=sheet.yLabel+'  ·  '+fmt(end.y)+'   /   '+sheet.xLabel+'  ·  '+fmt(end.x)+count;
     info.title=info.textContent;
   }
+  function curvePath(points,gap,left,right){
+    const n=points.length,dense=n>4*Math.max(1,right-left);
+    const column=x=>x<left?-1:x>right?right+1:Math.floor(x);
+    let path='';
+    for(let i=0;i<n;){
+      let last=i,min=i,max=i;
+      const col=column(points[i][0]);
+      if(dense)while(last+1<n&&column(points[last+1][0])===col&&!gap(last+1)){
+        last++;
+        if(points[last][1]<points[min][1])min=last;
+        if(points[last][1]>points[max][1])max=last;
+      }
+      path+=(!i||gap(i)?'M':'L')+points[i][0]+' '+points[i][1];
+      // Emit both extrema in acquisition order, preserving starts and ends too.
+      const a=Math.min(min,max),b=Math.max(min,max);
+      if(a>i&&a<last)path+='L'+points[a][0]+' '+points[a][1];
+      if(b>a&&b<last)path+='L'+points[b][0]+' '+points[b][1];
+      if(last>i)path+='L'+points[last][0]+' '+points[last][1];
+      i=last+1;
+    }
+    return path;
+  }
   function render(){
     if(typeof window!=='undefined'&&window.StudioRenderGate?.defer('plot-tools-render',render))return;
     const el=$('plot'),w=el.clientWidth,h=el.clientHeight;
@@ -255,7 +277,7 @@ const CPPlots=(()=>{
       const y=round(yy(threshold));
       svg+='<path d="M'+l+' '+y+' H'+r+'" stroke="#edb46c" stroke-dasharray="5 4"/><text x="'+(r-4)+'" y="'+Math.max(t+12,y-5)+'" text-anchor="end" fill="#edb46c" font-size="11">阈值 '+sci(threshold)+'</text>';
     }
-    const d=pts.map((p,i)=>(!i||gap(i)?'M':'L')+p.join(' ')).join('');
+    const d=curvePath(pts,gap,l,r);
     if(pts.length>2&&(!scf||localIteration))svg+='<path fill="url(#chart-shade)" d="'+d+' V'+b+' H'+pts[0][0]+' Z"/>';
     if(pts.length>=2)svg+='<path class="curve-line" fill="none" stroke="'+color+'" stroke-width="1.65" stroke-linejoin="round" d="'+d+'"/>';
     for(let i=0;i<pts.length;i++){

@@ -34,7 +34,7 @@ wsl.exe -d Ubuntu --exec python3 packaging/source.py
 
 `-Verify` 在随机生成的隔离目录里检查安装、版本、清单、文件大小、卸载和保留额外用户文件。测试模式不会创建快捷方式或写入正式卸载项。可追加 `-TestOnly` 只生成候选包。升级测试另用 `-BaselineVersion` 指定已有的本产品版本。
 
-`release` 目录输出安装包、便携 ZIP、工作台源码 ZIP、原版 CP2K 源码和 SHA256SUMS-2.1.2.txt。发布二进制包时应将对应源码一并提供。源码包不含构建缓存、账户、用户目录或已安装依赖。安装程序未进行代码签名。
+`release` 目录输出安装包、便携 ZIP、工作台源码 ZIP、原版 CP2K 源码和 SHA256SUMS-2.3.1.txt。发布二进制包时应将对应源码一并提供。源码包不含构建缓存、账户、用户目录或已安装依赖。安装程序未进行代码签名。
 
 使用开发版执行界面测试时，先在 Windows PowerShell 中设置 `$env:CP2K_STUDIO_QA='local'`，然后运行 `& .\.build\win\electron.exe .`。测试在临时用户目录中启动，检测官方程序版本并预检输入，不启动科学计算。
 

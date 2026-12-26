@@ -14,7 +14,15 @@ function setup(){
     m.textContent=atoms.length>2?'已选 '+atoms.length+' 个原子':atoms.map(a=>a.symbol+a.index).join(' – ')+(distance!=null?'   '+val(distance,3)+' Å':'');show(m,!!atoms.length);
   }});
   mountModelTools();mountStudioTools();mountAgentTools();mountRunSetup();StudioRecovery.mount();
-  const observer=new ResizeObserver(plot);observer.observe($('plot'));
+  const observer=new ResizeObserver(([{target}])=>{
+    // Page changes already paint the graph after moving it. A following resize
+    // notification for that same size must not build the SVG a second time.
+    const w=target.clientWidth,h=target.clientHeight;
+    if(!w||!h)return;
+    const svg=target.querySelector(':scope > svg');
+    if(svg&&+svg.getAttribute('width')===w&&+svg.getAttribute('height')===h)return;
+    plot();
+  });observer.observe($('plot'));
   $('quantity').onchange=e=>CPPlots.choose(e.target.value);
   $('style').onchange=e=>view.setStyle(e.target.value);
   on('view-grid',()=>togglePlane('view-grid',view));
@@ -81,11 +89,25 @@ function setup(){
 }
 window.addEventListener('error',e=>toast('界面出错 · '+e.message,7000));
 wrap(async()=>{
-  settings=await api.init();const initial=await api.getWindow();isPanel=!!initial;
+  // Read the two startup values together. Remote history, chat history and the
+  // sample preview are deliberately allowed to continue after the first frame.
+  const [initialSettings,initial]=await Promise.all([api.init(),api.getWindow()]);
+  settings=initialSettings;isPanel=!!initial;
   $('brand-version').textContent=settings.version;
   $('brand-version').parentElement.title='CP2K Studio '+settings.version;
   document.title='CP2K Studio '+settings.version;
-  setup();await StudioRemote.mount();StudioAppearance.apply();welcome();updateModel();clearContext();mountPanels(initial);await mountChatHistory();
-  if(!isPanel){go('project');await previewExample();}
+  setup();
+  const remoteReady=Promise.resolve(StudioRemote.mount()).catch(e=>toast(displayError(e),5000));
+  StudioAppearance.apply();welcome();updateModel();clearContext();mountPanels(initial);
+  if(!isPanel){
+    if(api.board){
+      const add=document.createElement('button');add.className='icon mb-add-current';add.title='加入监控台';add.setAttribute('aria-label',add.title);add.innerHTML=icon('layout-dashboard');
+      add.onclick=wrap(()=>StudioBoard.current());$('overview-log').after(add);
+    }
+    go('project');
+  }
   document.body.dataset.ready='yes';
+  setTimeout(()=>Promise.resolve(mountChatHistory()).catch(e=>console.error(e)),0);
+
+  void remoteReady;
 })();

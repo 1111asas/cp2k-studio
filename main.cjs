@@ -14,7 +14,7 @@ const displayVersion=version+versionSuffix;
 const resources=app.isPackaged?process.resourcesPath:path.join(root,'.build','win','resources');
 const defaults={engine:'bundle',distro:'',executable:'',dataDir:'',mpi:1,omp:1,mpiExe:'',env:'',vmd:'',ovito:'',vmdCompatibility:true,
   ai:{protocol:'local',model:'',url:''}};
-let prefs,win,configFile;
+let prefs,win,configFile,codexSeen=false;
 const suite=process.env.CP2K_STUDIO_QA==='local' && !app.isPackaged;
 if (suite) app.setPath('userData',fs.mkdtempSync(path.join(os.tmpdir(),'cp2k-studio-qa-')));
 function writePrefs(){
@@ -23,7 +23,7 @@ function writePrefs(){
 }
 function publicPrefs(){
   const {secret,aiProfiles,...settings}=prefs;
-  return {...settings,...AI.publicProfiles(prefs),codexAvailable:!!require('./codex-agent.cjs').findCodex(),documents:app.getPath('documents'),cpus:os.availableParallelism(),version:displayVersion};
+  return {...settings,...AI.publicProfiles(prefs),codexAvailable:codexSeen,documents:app.getPath('documents'),cpus:os.availableParallelism(),version:displayVersion};
 }
 function updatePreferences(patch){
   const copy={...prefs};
@@ -146,7 +146,7 @@ async function launch(payload) {
   proc.unref();
   saveJob(job);allowed.add(job.file);allowed.add(job.input);return job;
 }
-let remote,journal;
+let remote,journal,board;
 function handler(name,fn) {
   ipcMain.handle(name,async (event,...args)=>{
     if(!trusted(event))throw new Error('不支持的窗口');
@@ -232,6 +232,10 @@ function register() {
    });
   remote=require('./remote.cjs').createRemote({journal,userDir:app.getPath('userData'),resources,allowed,indexes,dialog,owner});
   handler('remote',remote.action);
+  board=require('./watch-board.cjs').register({
+    app,root,ipcMain,BrowserWindow,main:()=>win,protect,allowed,remote,jobs:localJobs,choose,
+    scanLocal:()=>require("./discovery.cjs").discover(prefs)
+  });
    require('./analysis22.cjs').register({handler,dialog,owner,allowed});
    ipcMain.handle('modelCompute',(event,payload)=>{
      if(!trusted(event))throw Error('不支持的窗口');
@@ -245,7 +249,7 @@ function register() {
   require('./viewers.cjs').registerViewers({handler,getPrefs:()=>prefs,resources,root,bundled:app.isPackaged,choose,types:fileKinds.visual[1],getWindow:()=>win});
   registerDocuments({handler,dialog,owner,allowed,openFile,saveRecent,prefs:()=>prefs,indexes});
   require('./structure-folder.cjs').registerStructureFolder({handler,dialog,owner,allowed});
-  require('./detected-files.cjs').registerDetected({handler,allowed,indexes,openFile,getPrefs:()=>prefs});
+  require('./detected-files.cjs').registerDetected({handler,allowed,indexes,openFile,getPrefs:()=>prefs,scan:board.scanLocal,enriched:board.enriched});
   require('./history-store.cjs').registerChatHistory({app,handler});
   handler('releaseNotes',()=>f.readFile(path.join(root,'CHANGELOG.md'),'utf8'));
   handler('resourcesInfo',(config,text)=>Preflight.resources(config||prefs,resources,app.getPath('temp'),text));
@@ -259,7 +263,7 @@ function register() {
     child.unref();
   });
   handler('init',publicPrefs);
-  handler('codexAvailable',async()=>!!await require('./codex-agent.cjs').findCodexAsync());
+  handler('codexAvailable',async()=>codexSeen=!!await require('./codex-agent.cjs').findCodexAsync());
   handler('themeBar',color=>{
     if(/^#[a-f\d]{6}$/i.test(color)&&win&&!win.isDestroyed()&&process.platform==='win32')
       win.setTitleBarOverlay({color,symbolColor:'#e1e1e9',height:49});
@@ -280,9 +284,12 @@ function register() {
   handler('snapshot',async png=>saveFile('structure.png',Buffer.from(png.split(',')[1],'base64')));
   handler('watch',readBlock);
   handler('progress',async file=>status(localJobs().find(j=>j.file===file)));
-  handler('history',async()=>Promise.all(localJobs().map(async j=>{
-    const state=await status(j);return {...j,pid:state.pid,status:state};
-  })));
+  handler('history',async(limit)=>{
+    const all=localJobs(),n=Number.isFinite(limit)?Math.max(1,Math.min(256,Math.floor(limit))):all.length;
+    return Promise.all(all.slice(0,n).map(async j=>{
+      const state=await status(j);return {...j,pid:state.pid,status:state};
+    }));
+  });
   handler('stop',async file=>{
     const job=localJobs().find(j=>j.file===file);
     if(!job||(await status(job)).state!=='running')throw Error('当前任务已退出或正在准备。');
@@ -376,7 +383,7 @@ app.whenReady().then(async()=>{
     titleBarStyle:'hidden',titleBarOverlay:{color:'#101620',symbolColor:'#e1e1e9',height:49},
     webPreferences:{preload:path.join(root,'preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:!suite}});
   protect(win);
-  win.on('closed',()=>{for(const p of panels.values())p.window.destroy();});
+  win.on('closed',()=>{board?.close();for(const p of panels.values())p.window.destroy();});
   win.on('ready-to-show',()=>{if(!suite)win.show();});
   await win.loadFile(path.join(root,'app','index.html'));
   if (suite) {try{await require('./tests/ui.cjs')(win,app);}catch(e){console.error(e);app.exit(1);}}
