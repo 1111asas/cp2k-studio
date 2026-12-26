@@ -34,7 +34,7 @@ module.exports=async({win,run,click,wait,ready,assert,capture})=>{
   }finally{discovery.discover=orig;}
   await click('[data-page=workflow]');await ready("!!document.querySelector('#wf-sum-card .pn-action')");
   const menu=async sel=>{await run("document.querySelector("+JSON.stringify(sel)+").dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:305,clientY:155}))");await ready("!!document.querySelector('.wb-menu')");};
-  const choose=async label=>{await run("all('.wb-menu button').find(b=>b.textContent.includes("+JSON.stringify(label)+")).click()");await wait(90);};
+  const choose=async label=>{await run("all('.wb-menu button').find(b=>b.textContent.includes("+JSON.stringify(label)+")||b.getAttribute('aria-label')==="+JSON.stringify('配色 '+label)+").click()");await wait(90);};
   const color=()=>run("getComputedStyle($('wf-sum-card')).background");
   // Compare the rendered layers, including the preview and the frame-card counterpart.
   const material=target=>run("("+function(target){
@@ -47,7 +47,7 @@ module.exports=async({win,run,click,wait,ready,assert,capture})=>{
     }
     const card=getComputedStyle(el),bloom=getComputedStyle(el,'::before'),reflection=getComputedStyle(el,'::after');
     const result={color:card.color,background:card.background,border:card.borderTopColor,blur:card.backdropFilter,
-      glow:bloom.display==='none'?'none':bloom.backgroundImage,power:bloom.opacity,spread:bloom.filter,
+      glow:bloom.display==='none'?'none':bloom.backgroundImage,power:card.getPropertyValue('--pn-power').trim(),spread:bloom.filter,
       sheen:reflection.display==='none'?'none':reflection.backgroundImage};
     if(probe)el.remove();
     return result;
@@ -59,7 +59,8 @@ module.exports=async({win,run,click,wait,ready,assert,capture})=>{
     for(const [id,curve] of [['wf-sum-card','temperature'],['wf-sum-card-progress','energy'],['wf-sum-card-op','kineticEnergy']]){
       const actual=await material(id);
       assert.deepEqual(actual,await material(curve),theme+' '+curve);
-      assert.ok((actual.glow.match(/radial-gradient/g)||[]).length>=4&&actual.sheen.includes('linear-gradient')&&actual.spread.includes('blur('));
+      assert.equal(actual.blur,'none');assert.doesNotMatch(actual.background,/gradient/);
+      assert.equal(actual.glow,'none');assert.equal(actual.sheen,'none');assert.equal(actual.spread,'none');
     }
     await capture(theme==='orbit'?'qa222-glass':'qa222-glass-light');
   }
@@ -68,18 +69,27 @@ module.exports=async({win,run,click,wait,ready,assert,capture})=>{
   await click('#dialog-actions .primary');
   assert.ok(await run("!$('wf-sum-card-progress').classList.contains('pn-painted')"));
   await menu('#wf-sum-card-op');await choose('编辑外观');await click('[data-pn-swatch="日落"]');
+  const preset=await material('pn-preview');
   await run("(()=>{const power=document.querySelector('[data-pn-field=power]');power.value=74;power.dispatchEvent(new Event('input'))})()");
   const preview=await material('pn-preview');
-  assert.equal(preview.power,'0.74');
-  assert.equal((preview.glow.match(/radial-gradient/g)||[]).length,4);
+  assert.equal(preview.power,'74%');assert.notEqual(preview.background,preset.background);
+  assert.match(preview.background,/radial-gradient.*linear-gradient/);assert.equal(preview.blur,'none');
   await click('#dialog-actions .primary');assert.deepEqual(await material('wf-sum-card-op'),preview);
   await capture('qa222-glass-custom');
+  const original=await material('wf-sum-card');
   const originalGlass=await run("['alpha','power','blur'].map(k=>document.documentElement.style.getPropertyValue('--studio-glass-'+k))");
   await run("(()=>{const root=document.documentElement.style;root.setProperty('--studio-glass-alpha','67%');root.setProperty('--studio-glass-power','41%');root.setProperty('--studio-glass-blur','9px')})()");
   const diy=await material('wf-sum-card');
-  assert.equal(diy.power,'0.41');assert.match(diy.blur,/blur\(9px\)/);assert.ok(diy.background.includes('0.67'));
-  assert.deepEqual(diy,await material('temperature'));assert.deepEqual(await material('wf-sum-card-op'),preview);
-  await menu('#wf-sum-card-op');await choose('默认外观');assert.equal((await material('wf-sum-card-op')).power,'0.41');
+  assert.deepEqual(diy,original);assert.deepEqual(diy,await material('temperature'));
+  assert.deepEqual(await material('wf-sum-card-op'),preview);
+  await menu('#wf-sum-card-op');
+  const menuStyle=await run("(()=>{const s=getComputedStyle(document.querySelector('.wb-menu'));return {blur:s.backdropFilter,bg:s.backgroundColor,opaque:document.documentElement.dataset.compositing==='software'||matchMedia('(prefers-reduced-transparency:reduce)').matches}})()");
+  if(menuStyle.opaque)assert.equal(menuStyle.blur,'none');
+  else{
+    assert.match(menuStyle.blur,/blur\(9px\) saturate\(1\.205\)/);
+    assert.match(menuStyle.bg,/0\.75/);
+  }
+  await choose('默认外观');assert.deepEqual(await material('wf-sum-card-op'),original);
   await run("['alpha','power','blur'].forEach((k,i)=>document.documentElement.style.setProperty('--studio-glass-'+k,"+JSON.stringify(originalGlass)+"[i]))");
   await click('[data-page=project]');await ready("!!document.querySelector('#frame-cards .frame-card')?.offsetWidth");
   const sourceCard=await run("document.querySelector('#frame-cards [data-curve=energy],#frame-cards [data-curve=distance]').dataset.curve");
@@ -87,7 +97,7 @@ module.exports=async({win,run,click,wait,ready,assert,capture})=>{
   assert.deepEqual(await material('#wb-sample .frame-card'),await material(sourceCard));
   await click('[data-wb-swatch="深海"]');
   const framePreview=await material('#wb-sample .frame-card');
-  assert.match(framePreview.glow,/radial-gradient/);await click('#dialog-actions .primary');
+  assert.match(framePreview.background,/radial-gradient/);assert.equal(framePreview.blur,'none');await click('#dialog-actions .primary');
   assert.deepEqual(await material(sourceCard),framePreview);
   await click('[data-page=workflow]');
   for(const [theme,finish] of [['orbit','frost'],['orbit','glass'],['frostlight','glass'],['orbit','solid']]){
@@ -96,11 +106,12 @@ module.exports=async({win,run,click,wait,ready,assert,capture})=>{
     await menu('#wf-sum-card');await choose('日落');assert.notEqual(await color(),first,theme+finish);
     assert.equal(await run("getComputedStyle($('wf-sum-card')).getPropertyValue('--pn-main')"),'#c85568');
     const painted=await material('wf-sum-card'),frame=await material(sourceCard);
-    if(finish==='solid'){assert.equal(frame.blur,'none');assert.ok(!frame.background.includes('gradient'));}
-    if(finish!=='glass'){assert.equal(frame.glow,'none');assert.equal(frame.sheen,'none');}
-    if(finish==='glass'){assert.match(painted.glow,/radial-gradient/);assert.match(painted.sheen,/linear-gradient/);}
-    else{assert.equal(painted.glow,'none');assert.equal(painted.sheen,'none');}
-    if(finish==='solid'){assert.equal(painted.blur,'none');assert.ok(!painted.background.includes('gradient'));}
+    for(const card of [frame,painted]){
+      assert.equal(card.blur,'none');assert.equal(card.glow,'none');assert.equal(card.sheen,'none');
+      if(finish==='solid')assert.doesNotMatch(card.background,/gradient/);
+      else assert.match(card.background,/radial-gradient/);
+    }
+    if(finish!=='solid')assert.match(painted.background,/linear-gradient/);
   }
   await run("StudioAppearance.update({theme:'orbit',finish:'frost'})");
   await menu('#wf-sum-card');await choose('编辑外观');

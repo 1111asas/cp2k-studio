@@ -113,8 +113,8 @@
 
 .v3 #frame-cards:not(.hide){display:flex;flex:none;overflow:auto;height:var(--wb-strip,84px);background:var(--panel);border-top:1px solid var(--l1);container-type:size}
 .v3 #project .frame-card{position:relative;flex:1 0 225px;min-width:225px;display:grid;grid-template:auto 1fr/minmax(118px,auto) minmax(0,1fr);justify-content:stretch;align-items:start;gap:2px 20px;padding:11px 18px 11px 16px;text-align:left;--c:var(--d-geo)}
-.v3 #project .frame-card[data-curve*=nergy]{--c:var(--d-energy)}
-.v3 #project .frame-card:is([data-curve=temperature],[data-curve=secondsPerStep],[data-curve=timeFs]){--c:var(--d-temp)}
+.v3 :is(#project,#dialog) .frame-card[data-curve*=nergy]{--c:var(--d-energy)}
+.v3 :is(#project,#dialog) .frame-card:is([data-curve=temperature],[data-curve=secondsPerStep],[data-curve=timeFs]){--c:var(--d-temp)}
 .v3 #project .frame-card+.frame-card{border-left:1px solid var(--l1)}
 .v3 #project .frame-card:hover{background:var(--hover)}
 .v3 .frame-label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);grid-area:1/1}
@@ -130,6 +130,7 @@
 .v3 .frame-line::before{content:"";position:absolute;left:var(--cx);top:0;bottom:0;width:1px;background:var(--l3)}
 .v3 .frame-line::after{content:"";position:absolute;left:var(--cx);top:var(--cy);width:8px;height:8px;margin:-4px;border-radius:50%;background:currentColor;box-shadow:0 0 0 2px var(--panel)}
 .v3 :is(#project,#dialog) .frame-card.wb-custom{background:radial-gradient(ellipse calc(var(--wb-size) + var(--wb-blur)) 120% at var(--wb-x) var(--wb-y),color-mix(in srgb,var(--wb-light) calc(var(--wb-power)*.45),transparent),color-mix(in srgb,var(--wb-main) calc(var(--wb-power)*.4),transparent) 42%,transparent),color-mix(in srgb,var(--wb-base) var(--wb-alpha),var(--panel));color:var(--wb-ink)}
+:root[data-finish=solid] .v3 :is(#project,#dialog) .frame-card.wb-custom{background:color-mix(in srgb,var(--wb-base) 75%,var(--wb-main))}
 .v3 .frame-card.wb-custom :is(.frame-label,small){color:inherit;opacity:.85}.v3 .frame-card.wb-custom .frame-line{color:var(--wb-line)}
 .v3 .frame-card.wb-custom .frame-line path{stroke-width:var(--wb-width);stroke-dasharray:var(--wb-dash)}
 .v3 .frame-card.wb-custom .frame-value strong{font-size:min(var(--wb-font),42cqh)}
