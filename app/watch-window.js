@@ -42,7 +42,9 @@
     e.preventDefault();let d=document.querySelector('dialog');
     if(!d){d=document.createElement('dialog');d.className='mb-pop-style';document.body.append(d);}
     d.innerHTML='<label>卡片颜色 <input type="color" value="'+(info.item.tint||'#83aaff')+'"></label><label>着色强度 <input type="range" value="'+info.item.alpha+'"></label><button class="btn">应用</button>';
-    d.querySelector('button').onclick=()=>{const [t,a]=d.querySelectorAll('input');api.board('patch',{tint:t.value,alpha:+a.value}).catch(onError);d.close();};
+    const changes={},[t,a]=d.querySelectorAll('input');
+    t.oninput=()=>changes.tint=t.value;a.oninput=()=>changes.alpha=+a.value;
+    d.querySelector('button').onclick=()=>{api.board('patch',changes).catch(onError);d.close();};
     d.showModal();
   };
   await api.board('refresh');

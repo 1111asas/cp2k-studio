@@ -354,6 +354,7 @@
 .v3 #board:not(.hide){display:flex;flex-direction:column;height:100%;min-height:0}
 .v3 #board .headline{padding-right:14px!important}
 
+.v3 #board #board-layout{display:none}
 .v3 #board .segment{margin:0 4px}
 .v3 #board-grid:not(.hide){flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:max(34px,calc((100% - 132px)/12));gap:12px;align-content:start;padding:12px 14px}
 .v3 .watch-card{--t:var(--watch-tint);--tone:30%;position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--l2);border-radius:var(--r-card);background:color-mix(in srgb,var(--t) calc(var(--tone)*.09),var(--panel));contain:layout paint;container:card/inline-size}
@@ -367,7 +368,7 @@
 .v3 .watch-source span{margin-right:6px}
 .v3 #board .watch-card .icon{width:28px;height:28px;border-radius:5px;color:var(--muted);flex:none}
 .v3 #board .watch-card .icon:hover{background:var(--hover);color:var(--ink)}
-.v3 .watch-kind{display:none}
+.v3 #board-grid.layout-focus .watch-resize,.v3 #board-grid .watch-card:only-child .watch-resize{display:none}
 .v3 #board .v3-kind{height:26px;padding:0 5px 0 9px;border-radius:5px;font-size:12px;color:var(--copy);border:1px solid var(--l2);flex:none;gap:3px}
 .v3 #board .v3-kind:hover{background:var(--hover)}
 .v3 #board .v3-kind .lucide{width:12px;height:12px;color:var(--muted)}
@@ -390,7 +391,7 @@
 .v3 .mb-plot svg{flex:1;min-width:0;width:100%;height:100%;overflow:visible;color:var(--c);fill:currentColor}
 .v3 .mb-plot path{vector-effect:non-scaling-stroke;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 .v3 .mb-plot .mb-lines{stroke-dasharray:none;stroke:var(--l2);stroke-width:1;opacity:.8}
-.v3 .mb-plot circle{display:none}
+.v3 .mb-line{color:var(--c)}
 .v3 .mb-ticks{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;min-width:34px;font-size:11px;color:var(--muted)}
 .v3 .mb-axis{display:flex;justify-content:space-between;padding:5px 5px 0 42px;font-size:11px;color:var(--muted);flex:none}
 .v3 .mb-plot output{position:absolute;top:0;right:4px;padding:4px 8px;border-radius:5px;background:var(--raise);border:1px solid var(--l2);font-size:12px;pointer-events:none}
@@ -398,7 +399,7 @@
 .v3 .watch-card-foot{height:27px;line-height:27px;flex:none;padding:0 24px 0 14px;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .v3 .watch-card-foot.mb-error{color:var(--bad)}
 .v3 .watch-placeholder{flex:1;display:grid;place-items:center;color:var(--muted);font-size:13px}
-.v3 .watch-resize{position:absolute;right:0;bottom:0;width:20px;height:20px;cursor:nwse-resize;touch-action:none}
+.v3 .watch-resize{position:absolute;right:0;bottom:0;width:22px;height:22px;cursor:nwse-resize;touch-action:none}
 .v3 .watch-resize::after{content:"";position:absolute;right:5px;bottom:5px;width:7px;height:7px;border:solid var(--l3);border-width:0 2px 2px 0}
 .v3 .watch-card:hover .watch-resize::after{border-color:var(--muted)}
 .v3 .board-empty:not(.hide){flex:1;display:grid;place-content:center;justify-items:center;gap:10px;color:var(--muted);text-align:center}
@@ -413,7 +414,7 @@
 .v3 #board #v3-tray .all{border-color:transparent;color:var(--accent);margin-left:auto}
 @container card (max-width:300px){.v3 .mb-ticks{display:none}.v3 .mb-axis{padding-left:0}}
 @container main (max-width:1040px){.v3 #board .headline .meta{display:none}.v3 #board .segment button{padding:0 7px}}
-@container main (max-width:800px){.v3 #board .headline .t{display:none}}
+@container main (max-width:800px){.v3 #board .headline .t{display:none}.v3 #board .headline .btn{padding-inline:6px}.v3 #board .headline .row{gap:3px}}
 
 @container card (max-width:559px){.v3 #board .v3-metric{display:none}}
 @container card (max-width:419px){.v3 #board .watch-max{display:none}}

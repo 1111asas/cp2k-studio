@@ -36,8 +36,8 @@ window.WatchViews=(()=>{
     });
     host.innerHTML='<div class="mb-value"><span>'+esc(name)+'</span><b>'+number(last.y)+'</b><small>'+esc(unit)+'</small></div>'+
       '<div class="mb-plot"><div class="mb-ticks"><span>'+number(max)+'</span><span>'+number(min)+'</span></div>'+
-      '<svg viewBox="0 0 600 110" preserveAspectRatio="none"><path class="mb-lines" d="M0 10H600 M0 55H600 M0 100H600"/>'+
-      '<path d="'+path+'" class="mb-path"/><circle cx="'+x(data.length-1)+'" cy="'+y(last.y)+'" r="3"/></svg><output hidden></output></div>'+
+      '<div class="mb-line"><svg viewBox="0 0 600 110" preserveAspectRatio="none"><path class="mb-lines" d="M0 10H600 M0 55H600 M0 100H600"/>'+
+      '<path d="'+path+'" class="mb-path"/></svg><i aria-hidden="true" style="left:'+x(data.length-1)/6+'%;top:'+y(last.y)/1.1+'%"></i></div><output hidden></output></div>'+
       '<div class="mb-axis"><span>'+esc(data[0].x)+'</span><span>'+axis+' · 按记录顺序</span><span>'+esc(last.x)+'</span></div>';
     const plot=host.querySelector('.mb-plot'),svg=plot.querySelector('svg'),tip=plot.querySelector('output');
     plot.onpointermove=e=>{
