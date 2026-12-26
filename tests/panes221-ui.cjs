@@ -2,6 +2,7 @@
 const {BrowserWindow}=require('electron');
 const discovery=require('../discovery.cjs');
 module.exports=async({win,run,click,wait,ready,assert,capture,checkFinish})=>{
+  await ready("page==='project'&&!!document.querySelector('#frame-cards .frame-card')?.offsetWidth");
   const debug=win.webContents.debugger;
   debug.attach('1.3');
   const split=async (name,x,y)=>{
@@ -52,7 +53,6 @@ module.exports=async({win,run,click,wait,ready,assert,capture,checkFinish})=>{
     if(probe)el.remove();
     return result;
   }.toString()+")("+JSON.stringify(target)+")");
-  await ready("!!document.querySelector('#frame-cards .frame-card')");
   await run("$('wf-template').value=4;$('wf-template').dispatchEvent(new Event('change'))");
   for(const theme of ['orbit','frostlight']){
     await run("StudioAppearance.update("+JSON.stringify({theme,finish:'glass'})+")");
