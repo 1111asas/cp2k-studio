@@ -441,7 +441,8 @@ window.StudioModeling=(()=>{
     setEditMode('select');
   }
 
-  function build(){
+  function prepare(){
+    if(root.firstElementChild)return;
     const tplOptions=(M.templates||[]).map(t=>'<option value="'+esc(t.id)+'">'+esc(t.category+' · '+t.name)+'</option>').join('');
     root.innerHTML='<div class="m21-head">'+line([button('import','导入','folder-open'),button('current','当前帧','scan'),button('undo','撤销','undo-2'),button('redo','重做','redo-2'),button('optimize','预优化','activity'),button('geometryDraft','几何优化','move-3d'),'<button class="btn" id="m21-cancel" data-m21="cancel" hidden>取消处理</button>'])+
       line(['<select id="m21-format" aria-label="导出格式">'+opt(['extxyz',...M.formats.filter(v=>v!=='extxyz')])+'</select>',button('export','导出','download'),button('draft','计算草稿','file-plus-2','primary')])+
@@ -475,6 +476,10 @@ window.StudioModeling=(()=>{
       '<div id="m21-geo-bar" class="m21-geo-bar" hidden><span id="m21-geo-label"></span><input id="m21-geo-range" type="range"><input id="m21-geo-val" type="number" step="any"><small id="m21-geo-unit"></small><button type="button" class="btn primary" data-m21="geoApply">调整</button></div>'+
       '</div>'+
       '<div class="m21-foot"><span id="m21-summary"></span><span id="m21-result" role="status"></span></div></article></div>';
+    lucide.createIcons({root});
+  }
+  function build(){
+    prepare();
     const stageTheme=StudioAppearance.stageTheme()||{bg:'#111e34',dark:true,glow:'#385471'};
     viewer=MoleculeViewer.create(id('canvas'),{editable:true,dark:stageTheme.dark,background:stageTheme.bg,glow:stageTheme.glow,onPick:()=>{
       selected=viewer?.getScene()?.indices.map(i=>i+1)||[];
@@ -529,7 +534,6 @@ window.StudioModeling=(()=>{
         }else await invoke('studio_structure_import',args);
       }catch(error){report(error);}
     };
-    icons();
   }
   document.addEventListener('keydown',e=>{
     if(page!=='modeling'||$('dialog')?.open||!active||busy||e.defaultPrevented||e.isComposing||e.altKey)return;
@@ -548,7 +552,7 @@ window.StudioModeling=(()=>{
     if(!viewer)build();
     active=session();
     paint();
-    requestAnimationFrame(()=>{if(page==='modeling'){viewer.resize();$('crumb').textContent=active.model()?.name||'建模';document.dispatchEvent(new Event('wb-refresh'));}});
+    requestAnimationFrame(()=>{if(page==='modeling'){viewer.resize();$('crumb').textContent=active.model()?.name||'建模';}});
   }
   function open(){
     if(page!=='modeling'){
@@ -1037,5 +1041,5 @@ window.StudioModeling=(()=>{
     return action(k,{...args,vector:readVector(raw('vector'))});
   }
   function setTheme(bg,dark,glow){viewer?.setBackground?.(bg,dark,glow);}
-  return {open,mount,invoke,launchSnapshot,bindJob,frameDraft,archive:()=>session().archive(),restore,transfer,tools:M.tools,getViewer:()=>shownModel&&viewer||null,viewer:()=>shownModel&&viewer||null,summary:()=>session().summary(),setTheme};
+  return {open,mount,prepare,invoke,launchSnapshot,bindJob,frameDraft,archive:()=>session().archive(),restore,transfer,tools:M.tools,getViewer:()=>shownModel&&viewer||null,viewer:()=>shownModel&&viewer||null,summary:()=>session().summary(),setTheme};
 })();

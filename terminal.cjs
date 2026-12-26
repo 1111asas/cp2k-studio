@@ -54,6 +54,10 @@ function registerTerminal({handler,remote,graphics,background,getPrefs,getWindow
       const x=Math.round(point.x),y=Math.round(point.y),area=screen.getDisplayNearestPoint({x,y}).workArea;
       options.x=Math.max(area.x,Math.min(x-95,area.x+area.width-options.width));
       options.y=Math.max(area.y,Math.min(y-21,area.y+area.height-options.height));
+    }else{
+      const area=screen.getDisplayMatching(getWindow().getBounds()).workArea;
+      options.x=area.x+Math.round((area.width-options.width)/2);
+      options.y=area.y+Math.round((area.height-options.height)/2);
     }
     const popup=new BaseWindow(options);
     popup.setMenu(null);

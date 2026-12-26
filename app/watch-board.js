@@ -61,9 +61,13 @@ window.StudioBoard=(()=>{
   function style(c){
     const colors=['#86a7ff','#6bd9bf','#b196f4','#fbad76','#ea8aaf','#65cee7','#adb9cc'];
     const changes={};
+    function apply(values){
+      const delta=WatchViews.changedFields(c,values);
+      if(Object.keys(delta).length)return call('patch',{id:c.id,...delta});
+    }
     modal('卡片配色','<div class="mb-settings"><div class="mb-swatches">'+colors.map(k=>'<button data-tone="'+k+'" style="background:'+k+'" aria-label="'+k+'"></button>').join('')+'</div>'+
-      '<label>自定义颜色 <input type="color" id="mb-color" value="'+(c.tint||colors[0])+'"></label><label>着色强度 <input type="range" min="0" max="100" id="mb-alpha" value="'+c.alpha+'"></label></div>',
-      [['取消'],['恢复默认',()=>patch(c,{tint:'',alpha:30})],['应用',()=>Object.keys(changes).length?patch(c,changes):undefined,true]]);
+      '<label>自定义颜色 <input type="color" id="mb-color" value="'+(c.tint||'#83aaff')+'"></label><label>着色强度 <input type="range" min="0" max="100" id="mb-alpha" value="'+c.alpha+'"></label></div>',
+      [['取消'],['恢复默认',()=>apply({tint:'',alpha:30})],['应用',()=>apply(changes),true]]);
     $('mb-color').oninput=e=>changes.tint=e.target.value;
     $('mb-alpha').oninput=e=>changes.alpha=+e.target.value;
     for(const b of all('[data-tone]',$('dialog-body')))b.onclick=()=>changes.tint=$('mb-color').value=b.dataset.tone;
@@ -105,15 +109,22 @@ window.StudioBoard=(()=>{
     el.oncontextmenu=e=>{e.preventDefault();menu(c,e.clientX,e.clientY);};
     el.ondblclick=e=>{if(!e.target.closest('button,select,canvas,pre,.watch-resize'))maximize(c);};
     h.ondragstart=e=>{e.dataTransfer.setData('application/x-studio-card',c.id);e.dataTransfer.effectAllowed='move';};
-    el.ondragover=e=>{if(e.dataTransfer.types.includes('application/x-studio-card')){e.preventDefault();el.classList.add('drag-over');}};
-    el.ondragleave=()=>el.classList.remove('drag-over');
+    const after=e=>{const r=el.getBoundingClientRect();return e.clientX>r.left+r.width/2;};
+    const clearDrop=()=>el.classList.remove('drag-over','drop-after');
+    el.ondragover=e=>{
+      if(!e.dataTransfer.types.includes('application/x-studio-card'))return;
+      e.preventDefault();el.classList.add('drag-over');el.classList.toggle('drop-after',after(e));
+    };
+    el.ondragleave=e=>{if(!el.contains(e.relatedTarget))clearDrop();};
     el.ondrop=wrap(e=>{
-      const from=e.dataTransfer.getData('application/x-studio-card');el.classList.remove('drag-over');
+      const from=e.dataTransfer.getData('application/x-studio-card');clearDrop();
       if(!from)return;
       e.preventDefault();e.stopPropagation();
       const a=ui.items.slice(),i=a.findIndex(v=>v.id===from),j=a.findIndex(v=>v.id===c.id);
       if(i<0||i===j)return;
-      a.splice(j,0,...a.splice(i,1));return save(a);
+      const at=j+Number(after(e))-Number(i<j);
+      if(at===i)return;
+      a.splice(at,0,...a.splice(i,1));return save(a);
     });
     const grip=q('resize');let drag;
     grip.onpointerdown=e=>{

@@ -32,5 +32,5 @@
 .panel-ai #ai{display:flex!important}
 .collapsed #ai{display:none}
 }
-:root[data-compositing=software] #metrics .metric.wb-metric::after{filter:none}
+:root[data-compositing=software] #metrics .metric.wb-metric::after{display:none}
 #finish-status{font-size:12px;color:var(--muted)}

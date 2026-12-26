@@ -206,8 +206,17 @@ function register({app,root,ipcMain,BrowserWindow,main,background,protect,allowe
     if(!p&&(!valid(m)||e.sender!==m.webContents))throw Error('不支持的窗口');
     await load();
     const c=items.find(c=>c.id===(p?.id||data.id));
+    if(!c&&(p||op==='patch'))throw Error('监控视图已关闭');
+    if(op==='patch'){
+      if(Object.hasOwn(data,'kind')){
+        const src=describe(c.key);
+        if(!kinds.includes(data.kind))throw Error('未知的监控视图类型。');
+        if(data.kind==='structure'?!src.hasXYZ:!src.hasLog)throw Error(data.kind==='structure'?'来源没有轨迹。':'来源没有日志。');
+      }
+      for(const k of ['kind','metric','tint','alpha'])if(Object.hasOwn(data,k))c[k]=data[k];
+      items=normalize(items);await commit();return true;
+    }
     if(p){
-      if(!c)throw Error('监控视图已关闭');
       if(op==='popupInit')return metadata(p);
       if(op==='screen'){
         p.occluded=!data.value;
@@ -218,15 +227,6 @@ function register({app,root,ipcMain,BrowserWindow,main,background,protect,allowe
       if(op==='dock'){
         send(m,{type:'dock',id:p.id});
         setImmediate(()=>{if(valid(p.w))p.w.close();if(valid(m)){m.show();m.focus();}});return true;
-      }
-      if(op==='patch'){
-        if(Object.hasOwn(data,'kind')){
-          const src=describe(c.key);
-          if(!kinds.includes(data.kind))throw Error('未知的监控视图类型。');
-          if(data.kind==='structure'?!src.hasXYZ:!src.hasLog)throw Error(data.kind==='structure'?'来源没有轨迹。':'来源没有日志。');
-        }
-        for(const k of ['kind','metric','tint','alpha'])if(Object.hasOwn(data,k))c[k]=data[k];
-        items=normalize(items);await commit();return true;
       }
       if(op==='refresh'){hub.refresh(c.key);return true;}
       throw Error('该操作需要在主窗口完成。');

@@ -59,10 +59,12 @@ window.WatchViews=(()=>{
       if(!d.xyz){empty(msg||'等待完整的位置轨迹');return;}
       try{
         let v=views.get(el);
+        const dark=document.documentElement.dataset.palette!=='frostlight';
+        if(v&&v.dark!==dark){v.viewer.setBackground('transparent',dark);v.dark=dark;}
         if(v?.raw===d.xyz)return;
         if(!v){
           release(el);const canvas=document.createElement('div');canvas.className='mb-model';el.append(canvas);
-          v={viewer:MoleculeViewer.create(canvas,{background:'transparent',dark:true})};views.set(el,v);
+          v={dark,viewer:MoleculeViewer.create(canvas,{background:'transparent',dark})};views.set(el,v);
           const meta=v.viewer.load(d.xyz);v.viewer.setMaterial('toon');v.viewer.resize();
           canvas.title=meta.atoms+' 个原子 · 拖动旋转，滚轮缩放';
         }else v.viewer.replaceFrame(d.xyz);
@@ -93,9 +95,12 @@ window.WatchViews=(()=>{
     if(!series[key]?.length){area.innerHTML='<div class="watch-placeholder">'+esc(msg||(key?'暂无「'+info(key,s,m)[0]+'」记录':'等待曲线数据'))+'</div>';return;}
     chart(area,series[key],key,s,m);
   }
+  function changedFields(item,values){
+    return Object.fromEntries(Object.entries(values).filter(([k,v])=>item[k]!==v&&!(k==='tint'&&!item.tint&&v==='#83aaff')));
+  }
   function tint(el,c){
     el.style.setProperty('--watch-tint',c.tint||'#83aaff');
     el.style.setProperty('--tone',String(c.alpha??30)+'%');
   }
-  return {render,release,kinds,options,tint,esc};
+  return {render,release,kinds,options,tint,changedFields,esc};
 })();

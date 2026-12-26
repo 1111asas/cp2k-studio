@@ -49,7 +49,6 @@
 .mb-plot output{position:absolute;top:2px;right:3px;background:var(--dock);color:var(--ink);padding:5px 8px;font-size:12px;border-radius:6px;pointer-events:none}
 .mb-axis,.mb-ticks{display:flex;justify-content:space-between;font:10px/1.4 Consolas,"Microsoft YaHei",sans-serif}
 .mb-axis{padding-left:67px}.mb-ticks{flex-direction:column;min-width:59px;align-items:end}
-.watch-resize{position:absolute;right:3px;bottom:3px;width:17px;height:17px;cursor:nwse-resize;touch-action:none;background:repeating-linear-gradient(135deg,transparent 0 3px,var(--hi) 4px 5px);clip-path:polygon(100% 10%,100% 100%,10% 100%);opacity:.6}
 .mb-settings,.mb-pop-style[open]{display:grid;gap:12px;min-width:min(405px,75vw);color:var(--ink)}
 .mb-settings input,.mb-settings select{width:100%;min-width:0}
 .mb-settings .field{min-width:0}.mb-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}

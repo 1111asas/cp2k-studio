@@ -61,7 +61,7 @@ test('the same root marker works through all preloads without a theme or storage
 });
 test('software compositing temporarily masks the saved finish and gives a single notice',()=>{
   const window=new EventTarget(),document=new EventTarget(),dataset={},status={},notices=[];
-  document.documentElement={dataset,style:{setProperty(){}},classList:{toggle(){}}};document.body={dataset:{ready:'yes'}};
+  document.documentElement={dataset,style:{setProperty(){},removeProperty(){}},classList:{toggle(){}}};document.body={dataset:{ready:'yes'}};
   const localStorage={getItem:()=>'{"finish":"frost"}',setItem:()=>assert.fail('rewrote appearance')};
   const script=require('node:fs').readFileSync(require.resolve('../app/appearance.js'),'utf8');
   const context={window,document,localStorage,innerWidth:1440,StudioThemeData:require('../domain/appearance222.js'),

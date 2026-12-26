@@ -65,7 +65,7 @@ window.StudioWorkbench=(()=>{
     for(const key in fields)card.style.setProperty('--wb-'+key,s[key]);
     for(const k of ['x','y','size'])card.style.setProperty('--wb-'+k,s[k]+'%');
     card.style.setProperty('--wb-alpha',s.alpha+'%');
-    card.style.setProperty('--wb-blur',s.blur+'px');
+    card.style.setProperty('--wb-blur',s.blur+'%');
     card.style.setProperty('--wb-power',s.power+'%');
     card.style.setProperty('--wb-width',s.width+'px');
     card.style.setProperty('--wb-font',s.font+'px');
@@ -87,7 +87,7 @@ window.StudioWorkbench=(()=>{
     card.oncontextmenu=e=>{
       e.preventDefault();e.stopPropagation();
       menu(e.clientX,e.clientY,[
-        ['sliders-horizontal','编辑外观',()=>edit(k)],['maximize-2','放大曲线',()=>large(card)],
+        ['sliders-horizontal','编辑外观',()=>edit(k)],['maximize-2','放大',()=>large(card)],
         ['list-filter','选择指标',cards],['eye-off','隐藏此卡',()=>{if(k==='distance')config.hideDistance=true;else config.order=ordered().filter(x=>x!==k);apply();}],
         ['rotate-ccw','恢复默认指标',()=>{config.order=null;showCards(true);}]
       ],{title:desc(k),target:card});
@@ -126,12 +126,17 @@ window.StudioWorkbench=(()=>{
     if(card&&!customized){
       Object.assign(draft,cardDefaults(card));draft.line=draft.ink;
     }
+    const initial={...draft};
     modal('卡片外观 · '+desc(key),`<div class="wb-tools" id="wb-edit">
       <div id="wb-sample"></div><div class="wb-palettes">${Object.entries(presets).map(([name,c])=>`<button data-wb-swatch="${name}" style="--a:${c[0]};--b:${c[1]};--c:${c[2]}">${name}</button>`).join('')}</div>
       <div class="wb-fields wb-colors">${Object.entries(fields).map(([k,name])=>`<label>${name}<input data-wb-edit="${k}" type="color"></label>`).join('')}</div>
       <div class="wb-fields">${Object.entries(ranges).map(([k,[a,b,,name]])=>`<label>${name}<input data-wb-edit="${k}" type="range" min="${a}" max="${b}" step="${k==='width'?.1:1}"></label>`).join('')}
       <label>线型<select data-wb-edit="dash"><option value="solid">实线</option><option value="dash">虚线</option><option value="dot">点线</option></select></label></div></div>`,
-      [['取消'],['还原',()=>{delete config.style[key];apply();}],['应用',()=>{if(customized){config.style[key]=draft;apply();}},true]]);
+      [['取消'],['还原',()=>{delete config.style[key];apply();}],['应用',()=>{
+        const edits=Object.entries(draft).filter(([k,v])=>initial[k]!==v);
+        if(!edits.length)return;
+        config.style[key]={...config.style[key],...Object.fromEntries(edits)};apply();
+      },true]]);
     if(old){old.draggable=false;$('wb-sample').append(old);}
     const controls=all('[data-wb-edit]');
     function sync(changed=true){
@@ -234,7 +239,7 @@ window.StudioWorkbench=(()=>{
       show(card,!cfg.hide);if(!cfg.hide)visible++;
       card.style.removeProperty('background');
       for(const prop of ['wash','pool','bloom','reflex','ink','copy','muted'])card.style.removeProperty('--'+prop);
-      if(cfg.base||config.palette){
+      if(cfg.base||cfg.main||cfg.ink||cfg.light||config.palette){
         const [wash,pool,bloom,ink]=presets[config.palette]||presets.极光;
         const values={wash:cfg.base||wash,pool:cfg.main||pool,bloom:cfg.light||bloom,reflex:cfg.main||pool,ink:cfg.ink||ink};
         values.copy=values.muted=values.ink;
@@ -272,7 +277,7 @@ window.StudioWorkbench=(()=>{
       copy[selected]={...copy[selected],base,main,light,ink};refreshEditor();
     };
     for(const b of all('[data-metric-show]'))b.onchange=()=>{const k=b.dataset.metricShow;copy[k]={...copy[k],hide:!b.checked};};
-    for(const input of all('[data-metric-color]'))input.oninput=()=>{copy[selected]={...current(selected),[input.dataset.metricColor]:input.value};};
+    for(const input of all('[data-metric-color]'))input.oninput=()=>{copy[selected]={...copy[selected],[input.dataset.metricColor]:input.value};};
     refreshEditor();
   }
   let menuTarget,previousFocus;
@@ -436,6 +441,10 @@ window.StudioWorkbench=(()=>{
     };
   }
   function maximize(el){
+    const button=(active||el).querySelector('#view-full,#graph-full');
+    if(button){
+      expandButton(button,!active||page==='structure'||page==='output');icons();
+    }
     if(active){active.classList.remove('wb-max');active=null;}
     else{
       active=el;const r=$('main').getBoundingClientRect();

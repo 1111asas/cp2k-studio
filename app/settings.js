@@ -170,7 +170,8 @@ api.listen?.(wrap(async data=>{
 function updateAssistantDoc(){
   window.StudioChat?.refreshWorkspace?.();
   const node=$('assistant-doc');if(!node)return;
-  node.textContent=page==='input'?displayedInput().config.project+'  /  INP':page==='tables'?sheet?.file.name||'未载入数表':page==='project'?project.title:page==='structure'?trajectory?.name||'未载入结构':source?.project||project.title;
+  const text=page==='input'?displayedInput().config.project+'  /  INP':page==='tables'?sheet?.file.name||'未载入数表':page==='project'?project.title:page==='structure'?trajectory?.name||'未载入结构':source?.project||project.title;
+  if(node.textContent!==text)node.textContent=text;
 }
 function switchChatService(){
   // An unsent draft is never sent merely because the provider changed.

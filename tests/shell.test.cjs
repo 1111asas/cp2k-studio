@@ -4,7 +4,7 @@ const vm=require('node:vm'),fs=require('node:fs');
 const T=require('../domain/appearance222.js'),commands=require('../domain/commands20.js');
 const source=name=>fs.readFileSync(require.resolve('../app/'+name+'.js'),'utf8');
 function boot(innerWidth,preferences){
-  const root={dataset:{},style:{setProperty(k,v){this[k]=v;}},classList:{toggle(){}}};
+  const root={dataset:{},style:{setProperty(k,v){this[k]=v;},removeProperty(k){delete this[k];}},classList:{toggle(){}}};
   const automatic=vm.runInNewContext(source('boot')+'\nStudioBoot.automatic',{innerWidth,document:{documentElement:root},StudioThemeData:T,
     localStorage:{getItem:key=>preferences[key]??null}});
   assert.equal(automatic,!Object.hasOwn(preferences,'cp2k.assistant.open'));
@@ -87,4 +87,59 @@ test('Docking a monitor with a different card maximized resumes the full board s
   send({type:'dock',id:'B'});send({type:'layout',value:{...state,detached:[]}});await tick();
   assert.deepEqual(requests,['','A','']);
   assert.deepEqual(grid.children.map(el=>el.dataset.id),['A','B']);
+});
+test('The first paint hands native controls the same saved colors, including custom palettes',()=>{
+  const calls=[],root={dataset:{},style:{setProperty(){},removeProperty(){}},classList:{toggle(){}}};
+  const ctx={studio:{themeBar:async(...args)=>calls.push(args)},innerWidth:1440,document:{documentElement:root},
+    StudioThemeData:T,localStorage:{getItem:k=>k==='cp2k.appearance.v1'?'{"theme":"day"}':null}};
+  vm.runInNewContext(source('boot')+'\nStudioBoot.syncNative(StudioThemeData.resolve(StudioBoot.initial).colors)',ctx);
+  assert.deepEqual(calls,[['#e7e9f3','#ffffff','#f5f6fb']]);
+  vm.runInNewContext("StudioBoot.syncNative({bar:'#e7e9f3',dock:'#fffbee',light:'#ede7df'})",ctx);
+  assert.deepEqual(calls[1],['#e7e9f3','#fffbee','#ede7df']);
+});
+test('All 16 light terminal colors remain legible against every bundled light background',()=>{
+  const palette=vm.runInNewContext(source('terminal').split('const term=new Terminal')[0]+'\nterminalTheme',
+    {window:{},document:{getElementById(){}},StudioBoot:{paint:T.resolve}});
+  for(const theme of Object.keys(T.presets)){
+    const s=T.normalize({theme}),{colors,pale}=T.resolve(s);
+    const {background,foreground,cursor,selectionBackground,...ansi}=palette(s);
+    assert.equal(background,colors.light);assert.equal(foreground,colors.ink);
+    assert.equal(Object.keys(ansi).length,pale?16:0);
+    for(const c of Object.values(ansi))assert.ok(T.contrast(c,background)>=4.5,theme+' '+c);
+  }
+});
+test('Async button actions mark pending work and reject reentry until they settle',async()=>{
+  class Button{
+    setAttribute(k,v){if(k==='aria-busy')this.ariaBusy=v;}
+    removeAttribute(){this.ariaBusy=null;}
+  }
+  const ctx={HTMLButtonElement:Button},btn=new Button();
+  const code=source('workspace');
+  vm.runInNewContext(code.slice(code.indexOf('function wrap('),code.indexOf('function modal(')),ctx);
+  let count=0,done;
+  const fn=ctx.wrap(()=>new Promise(resolve=>{count++;done=resolve;}));
+  const task=fn.call(btn);
+  assert.equal(btn.ariaBusy,'true');await fn.call(btn);assert.equal(count,1);
+  done();await task;assert.equal(btn.ariaBusy,null);
+});
+test('Card editors submit only fields whose final values differ from the original',()=>{
+  const window={};vm.runInNewContext(source('watch-views'),{window});
+  const {changedFields}=window.WatchViews;
+  const a={tint:'#65cee7',alpha:30,metric:'energy'};
+  assert.deepEqual({...changedFields(a,{alpha:30,tint:'#65cee7'})},{});
+  assert.deepEqual({...changedFields(a,{metric:'energy',alpha:18})},{alpha:18});
+  assert.deepEqual({...changedFields({tint:''},{tint:'#83aaff'})},{});
+  assert.deepEqual({...changedFields(a,{tint:''})},{tint:''});
+});
+test('Workflow undo restores the original step and does not overwrite a newer workflow',()=>{
+  const code=source('workspace21'),start=code.indexOf("on('wf-remove',"),end=code.indexOf("for(const [id,d]",start);
+  const steps=[{name:'first'},{name:'second',args:{atoms:[0,1]}},{name:'third'}];
+  const c={busy:false,hasPending:()=>false,runId:'',steps:steps.slice(),chosen:1,update(){},
+    on(id,fn){assert.equal(id,'wf-remove');c.remove=fn;},toast(text,delay,action){c.undo=action?.run;}};
+  vm.runInNewContext(code.slice(start,end),c);
+  c.remove();assert.deepEqual(c.steps,[steps[0],steps[2]]);
+  c.undo();assert.equal(c.chosen,1);assert.deepEqual(c.steps,steps);
+  c.remove();const draft={name:'edited'};c.steps[0]=draft;c.undo();
+  assert.deepEqual(c.steps,[draft,steps[2]]);
+  c.chosen=0;c.busy=true;c.remove();assert.deepEqual(c.steps,[draft,steps[2]]);
 });

@@ -15,7 +15,6 @@
 .v3 #workflow .wf-meter div{background:var(--accent)!important}
 .v3 #main #workflow .wf-kpi .pn-actions{top:50%;right:8px;transform:translateY(-50%);opacity:1}
 .v3 #main #workflow .wf-kpi .pn-actions button.pn-action{color:var(--muted)}
-.v3 #main #workflow .wf-kpi.pn-painted{background:var(--pn-base)}
 .v3 #main #workflow .wf-kpi.pn-painted :is(.wf-kpi-label,.wf-kpi-sub,.wf-kpi-val){color:var(--pn-ink)}
 .v3 #workflow :is(#wf-resources,#wf-notice){margin:0;padding:7px 18px;border:0;border-bottom:1px solid var(--l1);border-radius:0;background:var(--sheet);font-size:12px}
 .v3 #workflow #wf-notice{background:color-mix(in srgb,var(--warn) 12%,var(--sheet));color:var(--ink)}

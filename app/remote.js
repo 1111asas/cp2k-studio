@@ -231,7 +231,9 @@ const StudioRemote=(()=>{
         if(e.key.toLowerCase()==='s'&&dlg.classList.contains('remote-text-editor'))dlg.querySelector('[data-ok]').click();
       }
     });
-    icons();dlg.showModal();return dlg;
+    icons();dlg.showModal();
+    dlg.querySelector('input:not([type=hidden]),textarea,select')?.focus();
+    return dlg;
   }
   function guarded(dlg,fn){
     return async(...args)=>{

@@ -56,9 +56,10 @@ function setup(){
   mountRenderExport();
   StudioWorkbench.mount();
   StudioPanes.mount();
-  on('graph-full',()=>go(page==='output'?'overview':'output'));
+  const toggleView=(card,route)=>$(card).classList.contains('wb-max')?StudioWorkbench.exitMax():go(page===route?'overview':route);
+  on('graph-full',()=>toggleView('graph-card','output'));
   on('log-full',()=>go(page==='output'?'overview':'output'));
-  on('view-full',()=>go(page==='structure'?'overview':'structure'));
+  on('view-full',()=>toggleView('view-card','structure'));
   on('refresh-jobs',loadJobs);on('dismiss',()=>$('dialog').close());
   on('copy-log',async()=>{await navigator.clipboard.writeText(logText.trimEnd().split(/\r?\n/).slice(-280).join('\n'));toast('日志片段已复制。');});
   on('open-menu',()=>showOpenMenu($('open-options').classList.contains('hide')));
@@ -141,5 +142,6 @@ wrap(async()=>{
   StudioAppearance.syncFinish();
   setTimeout(()=>Promise.resolve(mountChatHistory()).catch(e=>console.error(e)),0);
 
+  if(!isPanel)requestIdleCallback(()=>{if(!document.hidden)StudioModeling.prepare();});
   void remoteReady;
 })();

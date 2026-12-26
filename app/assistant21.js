@@ -37,6 +37,7 @@ window.StudioChat=(()=>{
     }else modal.append(el('pre',null,file.text));
     modal.addEventListener('close',()=>modal.remove(),{once:true});
     close.onclick=()=>modal.close();modal.onclick=e=>{if(e.target===modal)modal.close();};
+    head.firstChild.tabIndex=-1;head.firstChild.autofocus=true;
     document.body.append(modal);modal.showModal();lucide.createIcons({root:modal});
   }
   function draw(target,files,editable){
@@ -196,8 +197,10 @@ window.StudioChat=(()=>{
   function refreshWorkspace(){
     const location=target(),dir=location.cwd,remote=location.workspace.startsWith('ssh://');
     const name=dir||location.workspace;
-    wsText.textContent=remote?'SSH · '+name.split('/').at(-1):dir?(dir.split(/[\\/]/).filter(Boolean).at(-1)||dir):'未选择目录';
-    wsBar.title=remote?name+' · 本地文件工具已关闭':dir?'助手当前工作目录：'+dir:'未指定本地目录，仍可操作工作台。';
+    const text=remote?'SSH · '+name.split('/').at(-1):dir?(dir.split(/[\\/]/).filter(Boolean).at(-1)||dir):'未选择目录';
+    if(wsText.textContent!==text)wsText.textContent=text;
+    const title=remote?name+' · 本地文件工具已关闭':dir?'助手当前工作目录：'+dir:'未指定本地目录，仍可操作工作台。';
+    if(wsBar.title!==title)wsBar.title=title;
     wsReset.hidden=!customWs;
     if(lastWorkspace!==location.workspace){
       lastWorkspace=location.workspace;

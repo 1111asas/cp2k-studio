@@ -65,14 +65,14 @@ window.StudioPanes=(()=>{
   function paint(el,style){
     el.classList.toggle('pn-painted',!!style);
     for(const c in colors)if(style)el.style.setProperty('--pn-'+c,style[c]);else el.style.removeProperty('--pn-'+c);
-    for(const c in scales)if(style)el.style.setProperty('--pn-'+c,style[c]+(c==='blur'?'px':'%'));else el.style.removeProperty('--pn-'+c);
+    for(const c in scales)if(style)el.style.setProperty('--pn-'+c,style[c]+'%');else el.style.removeProperty('--pn-'+c);
   }
   function edit(k){
     const presets=StudioWorkbench.presets;
     const metric=panes[k][4]==='metric',source=element(k),current=picked(k).style;
     const v={...preset(document.documentElement.dataset.palette==='frostlight'?'极地':'极光'),
       ...(current||(metric?StudioWorkbench.cardDefaults(source):{}))};
-    let customized=!!current||!metric;
+    let customized=!!current;
     modal('面板外观 · '+panes[k][1],`<div id="pn-edit" class="wb-tools">
       <div id="pn-preview"><small>效果预览</small><b>${panes[k][1]}</b></div>
       <div class="wb-palettes">${Object.entries(presets).map(([n,c])=>`<button data-pn-swatch="${n}" style="--a:${c[0]};--b:${c[1]};--c:${c[2]}">${n}</button>`).join('')}</div>

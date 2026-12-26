@@ -10,10 +10,6 @@ const StudioAppearance=(()=>{
   function apply(s=state,preview=false){
     const el=document.documentElement,{colors:c,custom,pale}=StudioBoot.paint(s);
     requested=s.finish;
-    for(const [k,suffix] of [['alpha','%'],['blur','px'],['power','%']]){
-      if(custom)el.style.setProperty('--studio-glass-'+k,custom[k]+suffix);
-      else el.style.removeProperty('--studio-glass-'+k);
-    }
     if(preview)return;
     const dark=!T.bright(c.scene);
     el.classList.toggle('scene-flat',!!s.scene||s.theme!=='orbit');
@@ -37,7 +33,7 @@ const StudioAppearance=(()=>{
   function sample(s,compact=false){
     const {colors:c,pale,custom}=resolve(s);
     const style=Object.entries(c).map(([k,v])=>'--demo-'+k+':'+v).join(';')+
-      ';--ta-alpha:'+(custom?.alpha??90)+'%;--ta-power:'+(custom?.power??82)+'%;--ta-blur:'+(custom?.blur??18)+'px';
+      ';--ta-alpha:'+(custom?.alpha??90)+'%;--ta-power:'+(custom?.power??82)+'%;--ta-blur:'+(custom?.blur??18)+'%';
     const line='M0 38 8 35 15 41 25 29 33 31 40 23 48 33 57 31 63 35 71 28 79 31 91 16 97 20 105 15 115 23 123 19 132 24 139 18 147 20 154 10 161 12 167 6 176 13 184 9 194 16 200 10';
     return '<div class="theme-mock'+(compact?' mini':'')+(pale?' bright':'')+'" aria-hidden="true" data-surface="'+s.finish+'" style="'+style+'">'+
       '<div class="mock-menu"><i></i><i></i><i></i><b></b></div>'+

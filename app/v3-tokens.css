@@ -1,6 +1,7 @@
 @font-face{font-family:StudioHan;src:local("MicrosoftYaHeiUI");font-weight:100 549;unicode-range:U+4E00-9FFF}
 @font-face{font-family:StudioHan;src:local("MicrosoftYaHeiUI-Bold");font-weight:550 900;unicode-range:U+4E00-9FFF}
 :root{
+  color-scheme:dark;
   --sans:StudioHan,"Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
   --mono:Consolas,"Cascadia Mono","Microsoft YaHei UI","Microsoft YaHei",monospace;
   --f-tick:11px;--f-note:12px;--f-body:13px;--f-title:14px;--f-page:19px;--f-section:16px;--f-data:22px;
@@ -24,7 +25,8 @@
   --t:120ms cubic-bezier(.2,.7,.3,1);
 
 
-  --pop-bg:color-mix(in srgb,var(--raise) 88%,transparent);--pop-blur:blur(18px) saturate(140%);
+  --pop-bg:color-mix(in srgb,var(--raise) max(75%,var(--studio-glass-alpha,88%)),transparent);
+  --pop-blur:blur(var(--studio-glass-blur,18px)) saturate(calc(100% + var(--studio-glass-power,80%)*.5));
   --sh-pop:0 10px 30px #0000004d,0 1px 3px #0000004d;
 
 
@@ -40,8 +42,9 @@
   --sh-pop:0 10px 28px #1a273a2e,0 1px 3px #1a273a26}
 
 :root[data-finish=frost]{--pop-blur:none;--pop-bg:color-mix(in srgb,var(--raise) 96%,transparent)}
+:root:where(.user-theme)[data-finish=frost]{--pop-bg:color-mix(in srgb,var(--raise) calc(75% + var(--studio-glass-alpha)*.25),transparent);--pop-blur:blur(calc(var(--studio-glass-blur)*.5)) saturate(calc(100% + var(--studio-glass-power)*.25))}
 :root[data-finish=solid]{--pop-blur:none;--pop-bg:var(--raise)}
 
 :root[data-compositing=software]{--pop-blur:none;--pop-bg:var(--raise)}
-@media(prefers-reduced-transparency:reduce){:root{--pop-blur:none;--pop-bg:var(--raise)}}
+@media(prefers-reduced-transparency:reduce){:root{--pop-blur:none!important;--pop-bg:var(--raise)!important}}
 .theme-group{grid-column:1/-1;margin:8px 0 0;font:600 var(--f-title)/1.5 var(--sans)}

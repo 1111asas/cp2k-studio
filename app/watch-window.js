@@ -84,7 +84,7 @@
   window.addEventListener('focusin',e=>{if(menu&&!menu.contains(e.target)&&e.target!==$('kind'))closeMenu();});
   window.addEventListener('resize',closeMenu);
   function openDialog(type){
-    const d=document.createElement('dialog'),changes={};
+    const d=document.createElement('dialog'),changes={},item=info.item;
     d.className='mb-pop-style';d.setAttribute('aria-label',type==='metric'?'曲线指标':'卡片配色与强度');
     if(type==='metric'){
       d.innerHTML='<label>曲线指标<select>'+select.innerHTML+'</select></label>';
@@ -100,8 +100,13 @@
     cancel.onclick=()=>d.close();
     apply.onclick=async()=>{
       apply.disabled=true;apply.ariaBusy='true';
-      try{if(Object.keys(changes).length)await api.board('patch',changes);d.close();}
-      catch(e){d.querySelector('label').title=e.message;onError(e);}
+      const delta=WatchViews.changedFields(item,changes);
+      try{if(Object.keys(delta).length)await api.board('patch',delta);d.close();}
+      catch(e){
+        let error=d.querySelector('[role=alert]');
+        if(!error){error=document.createElement('small');error.role='alert';d.prepend(error);}
+        error.textContent=e.message;
+      }
       finally{apply.disabled=false;apply.removeAttribute('aria-busy');}
     };
     d.onclose=()=>d.remove();document.body.append(d);d.showModal();

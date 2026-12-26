@@ -33,6 +33,8 @@
 .v3 #theme-sample{border-radius:var(--r-card);overflow:hidden;border:1px solid var(--l2)}
 .v3 .theme-mock{position:relative;display:grid;grid-template:14px 1fr/22% 1fr;height:150px;background:var(--demo-light);overflow:hidden}
 .v3 .theme-mock.mini{height:92px}
+.v3 .theme-mock:not([data-surface=solid]) .mock-chip{background:radial-gradient(ellipse calc(55% + var(--ta-blur)) 170% at 85% 10%,color-mix(in srgb,var(--demo-accent) calc(var(--ta-power)*.35),transparent),transparent),color-mix(in srgb,var(--demo-dock) var(--ta-alpha),transparent)}
+.v3 .theme-mock[data-surface=frost] .mock-chip{opacity:.8}
 .v3 .mock-menu{grid-column:1/3;display:flex;align-items:center;gap:5px;padding:0 7px;background:var(--demo-bar)}
 .v3 .mock-menu i{width:14px;height:3px;border-radius:2px;background:var(--demo-muted);opacity:.7}.v3 .mock-menu i:first-child{background:var(--demo-accent);opacity:1}
 .v3 .mock-menu b{margin-left:auto;width:18px;height:6px;border-radius:2px;background:var(--demo-accent)}

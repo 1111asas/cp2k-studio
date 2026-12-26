@@ -129,7 +129,7 @@
 .v3 .frame-line path{stroke:currentColor;stroke-width:1.75;stroke-linejoin:round}
 .v3 .frame-line::before{content:"";position:absolute;left:var(--cx);top:0;bottom:0;width:1px;background:var(--l3)}
 .v3 .frame-line::after{content:"";position:absolute;left:var(--cx);top:var(--cy);width:8px;height:8px;margin:-4px;border-radius:50%;background:currentColor;box-shadow:0 0 0 2px var(--panel)}
-.v3 #project .frame-card.wb-custom{background:color-mix(in srgb,var(--wb-base) var(--wb-alpha),var(--panel));color:var(--wb-ink)}
+.v3 :is(#project,#dialog) .frame-card.wb-custom{background:radial-gradient(ellipse calc(var(--wb-size) + var(--wb-blur)) 120% at var(--wb-x) var(--wb-y),color-mix(in srgb,var(--wb-light) calc(var(--wb-power)*.45),transparent),color-mix(in srgb,var(--wb-main) calc(var(--wb-power)*.4),transparent) 42%,transparent),color-mix(in srgb,var(--wb-base) var(--wb-alpha),var(--panel));color:var(--wb-ink)}
 .v3 .frame-card.wb-custom :is(.frame-label,small){color:inherit;opacity:.85}.v3 .frame-card.wb-custom .frame-line{color:var(--wb-line)}
 .v3 .frame-card.wb-custom .frame-line path{stroke-width:var(--wb-width);stroke-dasharray:var(--wb-dash)}
 .v3 .frame-card.wb-custom .frame-value strong{font-size:min(var(--wb-font),42cqh)}
@@ -366,7 +366,8 @@
 .v3 .watch-card{--t:var(--watch-tint);--tone:30%;position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--l2);border-radius:var(--r-card);background:color-mix(in srgb,var(--t) calc(var(--tone)*.09),var(--panel));contain:layout paint;container:card/inline-size}
 .v3 .watch-card{--c:var(--t)}
 :root[data-palette=frostlight] .v3 .watch-card{--c:oklch(from var(--t) .54 max(c,.13) h)}
-.v3 .watch-card.drag-over{box-shadow:inset 3px 0 var(--accent)}
+.v3 .watch-card.drag-over{outline:0;box-shadow:-3px 0 var(--accent)}
+.v3 .watch-card.drop-after{box-shadow:3px 0 var(--accent)}
 .v3 .watch-card-head{display:flex;align-items:center;gap:8px;height:40px;flex:none;padding:0 6px 0 14px;cursor:grab;user-select:none}
 .v3 .watch-card-head::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--c);flex:none}
 .v3 .watch-card-head strong{font:600 13px/1.4 var(--sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto;min-width:40px}

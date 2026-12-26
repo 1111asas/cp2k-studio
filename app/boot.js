@@ -17,6 +17,10 @@ const StudioBoot=(()=>{
     root.classList.toggle('user-theme',!!custom);
     root.classList.toggle('tinted-theme',!!custom||pale&&s.theme!=='frostlight');
     root.style.setProperty('--on-accent',T.contrast(c.accent,'#ffffff')>T.contrast(c.accent,'#111724')?'#ffffff':'#111724');
+    for(const [k,suffix] of [['alpha','%'],['blur','px'],['power','%']]){
+      if(custom)root.style.setProperty('--studio-glass-'+k,custom[k]+suffix);
+      else root.style.removeProperty('--studio-glass-'+k);
+    }
     return theme;
   }
   const kept=preference('cp2k.assistant.open'),open=kept===null?innerWidth>=1440:kept==='1';

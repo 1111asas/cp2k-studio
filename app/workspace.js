@@ -76,7 +76,7 @@ function toast(text,duration=3500,action){
     const b=document.createElement('button');b.type='button';b.textContent=action.label;
     b.onclick=wrap(()=>{clearTimeout(toastId);show(el,false);el.replaceChildren();return action.run();});el.append(b);
   }
-  toastId=setTimeout(()=>show(el,false),duration);
+  toastId=setTimeout(()=>{show(el,false);if(action)el.replaceChildren();},duration);
 }
 function wrap(fn){return async function(...args){
   const b=this instanceof HTMLButtonElement?this:null;
@@ -106,6 +106,12 @@ function modal(title,markup,actions){
   const first=all('input:not([type=hidden]),select,textarea',$('dialog-body')).find(e=>!e.disabled&&e.checkVisibility());
   (first||$('dialog-title')).focus({preventScroll:true});
 }
+function expandButton(b,expanded){
+  const label=expanded?'还原':'放大';
+  if(b.title===label)return;
+  b.title=label;b.setAttribute('aria-label',label);
+  b.innerHTML=icon(expanded?'minimize-2':'maximize-2');
+}
 let pendingPagePaint,resetPageScroll=false,lastAnalysis='overview';
 function go(next){
   window.StudioWorkbench?.exitMax();
@@ -117,7 +123,8 @@ function go(next){
   const analysis=['overview','structure','output','tables','science'].includes(page);
   if(analysis)lastAnalysis=page;
   document.querySelector('.crumb').classList.toggle('off',page==='board');
-  $('pop-current').querySelector('.t').textContent=page==='project'?'新工程窗口':'独立窗口';
+  const pop=$('pop-current'),label=page==='project'?'新工程窗口':'独立窗口';
+  if(pop.querySelector('.t').textContent!==label)pop.querySelector('.t').textContent=label;
   // Build the model editor while hidden so its canvas doesn't measure a partial layout.
   if(page==='modeling')window.StudioModeling?.mount();
   all('.page').forEach(el=>show(el,el.id===page));
@@ -136,6 +143,8 @@ function go(next){
   for(const [id,home,full,route] of [['view-card','viewer-home','big-view','structure'],['graph-card','graph-home','big-graph','output'],['log-card','log-home','big-log','output']]){
     const dest=$(page==='tables'&&id==='graph-card'?'table-graph':page===route?full:home);if($(id).parentElement!==dest)dest.append($(id));
   }
+  expandButton($('view-full'),page==='structure');
+  expandButton($('graph-full'),page==='output');
   const logLabel=page==='output'?'返回概览':'查看详情';
   if($('log-full').textContent!==logLabel)$('log-full').innerHTML=logLabel+icon('arrow-up-right');
   if(page==='jobs'){wrap(loadJobs)();if(scanResult&&!detecting)paintDetected();}if(page==='settings')renderSettings();

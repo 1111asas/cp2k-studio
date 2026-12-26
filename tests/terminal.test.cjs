@@ -26,6 +26,7 @@ function fixture(){
     webContents=new Contents();
     contentView={children:new Set(),addChildView(view){this.children.add(view);},removeChildView(view){this.children.delete(view);}};
     constructor(options){super();this.options=options;windows.push(this);}
+    getBounds(){return {x:2060,y:140,width:900,height:500};}
     getContentSize(){return [900,500];}
     setMenu(){}
     isMinimized(){return false;}
@@ -40,7 +41,7 @@ function fixture(){
     destroy(){this.destroyed=true;this.emit('closed');}
   }
   const owner=new NativeWindow();
-  const electron={BaseWindow:NativeWindow,WebContentsView:View,ipcMain,dialog:{showMessageBoxSync:()=>response}};
+  const electron={screen:{getDisplayMatching:b=>{assert.deepEqual(b,owner.getBounds());return {workArea:{x:1920,y:0,width:1920,height:1040}};}},BaseWindow:NativeWindow,WebContentsView:View,ipcMain,dialog:{showMessageBoxSync:()=>response}};
   const stubRequire=name=>{
     if(name==='electron')return electron;
     if(name.endsWith('node-pty'))return {spawn:()=>{
@@ -72,6 +73,7 @@ test('moving a terminal between native parents retains its single PTY and render
   ipcMain.emit('terminal-input',event,'one');
   assert.ok(api.terminalDock('pop',id));
   const popup=windows[1];
+  assert.equal(popup.options.x,2395);assert.equal(popup.options.y,225);
   assert.equal(view.background,'#f5f6fb');assert.equal(popup.options.backgroundColor,view.background);
   assert.ok(popup.contentView.children.has(view)&&!owner.contentView.children.has(view));
   app.emit('gpu-info-update');

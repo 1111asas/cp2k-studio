@@ -82,7 +82,7 @@ body.wb-size-table #tables #table-content{flex:0 0 min(var(--wb-table),54vh)}
 @media(max-width:1090px){:root .titlebar #rail .nav{padding-inline:9px}:root .titlebar .brand{font-size:15px}:root .titlebar .top-actions .btn{padding-inline:6px}}
 
 #metrics .metric.wb-metric :is(.value,.metric-top,.metric-bottom,.value small,.metric-top svg){color:var(--ink)}
-#metrics .metric.wb-metric:after{content:"";position:absolute;inset:-16%;pointer-events:none;filter:blur(14px);opacity:.78;background:radial-gradient(ellipse 19% 30% at 78% 35%,var(--bloom),transparent 90%),radial-gradient(ellipse 30% 53% at 80% 68%,var(--pool),transparent 88%)}
+#metrics .metric.wb-metric:after{content:"";position:absolute;inset:-16%;pointer-events:none;opacity:.78;background:radial-gradient(ellipse 19% 30% at 78% 35%,var(--bloom),transparent 90%),radial-gradient(ellipse 30% 53% at 80% 68%,var(--pool),transparent 88%)}
 .wb-palettes button{grid-template-columns:minmax(0,1fr);justify-content:stretch}
 .wb-row .push{flex:1}
 #tm-export #tm-progress:empty{display:none}
