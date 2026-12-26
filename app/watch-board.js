@@ -2,7 +2,7 @@
 window.StudioBoard=(()=>{
   const {kinds}=WatchViews,call=(op,data)=>api.board(op,data);
   const visible=()=>active&&!document.hidden&&!nativeHidden;
-  let ui={items:[],sources:[],layout:'quad',detached:[]},active=false,nativeHidden=false,init,focus='',drawn='',scheduled=0;
+  let ui={items:[],sources:[],layout:'quad',detached:[]},active=false,nativeHidden=false,init,focus='',drawn='',scheduled=0,subscription;
   const hosts=new Map(),feeds=new Map(),pending=new Set();
   const grid=()=>$('board-grid'),meta=c=>ui.sources.find(s=>s.key===c.key)||{};
   const label=c=>c.title||meta(c).title||kinds[c.kind];
@@ -23,14 +23,28 @@ window.StudioBoard=(()=>{
     const t=performance.now();
     for(const id of pending){
       pending.delete(id);const a=hosts.get(id);
-      if(a)WatchViews.render(a.body,feeds.get(a.c.key),a.c,quantities);
+      if(a){
+        const data=feeds.get(a.c.key);
+        if(!Object.hasOwn(a,'painted')||a.painted!==data){
+          WatchViews.render(a.body,data,a.c,quantities);
+          a.painted=data;
+        }
+      }
       if(performance.now()-t>7)break;
     }
     if(pending.size)scheduled=requestAnimationFrame(paint);
   }
   function updateVisibility(){
-    if(init)init.then(()=>call('visible',{value:visible(),focused:focus})).catch(e=>toast(displayError(e)));
-    if(visible()){draw();for(const id of hosts.keys())queue(id);}else pending.clear();
+    if(!init)return;
+    const value=visible(),next=value?focus:null;
+    if(next===subscription)return;
+    const check=value&&subscription===null;
+    subscription=next;
+    const update=init.then(()=>call('visible',{value,focused:next,check}));
+    if(check)window.StudioPerf?.track(update);
+    update.catch(e=>toast(displayError(e)));
+    if(value){draw();for(const id of hosts.keys())queue(id);}
+    else{pending.clear();cancelAnimationFrame(scheduled);scheduled=0;}
   }
   function maximize(c){
     focus=focus===c.id?'':c.id;draw();updateVisibility();
@@ -377,5 +391,8 @@ window.StudioBoard=(()=>{
   }
   function hidden(v){nativeHidden=v;if(active)updateVisibility();}
   async function addSource(src){go('board');await init;await edit(null,src);}
-  return {page,current,hidden,addSource};
+  function wake(){
+    if(visible())window.StudioPerf.track(call('visible',{value:true,focused:focus,check:true}));
+  }
+  return {page,current,hidden,addSource,wake,get painting(){return pending.size>0;}};
 })();

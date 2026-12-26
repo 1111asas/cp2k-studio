@@ -11,6 +11,15 @@ function register({app,root,ipcMain,BrowserWindow,main,protect,allowed,remote,jo
   let persisted,items=[],focused='',visible=false,layout='quad',loading,writeQueue=Promise.resolve(),closed=false;
   const valid=w=>w&&!w.isDestroyed()&&!w.webContents.isDestroyed();
   const send=(w,data)=>{if(valid(w))w.webContents.send('board-update',data);};
+  let delivered=new WeakMap();
+  function deliver(w,key,data,views){
+    if(!valid(w))return;
+    let sent=delivered.get(w);
+    if(!sent)delivered.set(w,sent=new Map());
+    const signature=JSON.stringify([data.revision,views.map(c=>[c.kind,c.metric])]);
+    if(sent.get(key)===signature)return;
+    send(w,forScreen(key,data,views));sent.set(key,signature);
+  }
   function add(s){
     if(!s.log&&!s.xyz&&!s.sample)return;
     const key=createHash('sha256').update(JSON.stringify([s.remoteId||'',s.identity||'',s.log||s.xyz||'sample'])).digest('hex').slice(0,32);
@@ -110,10 +119,10 @@ function register({app,root,ipcMain,BrowserWindow,main,protect,allowed,remote,jo
     send(key,data){
       detected.update(key,data.snap);
       const selected=items.filter(c=>c.key===key),primary=selected.filter(shown);
-      if(primary.length)send(main(),forScreen(key,data,primary));
+      if(primary.length)deliver(main(),key,data,primary);
       for(const c of selected){
         const p=windows.get(c.id);
-        if(p?.visible)send(p.w,forScreen(key,data,[c]));
+        if(p?.visible&&!p.occluded)deliver(p.w,key,data,[c]);
       }
     }
   });
@@ -178,6 +187,7 @@ function register({app,root,ipcMain,BrowserWindow,main,protect,allowed,remote,jo
     return item&&{item,source:describe(item.key),metrics:p.metrics,pinned:p.w.isAlwaysOnTop()};
   };
   async function commit(){
+    delivered=new WeakMap();
     const batch=save();retain();sync();
     for(const p of windows.values()){
       const info=metadata(p);
@@ -199,6 +209,11 @@ function register({app,root,ipcMain,BrowserWindow,main,protect,allowed,remote,jo
     if(p){
       if(!c)throw Error('监控视图已关闭');
       if(op==='popupInit')return metadata(p);
+      if(op==='screen'){
+        p.occluded=!data.value;
+        if(!p.occluded)return hub.check([c.key]);
+        return;
+      }
       if(op==='pin'){p.w.setAlwaysOnTop(!!data.value);return p.w.isAlwaysOnTop();}
       if(op==='dock'){
         send(m,{type:'dock',id:p.id});
@@ -216,7 +231,9 @@ function register({app,root,ipcMain,BrowserWindow,main,protect,allowed,remote,jo
     if(op==='detect')return detected.scan(data.id||'');
     if(op==='visible'){
       visible=!!data.value;focused=visible&&items.some(c=>c.id===data.focused)?data.focused:'';
-      sync();return;
+      sync();
+      if(visible&&data.check)return hub.check(items.filter(shown).map(c=>c.key));
+      return;
     }
     if(op==='commit'){
       items=normalize(data.items);layout=['single','dual','quad','six','custom'].includes(data.layout)?data.layout:'quad';

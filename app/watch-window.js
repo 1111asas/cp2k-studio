@@ -29,7 +29,11 @@
     paint();
   });
   info=await api.board('popupInit');paint();
-  document.addEventListener('visibilitychange',paint);
+  document.addEventListener('visibilitychange',()=>{
+    const update=api.board('screen',{value:!document.hidden});
+    if(!document.hidden){window.StudioPerf?.track(update);paint();}
+    update.catch(onError);
+  });
   $('pin').onclick=async()=>{try{info.pinned=await api.board('pin',{value:!info.pinned});paint();}catch(e){onError(e);}};
   $('dock').onclick=()=>api.board('dock').catch(onError);
   select.onchange=()=>api.board('patch',{metric:select.value}).catch(onError);

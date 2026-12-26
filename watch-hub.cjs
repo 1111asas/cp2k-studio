@@ -75,19 +75,21 @@ function createHub({block,send,sample,readers=parsePool()}){
     if(reset&&p.offset&&r.start!==0)r=still(await block(src,src.log,0,256*KiB,''));
     if(!r)throw Error('等待日志文件');
     if(!reset&&!r.buf.length)return false;
-    let text=r.buf.toString('utf8'),offset=r.start+r.buf.length;
+    let offset=r.start+r.buf.length,chunk=r.buf;
     if(reset)f.data.recent=false;
     // Keep the header (run type, step baseline) plus a bounded tail for long runs.
     if(r.size-offset>2*1024*KiB){
       const tail=await block(src,src.log,r.size-1024*KiB,1024*KiB,r.id);
       if(tail.id!==r.id||tail.start!==r.size-1024*KiB)throw Error('文件已更换，正在重新读取。');
-      const ending=tail.buf.toString('utf8'),first=ending.indexOf('\n');
-      text=(reset?text.slice(0,text.lastIndexOf('\n')+1):'')+(first>=0?ending.slice(first+1):'');
+      const first=tail.buf.indexOf(10),body=tail.buf.subarray(first<0?tail.buf.length:first+1);
+      chunk=reset?Buffer.concat([r.buf.subarray(0,r.buf.lastIndexOf(10)+1),body]):body;
+      f.decoder=null;
       f.data.recent=true;offset=tail.start+tail.buf.length;
     }
     const options={format:/\.ener$/i.test(src.log)?'ener':'out',runType:src.runType,startStep:src.startStep,totalSteps:src.totalSteps};
     if(closed||feeds.get(src.key)!==f)return false;
-    const result=await readers.ask({key:f.id,reset,chunk:text,options});
+    if(reset||!f.decoder)f.decoder=new TextDecoder();
+    const result=await readers.ask({key:f.id,reset,chunk:f.decoder.decode(chunk,{stream:true}),options});
     Object.assign(f.data,result);
     f.position={offset,id:r.id,mtime:r.mtime};return offset<r.size;
   }
@@ -108,10 +110,14 @@ function createHub({block,send,sample,readers=parsePool()}){
     finally{
       f.busy=false;
       if(closed||feeds.get(f.src.key)!==f){if(!closed)readers.forget(f.id);return;}
+      const changed=old!==f.data.snap||prevError!==f.data.error||prevFrame!==f.frameId||prevNote!==f.data.frameNote||f.data.catchingUp!==more;
       f.data.catchingUp=more;
-      if(old!==f.data.snap||prevError!==f.data.error||prevFrame!==f.frameId||prevNote!==f.data.frameNote||!f.sent||f.force){
-        if(!f.data.error&&(old!==f.data.snap||prevFrame!==f.frameId||!f.sent))f.data.updated=Date.now();f.sent=true;emit(f);
+      if(changed||!f.sent||f.force){
+        if(!f.data.error&&(old!==f.data.snap||prevFrame!==f.frameId||!f.sent))f.data.updated=Date.now();
+        if(changed||!f.sent)f.data.revision=++seq;
+        f.sent=true;emit(f);
       }
+      if(!more&&!f.again)settle(f,!f.data.error&&!f.data.frameNote);
       const delay=f.again?0:more?65:f.src.sample?null:f.failed?Math.min(45000,2500*2**Math.min(f.failed,4)):f.period;
       f.again=f.force=false;
       if(delay!==null)schedule(f,delay);
@@ -125,8 +131,8 @@ function createHub({block,send,sample,readers=parsePool()}){
       grouped.get(w.key).push(w);
     }
     for(const [key,f] of feeds)if(!sources.has(key)){
-      clearTimeout(f.timer);feeds.delete(key);readers.forget(f.id);
-    }else if(!grouped.has(key)){clearTimeout(f.timer);f.wants=[];}
+      clearTimeout(f.timer);settle(f,false);feeds.delete(key);readers.forget(f.id);
+    }else if(!grouped.has(key)){clearTimeout(f.timer);settle(f,false);f.wants=[];}
     for(const [key,rows] of grouped){
       let f=feeds.get(key);
       if(!f){f={id:++seq,src:sources.get(key),wants:[],data:{},busy:false};feeds.set(key,f);}
@@ -139,9 +145,21 @@ function createHub({block,send,sample,readers=parsePool()}){
     const f=feeds.get(key);if(!f)return;
     f.force=true;if(f.busy)f.again=true;else schedule(f,0);
   }
-  function close(){
-    closed=true;for(const f of feeds.values())clearTimeout(f.timer);feeds.clear();readers.close();
+  function settle(f,ok){
+    f.check?.resolve(ok);f.check=null;
   }
-  return {sync,refresh,close,inspect:()=>[...feeds.values()].map(f=>({key:f.src.key,views:f.wants.length,busy:f.busy,offset:f.position?.offset}))};
+  async function check(keys){
+    const checks=[];
+    for(const key of new Set(keys)){
+      const f=feeds.get(key);if(!f?.wants.length)continue;
+      if(!f.check){f.check=Promise.withResolvers();refresh(key);}
+      checks.push(f.check.promise);
+    }
+    return (await Promise.all(checks)).every(Boolean);
+  }
+  function close(){
+    closed=true;for(const f of feeds.values()){clearTimeout(f.timer);settle(f,false);}feeds.clear();readers.close();
+  }
+  return {sync,refresh,check,close,inspect:()=>[...feeds.values()].map(f=>({key:f.src.key,views:f.wants.length,busy:f.busy,offset:f.position?.offset}))};
 }
 module.exports={localBlock,createHub};
