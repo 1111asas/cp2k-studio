@@ -172,7 +172,7 @@ The layout is saved locally. After a restart, reconnect remote hosts and scan ag
   <tr>
     <td width="50%" align="center" valign="top">
       <a href="showcase-themes.png">
-        <img src="showcase-themes.png" width="100%" alt="Theme gallery with 10 dark and 5 light presets">
+        <img src="showcase-themes.png" width="100%" alt="Theme gallery with dark and light presets">
       </a>
       <br/>
       <sub><strong>Theme Gallery</strong> · 17 dark/light presets &amp; per-card accents</sub>

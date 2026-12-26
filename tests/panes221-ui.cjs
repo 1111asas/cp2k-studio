@@ -1,7 +1,7 @@
 'use strict';
 const {BrowserWindow}=require('electron');
 const discovery=require('../discovery.cjs');
-module.exports=async({win,run,click,wait,ready,assert,capture})=>{
+module.exports=async({win,run,click,wait,ready,assert,capture,checkFinish})=>{
   const debug=win.webContents.debugger;
   debug.attach('1.3');
   const split=async (name,x,y)=>{
@@ -72,8 +72,12 @@ module.exports=async({win,run,click,wait,ready,assert,capture})=>{
   const preset=await material('pn-preview');
   await run("(()=>{const power=document.querySelector('[data-pn-field=power]');power.value=74;power.dispatchEvent(new Event('input'))})()");
   const preview=await material('pn-preview');
-  assert.equal(preview.power,'74%');assert.notEqual(preview.background,preset.background);
-  assert.match(preview.background,/radial-gradient.*linear-gradient/);assert.equal(preview.blur,'none');
+  assert.equal(preview.power,'74%');assert.equal(preview.blur,'none');
+  if(await checkFinish('glass')==='solid')assert.doesNotMatch(preview.background,/gradient/);
+  else{
+    assert.notEqual(preview.background,preset.background);
+    assert.match(preview.background,/radial-gradient.*linear-gradient/);
+  }
   await click('#dialog-actions .primary');assert.deepEqual(await material('wf-sum-card-op'),preview);
   await capture('qa222-glass-custom');
   const original=await material('wf-sum-card');
@@ -97,7 +101,9 @@ module.exports=async({win,run,click,wait,ready,assert,capture})=>{
   assert.deepEqual(await material('#wb-sample .frame-card'),await material(sourceCard));
   await click('[data-wb-swatch="深海"]');
   const framePreview=await material('#wb-sample .frame-card');
-  assert.match(framePreview.background,/radial-gradient/);assert.equal(framePreview.blur,'none');await click('#dialog-actions .primary');
+  if(await checkFinish('glass')==='solid')assert.doesNotMatch(framePreview.background,/gradient/);
+  else assert.match(framePreview.background,/radial-gradient/);
+  assert.equal(framePreview.blur,'none');await click('#dialog-actions .primary');
   assert.deepEqual(await material(sourceCard),framePreview);
   await click('[data-page=workflow]');
   for(const [theme,finish] of [['orbit','frost'],['orbit','glass'],['frostlight','glass'],['orbit','solid']]){
@@ -106,12 +112,13 @@ module.exports=async({win,run,click,wait,ready,assert,capture})=>{
     await menu('#wf-sum-card');await choose('日落');assert.notEqual(await color(),first,theme+finish);
     assert.equal(await run("getComputedStyle($('wf-sum-card')).getPropertyValue('--pn-main')"),'#c85568');
     const painted=await material('wf-sum-card'),frame=await material(sourceCard);
+    const applied=await checkFinish(finish);
     for(const card of [frame,painted]){
       assert.equal(card.blur,'none');assert.equal(card.glow,'none');assert.equal(card.sheen,'none');
-      if(finish==='solid')assert.doesNotMatch(card.background,/gradient/);
+      if(applied==='solid')assert.doesNotMatch(card.background,/gradient/);
       else assert.match(card.background,/radial-gradient/);
     }
-    if(finish!=='solid')assert.match(painted.background,/linear-gradient/);
+    if(applied!=='solid')assert.match(painted.background,/linear-gradient/);
   }
   await run("StudioAppearance.update({theme:'orbit',finish:'frost'})");
   await menu('#wf-sum-card');await choose('编辑外观');

@@ -19,11 +19,17 @@ module.exports=async(win,app)=>{
     }
     fs.writeFileSync(path.join(__dirname,'../.build/'+name+'.png'),(await win.webContents.capturePage()).toPNG());
   };
+  const checkFinish=async requested=>{
+    const {saved,applied,mode}=await run("({saved:StudioAppearance.inspect().finish,applied:document.documentElement.dataset.finish,mode:document.documentElement.dataset.compositing})");
+    assert.equal(saved,requested);
+    assert.equal(applied,mode==='software'?'solid':requested);
+    return applied;
+  };
   await ready("document.body.dataset.ready==='yes'");
       const selected=process.env.CP2K_QA_ONLY;
       if(['appearance','draw23','panes221','flow22','model22','studio22','analysis22','chat21','model21','studio21','science21'].includes(selected)){
         if(selected==='appearance'){await click('#stage-action');await ready("trajectory?.frames===12 && page==='overview'");}
-        await require('./'+selected+'-ui.cjs')({run,win,app,wait:sleep,ready,click,assert,capture});
+        await require('./'+selected+'-ui.cjs')({run,win,app,wait:sleep,ready,click,assert,capture,checkFinish});
         console.log('PASS '+selected);app.exit(0);return;
       }
   assert.equal(await run("settings.version"),require('../package.json').version+require('../package.json').versionSuffix);

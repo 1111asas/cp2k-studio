@@ -1,5 +1,5 @@
 'use strict';
-module.exports=async({run,click,ready,wait,assert,capture})=>{
+module.exports=async({run,click,ready,wait,assert,capture,checkFinish})=>{
   const state=()=>run("({frame:currentFrame,atoms:trajectory?.atoms,step:snap.step,selected:view.getScene()?.indices})");
   const before=await state();
   const prefix='cp2k';
@@ -8,13 +8,14 @@ module.exports=async({run,click,ready,wait,assert,capture})=>{
   await ready("!!$('appearance-editor')&&!!$('theme-card')");
   const select=(key,value)=>click('#appearance-editor [data-pref="'+key+'"][data-value="'+value+'"]');
   try{
-    assert.ok(await run("document.documentElement.dataset.palette==='night' && document.documentElement.dataset.finish==='glass'"));
+    assert.ok(await run("document.documentElement.dataset.palette==='night'"));
+    await checkFinish('glass');
     assert.equal(await run("document.querySelectorAll('#appearance-editor [data-pref=theme]').length"),0);
     await capture('qa222-appearance-settings');
 
     for(const finish of ['frost','solid','glass']){
       await select('finish',finish);
-      assert.equal(await run("document.documentElement.dataset.finish"),finish);
+      await checkFinish(finish);
     }
     for(const material of ['ceramic','prism','classic']){
       await click('#material-options [data-render="'+material+'"]');
@@ -112,7 +113,8 @@ module.exports=async({run,click,ready,wait,assert,capture})=>{
     await ready("!$('theme-window')&&StudioAppearance.inspect().users.length===0");
 
     await click('#appearance-reset');
-    assert.ok(await run("view.getMaterial()==='metal' && document.documentElement.dataset.finish==='glass' && document.documentElement.dataset.palette==='night'"));
+    assert.ok(await run("view.getMaterial()==='metal' && document.documentElement.dataset.palette==='night'"));
+    await checkFinish('glass');
     assert.deepEqual(await state(),before);
     assert.ok(await run("document.documentElement.classList.contains('theme-active')"));
     await click('[data-settings=ai]');
