@@ -8,7 +8,7 @@
 .v3 #modeling .m21-head [data-m21=undo]{margin-left:7px}
 .v3 #modeling .m21-grid{flex:1;gap:0;min-height:0;grid-template-columns:clamp(236px,var(--wb-modelLeft,300px),max(236px,100% - 320px)) minmax(0,1fr)}
 .v3 #main #modeling:not(.m21-collapsed) .m21-grid{grid-template-columns:clamp(236px,var(--wb-modelLeft,300px),max(236px,100% - 320px)) minmax(0,1fr)}
-.v3 #modeling :is(.m21-editor,.m21-stage){border:0;border-radius:0;background:var(--panel);box-shadow:none;backdrop-filter:none}
+.v3 #modeling :is(.m21-editor,.m21-stage){border:0;border-radius:0;background:var(--panel);box-shadow:none;}
 .v3 #modeling .m21-editor{padding:0;border-right:1px solid var(--l1)}
 .v3 #main #modeling .pn-tools-title{height:40px;min-height:40px;padding:0 6px 0 16px;border-bottom:1px solid var(--l1);position:sticky;top:0;z-index:2;background:var(--panel)}
 .v3 #main #modeling .pn-tools-title strong{font:600 13px/1 var(--sans);color:var(--ink)}
@@ -33,7 +33,7 @@
 .v3 #modeling .m21-view{border-radius:0;background:var(--scene)}
 .v3 #modeling #m21-gesture{font-size:12px;top:10px;left:14px}
 .v3 #modeling #m21-empty svg{border:0;background:none;box-shadow:none;width:32px;height:32px;padding:0;color:var(--muted)}
-.v3 #modeling .m21-geo-bar{border:1px solid var(--l2);border-radius:var(--r-card);background:var(--raise);backdrop-filter:none;box-shadow:var(--sh-pop);padding:6px 8px 6px 12px}
+.v3 #modeling .m21-geo-bar{border:1px solid var(--l2);border-radius:var(--r-card);background:var(--raise);box-shadow:var(--sh-pop);padding:6px 8px 6px 12px}
 .v3 #modeling .m21-geo-bar .btn{border-radius:var(--r-ctl);height:28px}
 .v3 #modeling .m21-foot{min-height:30px;padding:0 14px;border-top:1px solid var(--l1);background:none;font:400 12px/1.5 var(--sans)}
 .v3 .m21-pt-cell{border-radius:var(--r-ctl);background:var(--field)}.v3 .m21-pt-cell small{font-size:11px}

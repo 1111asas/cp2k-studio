@@ -7,7 +7,7 @@ body:not(.server-mode) :is(#remote-save,#remote-open-local,#remote-files,#remote
 #remote-switch .lucide{width:15px;height:15px}
 #remote-switch .lucide:last-child{width:12px;height:12px;opacity:.8}
 #remote-switch:hover,#remote-switch[aria-expanded=true],.server-mode #remote-switch{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 27%,transparent);background:var(--soft)}
-#remote-menu{top:38px;right:auto;left:0;width:min(283px,90vw);max-height:75vh;overflow:auto;padding:6px;border:1px solid var(--edge);border-radius:15px;box-shadow:var(--pop);background:var(--surface-glass),var(--dock);backdrop-filter:blur(28px)}
+#remote-menu{top:38px;right:auto;left:0;width:min(283px,90vw);max-height:75vh;overflow:auto;padding:6px;border:1px solid var(--edge);border-radius:15px;box-shadow:var(--pop);background:var(--surface-glass),var(--dock);}
 #remote-menu button{height:35px;font-size:13px;border-radius:9px;color:var(--copy)}
 #remote-menu button:hover{background:var(--hover);color:var(--ink)}
 #remote-menu .remote-choice.selected{color:var(--accent);background:var(--soft)}
@@ -47,7 +47,7 @@ body:not(.server-mode) :is(#remote-save,#remote-open-local,#remote-files,#remote
 #remote-remove:hover{color:var(--ink);background:var(--hover)}
 #ssh-progress:not(:empty){color:var(--accent);margin-top:8px}
 .remote-sheet{color:var(--ink);border:1px solid var(--edge);border-radius:17px;background:var(--surface-glass),var(--dock);box-shadow:var(--pop);font:13px/1.6 var(--sans);max-width:94vw;max-height:92vh;overscroll-behavior:contain}
-.remote-sheet::backdrop{background:color-mix(in srgb,var(--split) 52%,transparent);backdrop-filter:blur(6px)}
+.remote-sheet::backdrop{background:color-mix(in srgb,var(--split) 52%,transparent);}
 .remote-sheet .dialog-head{padding:14px 16px 12px 22px;border-bottom:1px solid var(--edge);background:var(--surface-glass),var(--dock)}
 .remote-sheet .dialog-head h2{font-size:16px;line-height:1.4;font-weight:550;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .remote-foot,.remote-toolbar,.remote-filename,.remote-entry,.remote-error{display:flex;align-items:center;gap:8px;padding:14px 21px}

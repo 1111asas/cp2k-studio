@@ -96,14 +96,14 @@ body .wb-split.top:before{inset:3px calc(50% - 18px)}
     radial-gradient(ellipse 57% 138% at 86% 112%,color-mix(in srgb,var(--pn-main) var(--pn-power),transparent),transparent 95%),
     linear-gradient(125deg,#ffffff0a,transparent 60%),color-mix(in srgb,var(--pn-base) var(--pn-alpha),transparent)!important;
   box-shadow:inset 0 1px #ffffff2e,inset 0 -1px #ffffff0b,0 5px 12px #070e1812!important;
-  backdrop-filter:blur(var(--pn-blur)) saturate(135%)!important;
+
 }
 :root[data-finish=solid] #main [data-pn].pn-painted:not(.wf-kpi),:root[data-finish=solid] #dialog #pn-preview.pn-painted:not(.wf-kpi){
-  background:color-mix(in srgb,var(--pn-base) 75%,var(--pn-main))!important;backdrop-filter:none!important;box-shadow:none!important}
+  background:color-mix(in srgb,var(--pn-base) 75%,var(--pn-main))!important;box-shadow:none!important}
 :root[data-finish=frost] #main [data-pn].pn-painted:not(.wf-kpi),:root[data-finish=frost] #dialog #pn-preview.pn-painted:not(.wf-kpi){--pn-soft:color-mix(in srgb,var(--pn-main) 30%,var(--pn-base));
   background:linear-gradient(125deg,#ffffff0b,transparent 60%),radial-gradient(ellipse 64% 160% at 98% 8%,color-mix(in srgb,var(--pn-soft) var(--pn-power),transparent),transparent 94%),color-mix(in srgb,var(--pn-base) var(--pn-alpha),transparent)!important}
 @media(prefers-reduced-transparency:reduce){
-  :root[data-finish] #main [data-pn].pn-painted:not(.wf-kpi),:root[data-finish] #dialog #pn-preview.pn-painted:not(.wf-kpi){backdrop-filter:none!important;background:var(--pn-base)!important}
+  :root[data-finish] #main [data-pn].pn-painted:not(.wf-kpi),:root[data-finish] #dialog #pn-preview.pn-painted:not(.wf-kpi){background:var(--pn-base)!important}
 }
 
 #main .wf-kpi:not(.pn-max) .pn-actions [data-pn-action=max]{display:none}

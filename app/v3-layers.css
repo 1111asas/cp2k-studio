@@ -1,9 +1,1 @@
-@layer lock,legacy,wipe;
-@layer wipe{
-  :is(.titlebar,#rail,#project,#analysis-tabs,#overview,#view-card,#graph-card,#log-card,#input,#board,.wb-menu,.dropdown),
-  :is(.titlebar,#rail,#project,#analysis-tabs,#overview,#view-card,#graph-card,#log-card,#input,#board,.wb-menu,.dropdown)
-    :not(svg,svg *,canvas,#schema-host,#schema-host *,#terminal-dock,#terminal-dock *){all:revert}
-  :is(.titlebar,#rail,#project,#analysis-tabs,#overview,#view-card,#graph-card,#log-card,#board) *:where(:not(#terminal-dock *))::before,
-  :is(.titlebar,#rail,#project,#analysis-tabs,#overview,#view-card,#graph-card,#log-card,#board) *:where(:not(#terminal-dock *))::after,
-  #input *:where(:not(#schema-host *))::before,#input *:where(:not(#schema-host *))::after{all:revert}
-}
+@layer lock,legacy;

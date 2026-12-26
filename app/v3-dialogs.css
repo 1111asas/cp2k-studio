@@ -37,8 +37,8 @@
 .v3 .wb-palettes button{font-size:12px;color:var(--copy)}
 .v3 .wb-palettes button::before{height:26px;border-radius:var(--r-ctl);background:linear-gradient(135deg,var(--a) 34%,var(--b) 34% 67%,var(--c) 67%);box-shadow:inset 0 0 0 1px var(--l2)}
 .v3 :is(#pn-preview,#wb-sample>.frame-card){border-radius:var(--r-card);border:1px solid var(--l2)}
-.v3 #dialog #pn-preview.pn-painted{background:linear-gradient(100deg,var(--pn-base) 45%,color-mix(in srgb,var(--pn-main) var(--pn-power),var(--pn-base)))!important;box-shadow:none!important;backdrop-filter:none!important}
-@layer lock{.v3 #dialog #pn-preview.pn-painted,.v3 #main [data-pn].pn-painted:not(.wf-kpi){background:linear-gradient(100deg,color-mix(in srgb,var(--pn-base) var(--pn-alpha),var(--panel)) 45%,color-mix(in srgb,var(--pn-main) calc(var(--pn-power)*.5),var(--pn-base)))!important;box-shadow:none!important;backdrop-filter:none!important}
+.v3 #dialog #pn-preview.pn-painted{background:linear-gradient(100deg,var(--pn-base) 45%,color-mix(in srgb,var(--pn-main) var(--pn-power),var(--pn-base)))!important;box-shadow:none!important;}
+@layer lock{.v3 #dialog #pn-preview.pn-painted,.v3 #main [data-pn].pn-painted:not(.wf-kpi){background:linear-gradient(100deg,color-mix(in srgb,var(--pn-base) var(--pn-alpha),var(--panel)) 45%,color-mix(in srgb,var(--pn-main) calc(var(--pn-power)*.5),var(--pn-base)))!important;box-shadow:none!important;}
   .v3 #main :is(.page.pn-focus-path){padding:0!important}
   .v3 #main :is(.wf-grid,.m21-grid):has(> .pn-fold:first-child){grid-template-columns:40px minmax(0,1fr)!important}
   .v3 #main :is(.wf-grid,.m21-grid):has(> .pn-fold:last-child){grid-template-columns:minmax(0,1fr) 40px!important}}
@@ -117,7 +117,7 @@
 .v3 #science .sci-detail summary .pn-actions{margin-left:auto;float:none}
 
 .v3 #graph20{border-radius:var(--r-dlg);background:var(--panel);box-shadow:var(--sh-pop);border-color:var(--l2)}
-.v3 #graph20::backdrop{background:#0006;backdrop-filter:none}
+.v3 #graph20::backdrop{background:#0006;}
 .v3 #graph20 :is(header,footer){min-height:52px;padding:8px 12px 8px 18px;background:none;border-color:var(--l1);box-sizing:border-box}
 .v3 #graph20 header>nav{background:var(--hover);padding:2px;gap:2px;border-radius:8px}
 .v3 #graph20 header>nav button{height:28px;border-radius:6px;padding:0 14px}

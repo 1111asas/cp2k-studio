@@ -47,7 +47,7 @@
     radial-gradient(ellipse 64% 55% at 100% -10%,color-mix(in srgb,var(--accent) 37%,transparent),transparent 86%),
     radial-gradient(ellipse 60% 65% at 105% 43%,color-mix(in srgb,var(--violet) 18%,transparent),transparent 80%),
     linear-gradient(141deg,color-mix(in srgb,var(--dock) 88%,transparent),color-mix(in srgb,var(--bar) 94%,transparent));
-  backdrop-filter:blur(22px) saturate(140%);
+
   box-shadow:inset 0 1px #ffffff30,inset 0 -1px #ffffff0a,0 22px 64px #030a1740;
 }
 :root[data-finish=glass] #dialog:has(:is(.flow22-dialog,.m22-params,.m22-view,#m22-orbit,#flow22-history,#flow22-comparison,#launch-form,#as-scope,#m22-change,#ss-form,#resume-form)) .dialog-head{
@@ -109,9 +109,9 @@
 :root[data-palette=frostlight][data-finish=glass] #workflow .wf-graph .wf-row.current span{color:#fff;background:var(--accent)}
 :root[data-finish=glass] #modeling .m21-editor{scrollbar-color:color-mix(in srgb,var(--muted) 42%,transparent) transparent}
 :root[data-finish=glass] #workflow .wf-sequence:has(.wf-graph){background-image:radial-gradient(ellipse 85% 60% at 0% 0%,var(--sheet22-tint),transparent 80%),linear-gradient(152deg,color-mix(in srgb,var(--dock) 90%,transparent),color-mix(in srgb,var(--bar) 90%,transparent))}
-:root[data-finish=solid] #dialog:has(.flow22-dialog){backdrop-filter:none;background:var(--dock)}
+:root[data-finish=solid] #dialog:has(.flow22-dialog){background:var(--dock)}
 @media(prefers-reduced-transparency:reduce){
-  :root[data-finish=glass] :is(#workflow,#modeling,#science) .card,:root[data-finish=glass] #dialog[open]{backdrop-filter:none;background-color:var(--dock)}
+  :root[data-finish=glass] :is(#workflow,#modeling,#science) .card,:root[data-finish=glass] #dialog[open]{background-color:var(--dock)}
 }
 
 }

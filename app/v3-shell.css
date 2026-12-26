@@ -127,7 +127,7 @@ body.v3{margin:0;height:100vh;overflow:hidden;display:grid;grid-template:var(--b
 .v3 #model-menu :is(.model-menu-line,kbd){color:var(--copy)}
 
 .v3 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--l2);border-radius:var(--r-dlg);box-shadow:var(--sh-pop)}
-.v3 dialog::backdrop{background:#0006;backdrop-filter:none}
+.v3 dialog::backdrop{background:#0006;}
 .v3 #dialog .dialog-head{background:none;border-bottom:1px solid var(--l1);padding:13px 14px 12px 20px}
 .v3 #dialog-title{font:600 15px/1.4 var(--sans);outline:0}
 .v3 #dialog-actions{background:none;border-top:1px solid var(--l1);padding:12px 16px}
@@ -194,9 +194,4 @@ body.v3.detached{display:flex;flex-direction:column}
 .v3 .menu-kinds button:disabled{opacity:.4}
 
 .v3 .wb-menu button:disabled{opacity:.55;cursor:default}
-
-@layer lock{
-  .v3 :where(*, *::before, *::after){backdrop-filter:none!important}
-  .v3 :is(.dropdown,.wb-menu,#model-menu,#chat-menu){backdrop-filter:var(--pop-blur)!important}
-  .v3 dialog::backdrop{backdrop-filter:none!important}
-}
+:root:not([data-compositing=software]) .v3 :is(.dropdown,.wb-menu,#model-menu,#chat-menu){backdrop-filter:var(--pop-blur)}

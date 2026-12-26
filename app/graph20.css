@@ -3,7 +3,7 @@
 #plot .plot-time-range{position:absolute;z-index:2;pointer-events:none;background:color-mix(in srgb,var(--accent) 16%,transparent);border-inline:1px solid var(--accent)}
 #graph20{width:min(1470px,96vw);height:min(940px,94vh);max-width:96vw;max-height:94vh;padding:0;color:var(--ink);background:var(--dock);border:1px solid var(--edge);border-radius:18px;box-shadow:var(--pop);overflow:hidden}
 #graph20[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
-#graph20::backdrop{background:#06091491;backdrop-filter:blur(7px)}
+#graph20::backdrop{background:#06091491;}
 #graph20 [hidden]{display:none!important}
 #graph20 :is(header,footer,nav,.gs-toolbar,.gs-add,.gs-slider,#gs-output){display:flex;align-items:center;gap:9px;min-width:0}
 #graph20 :is(header,footer){background:var(--surface-glass),var(--dock);padding:12px 18px;border-bottom:1px solid var(--edge);flex:none;min-height:54px}

@@ -68,5 +68,5 @@
 .v3 #chat-menu button{height:30px;border-radius:6px;font-size:13px;color:var(--ink)}
 .v3 #chat-menu button:is(:hover:enabled,:focus-visible){background:var(--hover);color:var(--ink)}
 .v3 #chat-menu button small{color:var(--muted)}.v3 #chat-menu hr{background:var(--l1)}
-.v3 dialog.chat-preview::backdrop{backdrop-filter:none}
-.v3 dialog.chat-preview{background:var(--panel);backdrop-filter:none;box-shadow:var(--sh-pop)}
+
+.v3 dialog.chat-preview{background:var(--panel);box-shadow:var(--sh-pop)}

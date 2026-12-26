@@ -37,27 +37,27 @@
 .v3 .empty .lucide{width:26px;height:26px}
 
 .v3 #main #science{container-type:normal}
-.v3 #science .sci-cats{height:var(--head);flex:none;flex-wrap:nowrap;gap:2px;padding:0 118px 0 12px;border:0;border-bottom:1px solid var(--l1);border-radius:0;background:var(--sheet);box-shadow:none;backdrop-filter:none;box-sizing:border-box}
+.v3 #science .sci-cats{height:var(--head);flex:none;flex-wrap:nowrap;gap:2px;padding:0 118px 0 12px;border:0;border-bottom:1px solid var(--l1);border-radius:0;background:var(--sheet);box-shadow:none;box-sizing:border-box}
 .v3 #science .sci-cats .btn{height:var(--ctl);min-height:0;padding:0 12px;border:0;border-radius:var(--r-ctl);background:none;font:400 13px/1 var(--sans);color:var(--copy);box-shadow:none}
 .v3 #science .sci-cats .btn:hover{background:var(--hover)}
 .v3 #science .sci-cats .btn.active{background:var(--sel);color:var(--on-sel)}
 .v3 #science .sci-cat-note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .v3 #science :is(#sci-panel-21,#science-traj):not(.hide){gap:0;flex:1;min-height:0;display:flex;flex-direction:column}
-.v3 #science .sci-controls{flex:none;gap:8px;min-height:44px;padding:6px 14px;border:0;border-bottom:1px solid var(--l1);border-radius:0;background:var(--panel);box-shadow:none;backdrop-filter:none}
+.v3 #science .sci-controls{flex:none;gap:8px;min-height:44px;padding:6px 14px;border:0;border-bottom:1px solid var(--l1);border-radius:0;background:var(--panel);box-shadow:none;}
 .v3 #science .sci-controls .btn{height:28px}
 .v3 #science :is(select,input:not([hidden],[type=checkbox],[type=range])){height:28px;background:var(--field);border:1px solid var(--l2);border-radius:var(--r-ctl);box-shadow:none;font:400 13px/1.4 var(--sans)}
-.v3 #science :is(.sci-body,.sci-detail){border:0;border-radius:0;background:var(--panel);box-shadow:none;backdrop-filter:none}
+.v3 #science :is(.sci-body,.sci-detail){border:0;border-radius:0;background:var(--panel);box-shadow:none;}
 .v3 #science .sci-body{padding:0 18px 12px;gap:8px;flex:1 1 0;min-height:220px}
 .v3 #science .sci-head{height:40px;flex:none}
 .v3 #science .sci-stage{border:1px solid var(--l1);border-radius:8px;background:var(--sheet)}
 .v3 #sci-file{font:600 13px/1.4 var(--sans)}
 .v3 #science .sci-detail{padding:0 18px;border-top:1px solid var(--l1)}
 .v3 #science .sci-detail summary{height:38px;line-height:38px;font-size:13px}
-.v3 #sci-data thead th{background:var(--raise)!important;backdrop-filter:none!important}
+.v3 #sci-data thead th{background:var(--raise)!important;}
 .v3 #sci-data :is(td,th){border-color:var(--l1)}
 .v3 #science .ta-workspace{grid-template-columns:clamp(248px,var(--ta-width,300px),min(46%,500px)) 1px minmax(0,1fr);gap:0}
 .v3 #science .ta-workspace:is(.ta-collapsed,.ta-focus){grid-template-columns:minmax(0,1fr)}
-.v3 #science :is(#ta-form,#ta-inline-result,#ta-placeholder){border:0;border-radius:0;background:var(--panel);box-shadow:none;backdrop-filter:none}
+.v3 #science :is(#ta-form,#ta-inline-result,#ta-placeholder){border:0;border-radius:0;background:var(--panel);box-shadow:none;}
 .v3 #science .ta-vertical{position:relative;background:var(--l1);width:1px}
 .v3 #science .ta-vertical::before{position:absolute;left:-1px;width:3px;height:100%;border-radius:0;background:transparent}
 .v3 #science .ta-vertical::after{content:"";position:absolute;left:-5px;width:11px;top:0;bottom:0;cursor:col-resize}

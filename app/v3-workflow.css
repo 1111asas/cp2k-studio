@@ -3,7 +3,7 @@
 .v3 #workflow #wf-hosted{display:contents}
 
 .v3 #main .wf-summary{gap:0;flex:none;border-bottom:1px solid var(--l1);background:var(--panel);max-height:none}
-.v3 #main .wf-summary>.wf-kpi{min-height:var(--wb-wfCards,58px);justify-content:center;gap:1px;padding:8px 40px 8px 18px;border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;color:var(--ink);--ink:inherit;--copy:inherit;--muted:inherit;--card-ink:inherit}
+.v3 #main .wf-summary>.wf-kpi{min-height:var(--wb-wfCards,58px);justify-content:center;gap:1px;padding:8px 40px 8px 18px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--ink);--ink:inherit;--copy:inherit;--muted:inherit;--card-ink:inherit}
 .v3 #main .wf-summary>.wf-kpi+.wf-kpi{border-left:1px solid var(--l1)}
 .v3 #main .wf-kpi:is(::before,::after){content:none}
 .v3 #workflow .wf-kpi-label,.v3 #workflow .wf-kpi-sub{font:400 12px/1.5 var(--sans);color:var(--muted)}
@@ -21,7 +21,7 @@
 .v3 #workflow #wf-notice{background:color-mix(in srgb,var(--warn) 12%,var(--sheet));color:var(--ink)}
 .v3 #workflow .wf-err{color:var(--ink);background:color-mix(in srgb,var(--bad) 14%,transparent);border:0;border-radius:var(--r-ctl);font-size:13px}
 .v3 #main #workflow .wf-grid{flex:1;min-height:0;gap:0;grid-template-columns:clamp(236px,var(--wb-wfLeft,320px),max(236px,100% - 340px)) minmax(0,1fr)}
-.v3 #workflow .wf-grid>.card{padding:0;gap:0;border:0;border-radius:0;background:var(--panel);box-shadow:none;backdrop-filter:none;overflow:auto}
+.v3 #workflow .wf-grid>.card{padding:0;gap:0;border:0;border-radius:0;background:var(--panel);box-shadow:none;overflow:auto}
 .v3 #workflow .wf-grid>.wf-sequence{border-right:1px solid var(--l1);overflow:hidden}
 .v3 #workflow .wf-grid>.wf-pane{background:var(--sheet)}
 .v3 #workflow .wf-grid .wf-section-head{height:44px;min-height:44px;padding:0 8px 0 18px;flex-wrap:nowrap;box-sizing:border-box}
