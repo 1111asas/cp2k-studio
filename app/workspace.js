@@ -46,16 +46,19 @@ const StudioRenderGate=(typeof window!=='undefined'?window:globalThis).StudioRen
     }else setTimeout(wake,0);
   }
   function performanceNow(){return typeof performance!=='undefined'?performance.now():Date.now();}
+  let nativeHidden=false;
   function setHidden(value){
     if(value){++ticket;hidden=true;resuming=false;return;}
     if(!hidden)return;
     hidden=false;
+    if(typeof window!=='undefined'&&typeof Event==='function')window.dispatchEvent(new Event('studio-resume'));
     if(!pending.size)return;
     resuming=true;flushes++;schedule();
   }
+  const update=()=>setHidden(nativeHidden||document.hidden);
   if(typeof document!=='undefined'&&document?.addEventListener)
-    document.addEventListener('visibilitychange',()=>setHidden(document.visibilityState==='hidden'||document.hidden));
-  return {get blocked(){return hidden||resuming;},setHidden,
+    document.addEventListener('visibilitychange',update);
+  return {get blocked(){return hidden||resuming;},setHidden,setNativeHidden(value){nativeHidden=value;update();},
     defer(key,job){
       if(!hidden&&!resuming||key===allow)return false;
       pending.set(key,job);skipped++;return true;
@@ -254,9 +257,12 @@ function showLog(){
   const color=line=>/abort|failed|error\s*:|exception/i.test(line)?'error':/PROGRAM ENDED|CONVERGED IN/i.test(line)?'ok':/MD\||^\s*#/.test(line)?'mark':'';
   // Keep existing nodes, selection and scroll position for unchanged lines.
   if(rows.length===previousLogRows.length&&el.childElementCount===2*rows.length){
+    const nodes=Array.from(el.children);
     for(let i=0;i<rows.length;i++){
       if(rows[i]===previousLogRows[i])continue;
-      const row=el.children[2*i+1];row.className=color(rows[i]);row.textContent=rows[i];
+      const row=nodes[2*i+1],style=color(rows[i]);
+      if(row.className!==style)row.className=style;
+      if(row.firstChild)row.firstChild.data=rows[i];else row.textContent=rows[i];
     }
   }else el.innerHTML=rows.map((line,i)=>{
     return `<span class="num">${i+1}</span><span class="${color(line)}">${esc(line)}</span>`;
@@ -322,81 +328,84 @@ async function loadSample(initialFrame=0){
   const ex=exampleCache||await api.loadSample();++watchId;source={project:ex.sample.project,example:true,name:ex.sample.source};snap=ex.sample;chartKey=Object.keys(quantities).find(key=>snap.series?.[key]?.length)||'energy';logText=snap.log||'';activeStructure=null;
   loadXYZ(ex.xyz,ex.sample.trajectory,'sample',true,{cell:ex.sample.cell,periodic:ex.sample.periodic,wrap:!!ex.sample.periodic&&ex.sample.periodic!=='NONE'});if(samplePreview?.getVisualState)view.restoreVisualState(samplePreview.getVisualState());setFrame(initialFrame,true);refresh();go('overview');publishContext();
 }
-// Bound parsing work per animation turn while the initial log catches up.
-async function feedMonitor(parser,chunk,key){
-  let last=performance.now();
-  for(let i=0;i<chunk.length;i+=16384){
-    if(key!==watchId)return false;
-    parser.feed(chunk.slice(i,i+16384));
-    if(performance.now()-last>10){await new Promise(resolve=>setTimeout(resolve,0));last=performance.now();}
+function monitorReader(options){
+  if(api.browserPreview){
+    const parse=CPMonitor.stream(options);
+    return {read:async data=>parse(data),close(){}};
   }
-  return key===watchId;
+  let worker;
+  function read(data){
+    if(!worker){
+      worker=new Worker('monitor.worker.js');
+      data.options=options;
+    }
+    return new Promise((resolve,reject)=>{
+      worker.onmessage=({data})=>data.error?reject(Error(data.error)):resolve(data);
+      worker.onerror=e=>reject(Error(e.message));
+      const buffers=[data.block.chunk,data.extra?.chunk].filter(b=>b?.byteLength).map(b=>b.buffer);
+      worker.postMessage(data,buffers);
+    });
+  }
+  return {read,close:()=>worker?.terminate()};
 }
+let resumeWatch;
+window.addEventListener('studio-resume',()=>resumeWatch?.());
 async function observe(file,opts={},keep=false){
   const key=++watchId;
   source={...file,project:file.project||file.name,observed:!file.state,opts};
   if(!keep)clearXYZ();
-  chartKey='energy';logText='';let parser,position,oldState,skipPartial;
-  const format=/\.ener$/i.test(file.file)?'ener':'out';
-  const reset=()=>{position={offset:0};parser=CPMonitor.create({...opts,format,runType:file.runType||file.detected?.runType});logText='';skipPartial=false;source.recentOnly=false;};
-  reset();snap=parser.snapshot();refresh();go('overview');publishContext();
-  let liveVersion='',trajectoryWarning=false;
-  let energyPosition={offset:0},energyParser;
+  const options={...opts,format:/\.ener$/i.test(file.file)?'ener':'out',runType:file.runType||file.detected?.runType};
+  let reader=monitorReader(options);
+  let position={offset:0},energyPosition={offset:0},oldState;
+  chartKey='energy';logText='';source.recentOnly=false;
+  snap=CPMonitor.create(options).snapshot();refresh();go('overview');publishContext();
+  let liveVersion='',trajectoryWarning=false,timer,again=false;
   const autoFrames=()=>!trajectory||trajectory.managed||trajectory.awaitingPositions;
-  const poll=async()=>{
+  const later=ms=>{timer=setTimeout(poll,ms);};
+  const resume=()=>{
     if(key!==watchId)return;
+    if(!timer){again=true;return;}
+    clearTimeout(timer);later(0);
+  };
+  resumeWatch=resume;
+  async function poll(){
+    timer=null;
+    if(key!==watchId){reader.close();return;}
     try{
       const energy=file.detected?.energy;
-      const [p,status,extra]=await Promise.all([api.watch(file.file,position),file.state?api.progress(file.file):null,
-        energy?api.watch(energy,energyPosition).catch(()=>null):null]);
+      const [p,status,extra]=await Promise.all([api.watch(file.file,{...position,bytes:true}),file.state?api.progress(file.file):null,
+        energy?api.watch(energy,{...energyPosition,bytes:true}).catch(()=>null):null]);
       if(key!==watchId)return;
-      source.taskStatus=status?.state;
-      if(extra&&!extra.missing){
-        if(!energyParser||extra.reset)energyParser=CPMonitor.create({...opts,format:'ener'});
-        energyPosition={offset:extra.offset,id:extra.id};
-        if(extra.chunk&&!await feedMonitor(energyParser,extra.chunk,key))return;
-      }
-      if(p.reset)reset();
-      const changed=source.unavailable!==!!p.missing;
-      source.unavailable=!!p.missing;
-      if(!p.missing){
-        position={offset:p.offset,id:p.id};
-        if(p.chunk){
-          // Start at a complete line and retain the original MD restart baseline.
-          if(skipPartial){
-            const i=p.chunk.indexOf('\n');
-            if(i>=0)skipPartial=false;
-            p.chunk=i<0?'':p.chunk.slice(i+1);
-          }
-          if(!await feedMonitor(parser,p.chunk,key))return;
-          logText=(logText+p.chunk).slice(-75000);
-          if(file.detected&&!source.recentOnly&&p.size>32*1024**2&&p.size-p.offset>5*1024**2){
-            const header=parser.snapshot();
-            if(header.startStep!=null){
-              source.recentOnly=true;skipPartial=true;logText='';
-              parser=CPMonitor.create({...opts,format,startStep:header.startStep,totalSteps:header.total});
-              position.offset=p.size-4*1024**2;
-            }
-          }
+      const more=!p.missing&&p.offset<p.size,extraMore=extra&&!extra.missing&&extra.offset<extra.size;
+      const done=!more&&!extraMore&&['completed','failed','stopped'].includes(status?.state);
+      const state=status?.state||'watching';
+      const changed=source.unavailable!==!!p.missing||source.catchingUp!==more||oldState!==state;
+      const publish=!(more&&source.catchingUp&&!p.reset)&&(changed||p.reset||extra?.reset||!!p.chunk?.length||!!extra?.chunk?.length);
+      if(publish||p.chunk?.length||extra?.chunk?.length||extra?.reset){
+        const result=await reader.read({block:p,extra,done:done&&status.state,publish,detected:!!file.detected}).catch(error=>{
+          reader.close();reader=monitorReader(options);
+          position={offset:0};energyPosition={offset:0};oldState=null;
+          throw error;
+        });
+        if(key!==watchId)return;
+        if(!p.missing)position={offset:result.seek??p.offset,id:p.id};
+        if(extra&&!extra.missing)energyPosition={offset:extra.offset,id:extra.id};
+        if(publish){
+          source.taskStatus=status?.state;source.unavailable=!!p.missing;
+          source.catchingUp=more;source.recentOnly=result.recent;
+          snap=CPMonitor.unpack(result.snap);logText=result.tail;
+          if(result.energy)supplementEnergy(snap,CPMonitor.unpack(result.energy));
+          if(done&&status.state==='failed')logText+='\n'+[status.error,status.details,'进程退出码 '+(status.code??'—')].filter(Boolean).join('\n');
+          else if(snap.status==='idle'&&status)snap.status=status.state;
+          oldState=state;refresh();publishContext(true);
         }
-      }
-      const more=!p.missing&&p.offset<p.size,done=status&&['completed','failed','stopped'].includes(status.state);
-      const previousRead=source.catchingUp;
-      source.catchingUp=!!more;
-      if(source.catchingUp&&previousRead&&!p.reset){setTimeout(poll,10);return;}
-      if(changed || p.reset || previousRead!==source.catchingUp || p.chunk || extra?.chunk || oldState!==(status?.state||'watching') || !oldState){
-        snap=!more&&done?parser.end(status.state):parser.snapshot();
-        if(energyParser)supplementEnergy(snap,energyParser.snapshot());
-        if(!more && done && status.state==='failed')logText+='\n'+[status.error,status.details,'进程退出码 '+(status.code??'—')].filter(Boolean).join('\n');
-        else if(snap.status==='idle' && status)snap.status=status.state;
-        oldState=status?.state || 'watching';refresh();publishContext(true);
       }
       const live=source.live;
       if(live&&autoFrames()&&!more){
         try{
           const update=await api.watchTrajectory(file.file,liveVersion,file.detected?live:null);
           if(key!==watchId)return;
-          if(live!==source.live){setTimeout(poll,0);return;}
+          if(live!==source.live){later(0);return;}
           if(update?.energy){noteDetectedFile(update.energy);refreshDetectedFiles();
             if(source.remoteId&&project.dir===source.dir&&!project.files.some(r=>r.file===update.energy.file))addRecords([update.energy]);
           }
@@ -407,10 +416,20 @@ async function observe(file,opts={},keep=false){
           if(key===watchId&&!trajectoryWarning){trajectoryWarning=true;toast('位置轨迹 · '+displayError(e),5000);}
         }
       }
-      if(!more && done)return;
-      setTimeout(poll,more||extra&&extra.offset<extra.size?10:1900);
-    }catch(e){if(key===watchId){if(!source.unavailable){source.unavailable=true;refresh();toast(displayError(e),5000);}setTimeout(poll,5000);}}
-  };
+      if(!done)later(again?0:more||extraMore?10:1900);
+    }catch(e){
+      if(key===watchId){
+        if(!source.unavailable){source.unavailable=true;refresh();toast(displayError(e),5000);}
+        later(5000);
+      }
+    }finally{
+      again=false;
+      if(!timer||key!==watchId){
+        reader.close();
+        if(resumeWatch===resume)resumeWatch=null;
+      }
+    }
+  }
   await poll();
 }
 async function csv(){

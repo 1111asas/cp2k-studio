@@ -4,6 +4,7 @@ const names={structure:'结构与轨迹',log:'计算日志',output:'计算曲线
 function docIdentity(){return (source?.file||source?.project||'')+'|'+(trajectory?.file||'')+'|'+(activeStructure?.segment??0);}
 function captureContext(route,light=false){
   const pack={route,identity:docIdentity(),title:names[route]+' · '+(source?.project||project.title),source,snap,logText,chartKey,currentFrame};
+  if(source?.file&&!source.example&&snap.series)pack.snap=CPMonitor.pack(snap);
   if(route==='ai'||!route){pack.chatStructure=assistantStructure();pack.chatTarget=window.StudioChat?.target?.();}
   if(!light && !['ai','input'].includes(route))pack.trajectory=trajectory;
   if(route==='input'||route==='ai'){rememberRaw();pack.draft=draft;pack.group=group;pack.baseId=draftBaseId;}
@@ -37,7 +38,7 @@ function applyDraft(data){
 function loadContext(ctx,first){
   if(locked && !first)return;
   const previous=frameKey;frameKey=ctx.identity;
-  source=ctx.source;snap=ctx.snap;logText=ctx.logText;
+  source=ctx.source;snap=CPMonitor.unpack(ctx.snap);logText=ctx.logText;
   if(panelRoute==='ai'){
     window.detachedChatStructure=ctx.chatStructure||null;
     window.detachedChatTarget=ctx.chatTarget;
@@ -91,7 +92,7 @@ function selectStep(step,broadcast=true){
 }
 function mountPanels(initial){
   api.listen(wrap(async data=>{
-    if(data.type==='window-visibility'){window.StudioBoard?.hidden(!!data.hidden);window.StudioRenderGate?.setHidden?.(!!data.hidden);return;}
+    if(data.type==='window-visibility'){window.StudioBoard?.hidden(!!data.hidden);window.StudioRenderGate?.setNativeHidden(!!data.hidden);return;}
     if(data.type==='job-started'&&!isPanel){const job=await api.recent(data.job.file,'log');return observe(job,{startStep:job.startStep,totalSteps:job.totalSteps});}
     if(data.type==='closed'){if(data.route==='inspection')return;peerCount=Math.max(0,peerCount-1);return;}
     if(data.type==='dock'){if(data.route==='ai'){$('layout').classList.remove('collapsed');$('ai-toggle').classList.add('active');return;}

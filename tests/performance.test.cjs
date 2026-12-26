@@ -49,3 +49,37 @@ test('older job selection cannot replace a later job or another location',async(
   const old=buttons[0].onclick();ctx.jobId++;pending[2].resolve('old');await old;
   assert.deepEqual(shown,['second']);
 });
+
+const monitor=require('../domain/monitor.js');
+test('byte boundaries keep the original UTF-8 log, restart baseline, sidecar and SCF coordinates',()=>{
+  const read=monitor.stream({format:'out'});
+  const text=' GLOBAL| Run type MD\n 输出\n'+Array.from({length:5201},(_,i)=>'MD| Step number '+i+'\nMD| Potential energy [hartree] -'+i+'.5\n').join('')+
+    'Step Update method Time Convergence Total energy Change\n1 OT DIIS 1.2 1e-7 -11.33 -2e-5\n用户数据';
+  const data=Buffer.from(text);
+  let result;
+  for(let i=0;i<data.length;i+=4093){
+    const end=i+4093>=data.length;
+    result=read({block:{chunk:data.subarray(i,i+4093)},extra:i?null:{chunk:'1 0.5 0.25 300 -20 -19.8 1\n'},done:end&&'completed',publish:end});
+  }
+  assert.equal(result.tail,text.slice(-75000));
+  assert.deepEqual(result.snap,monitor.create().feed(text).end('completed'));
+  const wire=monitor.pack(result.snap);
+  assert.ok(wire.series.energy instanceof Float64Array);
+  assert.deepEqual(monitor.unpack(structuredClone(wire)),result.snap);
+  assert.equal(result.energy.step,1);
+  const reset=read({block:{chunk:'MD| Step number 4\n',reset:true},extra:{chunk:'2 1 0.2 280 -19 -18.8 2\n',reset:true},publish:true});
+  assert.equal(reset.tail,'MD| Step number 4\n');assert.equal(reset.snap.step,4);
+  assert.deepEqual(reset.energy.series.energy,[{x:2,y:-19}]);
+});
+test('a split UTF-8 character survives the poll boundary and a partial detected tail starts on a full row',()=>{
+  const read=monitor.stream({format:'out'}),bytes=Buffer.from('温度\n');
+  read({block:{chunk:bytes.subarray(0,2)},publish:true});
+  assert.equal(read({block:{chunk:bytes.subarray(2)},publish:true}).tail,'温度\n');
+  const size=50*1024**2;
+  const header=read({block:{size,offset:100,chunk:'MD| Step number 7\n'},detected:true,publish:true});
+  assert.equal(header.seek,size-4*1024**2);
+  read({block:{chunk:'part'},detected:true,publish:false});
+  const result=read({block:{chunk:'ial\nMD| Step number 88\n'},detected:true,publish:true});
+  assert.equal(result.tail,'MD| Step number 88\n');assert.ok(result.recent);
+  assert.equal(result.snap.step,88);
+});

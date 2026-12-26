@@ -259,5 +259,59 @@
     };
     return api;
   }
-  return { create };
+  function stream(options) {
+    let log,energy,decoder,energyDecoder,tail,skipPartial,recent;
+    const text=(d,chunk)=>typeof chunk==='string'?chunk:d.decode(chunk,{stream:true});
+    return ({block,extra,done,publish,detected})=>{
+      if(!log||block.reset){
+        log=create(options);decoder=new TextDecoder();tail='';recent=skipPartial=false;
+      }
+      if(extra&&!extra.missing){
+        if(!energy||extra.reset){energy=create({...options,format:'ener'});energyDecoder=new TextDecoder();}
+        if(extra.chunk?.length)energy.feed(text(energyDecoder,extra.chunk));
+      }
+      let seek;
+      if(block.chunk?.length){
+        let chunk=text(decoder,block.chunk);
+        if(skipPartial){
+          const i=chunk.indexOf('\n');skipPartial=i<0;chunk=skipPartial?'':chunk.slice(i+1);
+        }
+        log.feed(chunk);tail=(tail+chunk).slice(-75000);
+        if(detected&&!recent&&block.size>32*1024**2&&block.size-block.offset>5*1024**2){
+          const header=log.snapshot();
+          if(header.startStep!=null){
+            recent=skipPartial=true;tail='';decoder=new TextDecoder();
+            log=create({...options,startStep:header.startStep,totalSteps:header.total});
+            seek=block.size-4*1024**2;
+          }
+        }
+      }
+      if(!publish)return {seek};
+      if(done){
+        const end=decoder.decode();if(end){log.feed(end);tail=(tail+end).slice(-75000);}
+      }
+      return {seek,recent,tail,snap:done?log.end(done):log.snapshot(),energy:energy?.snapshot()};
+    };
+  }
+  // Only the plain x/y columns are packed. SCF rows also carry cycle and iteration.
+  function pack(snap){
+    const series={...snap.series};
+    for(const [key,a] of Object.entries(series)){
+      if(a.length<256||key==='residual'||key.startsWith('scf'))continue;
+      const data=new Float64Array(2*a.length);
+      for(let i=0;i<a.length;i++){data[2*i]=a[i].x;data[2*i+1]=a[i].y;}
+      series[key]=data;
+    }
+    return {...snap,series};
+  }
+  function unpack(snap){
+    for(const [key,data] of Object.entries(snap.series||{})){
+      if(!ArrayBuffer.isView(data))continue;
+      const rows=new Array(data.length/2);
+      for(let i=0;i<rows.length;i++)rows[i]={x:data[2*i],y:data[2*i+1]};
+      snap.series[key]=rows;
+    }
+    return snap;
+  }
+  return {create,stream,pack,unpack};
 });
