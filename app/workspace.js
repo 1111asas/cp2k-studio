@@ -99,7 +99,10 @@ function go(next){
   if(analysis)lastAnalysis=page;
   document.querySelector('.crumb').classList.toggle('off',page==='board');
   $('pop-current').querySelector('.t').textContent=page==='project'?'新工程窗口':'独立窗口';
-  all('.page').forEach(el=>show(el,el.id===page));all('.nav').forEach(el=>el.classList.toggle('active',el.dataset.page===(analysis?'overview':page)));
+  // Build the model editor while hidden so its canvas doesn't measure a partial layout.
+  if(page==='modeling')window.StudioModeling?.mount();
+  all('.page').forEach(el=>show(el,el.id===page));
+  all('.nav').forEach(el=>el.classList.toggle('active',el.dataset.page===(analysis?'overview':page)));
   window.StudioBoard?.page(page==='board'&&!isPanel);
   all('[data-analysis]').forEach(el=>el.classList.toggle('active',el.dataset.analysis===page));
   show($('analysis-tabs'),analysis&&!isPanel);$('main').classList.toggle('analysis',analysis&&!isPanel);
@@ -107,7 +110,6 @@ function go(next){
     paintLibrary();
     if(!sampleMeta)requestAnimationFrame(()=>setTimeout(()=>{if(page==='project')ensurePreview();},0));
   }
-  if(page==='modeling')window.StudioModeling?.mount();
   if(page==='workflow')window.StudioTasks?.mount(page);
   if(page==='science')window.StudioScience21?.mount();
   $('pop-current').title=page==='project'?'新建独立工程窗口':'在独立窗口打开';
@@ -121,18 +123,18 @@ function go(next){
   if(page==='input')paintEditor();
   if(moved)resetPageScroll=true;
   $('crumb').textContent=page==='project'?project.title:page==='board'?'监控台':page==='tables'?sheet?.file.name||'数据表':page==='input'?(displayedInput().config.project || '输入编辑器'):source?.project || trajectory?.name || project.title;
-  updateAssistantDoc();window.StudioChat?.refreshWorkspace?.();icons();
+  updateAssistantDoc();icons();
   if(pendingPagePaint)cancelAnimationFrame(pendingPagePaint);
   pendingPagePaint=requestAnimationFrame(()=>{
     pendingPagePaint=null;
-    // Writing scrollTop forces layout. Finish the DOM changes first, then
-    // share this frame's layout with the canvas and chart measurements.
+    // Attach pane actions and update readouts before measuring the canvas.
+    document.dispatchEvent(new Event('wb-refresh'));
+    const plots=page==='overview'||page==='output';
+    if(analysisDirty&&plots)refresh();
+    else if(plots||page==='tables')plot();
     if(resetPageScroll){resetPageScroll=false;$('main').scrollTop=0;}
     if(['structure','overview'].includes(page)||page==='project'&&liveScene)view?.resize();
-    if(analysisDirty&&['output','overview'].includes(page))refresh();
-    else if(['output','overview','tables'].includes(page))plot();
-    if(['output','overview'].includes(page))$('log').scrollTop=$('log').scrollHeight;
-    document.dispatchEvent(new Event('wb-refresh'));
+    if(plots)$('log').scrollTop=$('log').scrollHeight;
   });
 }
 function spark(data){
