@@ -200,7 +200,6 @@ function runStudioAction(action,command){
 async function routeStudioRequest(text){
   const plan=studioPlan(text);
   if(!plan.length)return false;
-  $('question').value='';
   addMessage('user',text);
   const answer=addMessage('assistant','正在操作工作台…');
   answer.parentElement.querySelector('b').textContent='Studio · 本机操作';
@@ -253,7 +252,7 @@ function mountAgentTools(){
   $('dialog-body').addEventListener('click',wrap(async e=>{
     const request=e.target.closest('[data-tool-request]')?.dataset.toolRequest;
     if(!request)return;
-    $('dialog').close();if(!waiting)await ask(request);
+    $('dialog').close();if(!waiting)await ask(request,[]);
   }));
   if(!isPanel)api.listen?.(data=>{if(data.type==='open-agent-settings'){settingsTab='agents';go('settings');}});
   $('question').placeholder='输入消息…';

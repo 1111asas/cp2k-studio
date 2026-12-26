@@ -35,7 +35,7 @@ function mountChatHistory(){
     if(persistent)$('chat-history-toggle').title='历史对话';
   }
   function beforeSend(workspace=StudioChat.scope()){
-    if(thread.readonly||thread.workspace!==workspace||JSON.stringify(thread.profile)!==JSON.stringify(profile()))welcome();
+    if(thread.readonly||thread.workspace!==workspace||JSON.stringify(thread.profile)!==JSON.stringify(profile()))switchChatService();
     thread.workspace=workspace;
     hideHistory();hideMenu();
   }

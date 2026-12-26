@@ -132,16 +132,34 @@ test('Buttons with a second action can stop work while the first click is pendin
   await toggle.call(btn);
   assert.equal(await pending,'cancelled');
 });
-test('Failed workspace commands return the queue to the draft in the original chat only',async()=>{
-  const drains=[],failures=[];
-  const ctx={window:{},waiting:false,chatSession:1,settings:{ai:{}},$:()=>({}),sendState(){},
-    StudioChat:{ready(){},files:()=>[],target:()=>({}),reasoning(){},drain:ok=>drains.push(ok)},
+function commandChat(){
+  const question={value:''},drains=[],failures=[];
+  const ctx={window:{},waiting:false,chatSession:1,settings:{ai:{}},$:id=>id==='question'?question:{},sendState(){},
+    StudioChat:{ready(){},files:()=>[],setDraft(){},target:()=>({}),reasoning(){},drain:ok=>drains.push(ok)},
     studioPlan:()=>[{name:'studio_analysis'}],addMessage:()=>({parentElement:{querySelector:()=>({})}}),
     displayError:String,docIdentity(){},saveChatTurn:(...args)=>failures.push(args.at(-1)),
-    runStudioAction:async()=>{throw Error('No trajectory');}};
+    runStudioAction:async()=>({message:'ok'})};
   const tools=source('agent-tools'),assistant=source('assistant');
   vm.runInNewContext(tools.slice(tools.indexOf('async function routeStudioRequest'),tools.indexOf('function mountAgentTools'))+
     assistant.slice(assistant.indexOf('async function ask(')),ctx);
+  return {ctx,question,drains,failures};
+}
+test('Only a direct command consumes the composer, queued commands leave new text and attachments alone',async()=>{
+  const {ctx,question,drains}=commandChat();
+  question.value='@analysis';
+  assert.equal(await ctx.ask(question.value),true);
+  assert.equal(question.value,'');
+  const files=[{name:'later.txt',text:'not sent'}];
+  ctx.StudioChat.files=()=>files;
+  ctx.StudioChat.setDraft=()=>assert.fail('queued command changed draft attachments');
+  question.value='still typing';
+  assert.equal(await ctx.ask('@analysis',[]),true);
+  assert.equal(question.value,'still typing');
+  assert.deepEqual(drains,[true,true]);
+});
+test('Failed workspace commands return the queue to the draft in the original chat only',async()=>{
+  const {ctx,drains,failures}=commandChat();
+  ctx.runStudioAction=async()=>{throw Error('No trajectory');};
   ctx.window.chatHistory={beforeSend(){ctx.chatSession++;}};
   assert.equal(await ctx.ask('@analysis'),false);
   assert.equal(ctx.waiting,false);

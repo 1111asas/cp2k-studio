@@ -190,7 +190,7 @@ function welcome(){
       <details><summary>更多操作${icon('chevron-down')}</summary>${buttons.slice(3).join('')}</details>
     </div></div>`;
   updateAssistantDoc();
-  for(const b of all('[data-ask]'))b.onclick=wrap(()=>{return ask(b.dataset.ask);});
+  for(const b of all('[data-ask]'))b.onclick=wrap(()=>ask(b.dataset.ask,[]));
   icons();
 }
 function summary(){
