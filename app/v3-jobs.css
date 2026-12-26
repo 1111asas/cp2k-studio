@@ -1,7 +1,8 @@
-.v3 #main>#jobs:not(.hide){display:flex;flex-direction:column;height:100%;padding:0;gap:0;overflow:auto}
+.v3 #main>#jobs:not(.hide){display:flex;flex-direction:column;height:100%;padding:0 0 9px;gap:0;overflow:auto;background:var(--panel)}
 .v3 #jobs .task-section{flex:none;border:0;border-radius:0;border-bottom:1px solid var(--l1);background:var(--panel);box-shadow:none;min-width:0;overflow:hidden}
-.v3 #jobs #live-jobs:not(.pn-fold,.pn-max){min-height:150px}
-.v3 #jobs #live-jobs+.task-section:not(.pn-fold,.pn-max){flex:1 0 auto}
+.v3 #jobs .task-section:not(.pn-fold,.pn-max){min-height:108px}
+.v3:not(.wb-size-liveJobs) #jobs #live-jobs:not(.pn-fold,.pn-max){min-height:150px;max-height:55%}
+.v3:not(.wb-size-jobHistory) #jobs #live-jobs+.task-section:not(.pn-fold,.pn-max){flex:1 1 0}
 .v3 #main #jobs .task-strip{display:flex;align-items:center;gap:8px;height:40px;padding:0 8px 0 18px;border:0;border-bottom:1px solid var(--l1);background:none;font-size:12px;color:var(--muted)}
 .v3 #jobs .task-strip h2{font:600 13px/1 var(--sans);color:var(--ink)}
 .v3 #jobs .task-strip h2::before{content:none}

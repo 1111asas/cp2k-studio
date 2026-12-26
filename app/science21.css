@@ -162,13 +162,6 @@
   #science .ta-plot-head .icon{padding:3px}
   #science .ta-plot-head strong{font-size:12px}
 }
-@container trajectory (max-width:670px){
-  #science .ta-workspace{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(210px,40%) minmax(270px,1fr);overflow:auto;gap:8px}
-  #science .ta-workspace:is(.ta-collapsed,.ta-focus){grid-template-rows:minmax(0,1fr)}
-  #science .ta-workspace>.ta-vertical{display:none}
-  #science #ta-form .ta-params-body{padding:9px 13px}
-  #science .ta-source{gap:7px}
-}
 @container (max-width:790px){#science .sci-cat-note{display:none}}
 
 #science #sci-chart.sci-stale{opacity:.34}

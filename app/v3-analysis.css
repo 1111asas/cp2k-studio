@@ -36,7 +36,7 @@
 .v3 .empty{flex:1;display:grid;place-content:center;justify-items:center;gap:8px;padding:30px;border:0!important;background:none!important;color:var(--muted);font-size:13px;text-align:center;box-shadow:none!important}
 .v3 .empty .lucide{width:26px;height:26px}
 
-.v3 #main #science{container-type:normal}
+.v3 #main.analysis>#science:not(.hide){container-type:normal;flex:0 1 auto;height:100%}
 .v3 #science .sci-cats{height:var(--head);flex:none;flex-wrap:nowrap;gap:2px;padding:0 118px 0 12px;border:0;border-bottom:1px solid var(--l1);border-radius:0;background:var(--sheet);box-shadow:none;box-sizing:border-box}
 .v3 #science .sci-cats .btn{height:var(--ctl);min-height:0;padding:0 12px;border:0;border-radius:var(--r-ctl);background:none;font:400 13px/1 var(--sans);color:var(--copy);box-shadow:none}
 .v3 #science .sci-cats .btn:hover{background:var(--hover)}
@@ -55,8 +55,8 @@
 .v3 #science .sci-detail summary{height:38px;line-height:38px;font-size:13px}
 .v3 #sci-data thead th{background:var(--raise)!important;}
 .v3 #sci-data :is(td,th){border-color:var(--l1)}
-.v3 #science .ta-workspace{grid-template-columns:clamp(248px,var(--ta-width,300px),min(46%,500px)) 1px minmax(0,1fr);gap:0}
-.v3 #science .ta-workspace:is(.ta-collapsed,.ta-focus){grid-template-columns:minmax(0,1fr)}
+.v3 #science .ta-workspace{grid-template-columns:clamp(248px,var(--ta-width,300px),min(46%,500px,100% - 382px)) 1px minmax(0,1fr);gap:0}
+.v3 #science .ta-workspace:is(.ta-collapsed,.ta-focus){grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 .v3 #science :is(#ta-form,#ta-inline-result,#ta-placeholder){border:0;border-radius:0;background:var(--panel);box-shadow:none;}
 .v3 #science .ta-vertical{position:relative;background:var(--l1);width:1px}
 .v3 #science .ta-vertical::before{position:absolute;left:-1px;width:3px;height:100%;border-radius:0;background:transparent}
@@ -76,4 +76,11 @@
 .v3 #science #ta-report{border-color:var(--l1)}.v3 #science #ta-report summary{font-weight:400}
 .v3 #science #ta-inline-result:has(.ta-event-list){background:var(--panel);border:0;box-shadow:none;color:var(--ink)}
 .v3 #science .ta-event-list .row,.v3 #science .ta-rule{border-color:var(--l1)}
+@container trajectory (max-width:630px){
+  .v3 #science .ta-workspace{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(150px,33%) minmax(0,1fr)}
+  .v3 #science .ta-workspace>.ta-vertical{display:none}
+  .v3 #science .ta-params-body{padding:8px 12px}
+  .v3 #science .ta-run-row{padding:6px 12px}
+  .v3 #science .ta-source{gap:7px}
+}
 @container main (max-width:900px){.v3 #structure .headline .btn .lucide{display:none}.v3 #structure .headline .btn.icon .lucide{display:block}}
