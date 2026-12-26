@@ -32,12 +32,13 @@ function recorder(limit=128){
 }
 const log=recorder(),windows=new Map();
 function start(powerMonitor){
+  const period=250;
   let prev=Date.now();
   setInterval(()=>{
-    const now=Date.now(),delay=now-prev-100;
-    if(delay>=50)log.stall(prev+100,delay);
+    const now=Date.now(),delay=now-prev-period;
+    if(delay>=50)log.stall(prev+period,delay);
     prev=now;
-  },100).unref();
+  },period).unref();
   powerMonitor.on('resume',()=>{
     prev=Date.now();
     for(const [w,record] of windows)if(w.isVisible()&&!w.isMinimized()){
