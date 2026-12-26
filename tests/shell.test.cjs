@@ -170,6 +170,48 @@ test('Failed workspace commands return the queue to the draft in the original ch
   await ctx.ask('@analysis');
   assert.deepEqual(drains,[false,true]);assert.deepEqual(failures,[true,false]);
 });
+function structureWizard(){
+  const CPInputs=require('../domain/inputs.js'),prompt=new EventTarget(),raw={value:'original'};
+  const form={isConnected:true,querySelector:()=>({focus(){}})};
+  const elements={dialog:{open:true},'draft-confirm':prompt,'draft-confirm-title':{},'draft-confirm-body':{},raw};
+  const ctx={CPInputs,$:id=>elements[id],draft:{dirty:true,config:{project:'old'}},group:'任务',
+    taskDocument:()=>ctx.task,go:page=>{ctx.page=page;},toast(){}};
+  prompt.showModal=()=>{prompt.open=true;};
+  const answer=value=>{
+    if(value)prompt.returnValue=value;
+    prompt.open=false;prompt.dispatchEvent(new Event('close'));
+  };
+  vm.runInNewContext(source('run-setup'),ctx);
+  const submit=()=>ctx.acceptStructureDraft({text:CPInputs.template,name:'new.xyz'},form);
+  return {ctx,submit,answer,prompt,form,raw};
+}
+test('Structure wizard waits for explicit replacement, including after Escape, and skips confirmation for a clean draft',async()=>{
+  const {ctx,submit,answer,prompt}=structureWizard(),old=ctx.draft;
+  for(const value of ['cancel',undefined]){
+    prompt.returnValue='replace';
+    const pending=submit();assert.ok(prompt.open);assert.equal(ctx.draft,old);
+    answer(value);assert.equal(await pending,false);assert.equal(ctx.draft,old);
+  }
+  const pending=submit();answer('replace');await pending;
+  assert.equal(ctx.page,'input');assert.equal(ctx.draft.name,'new.xyz');
+  const saved=ctx.draft;saved.dirty=false;submit();
+  assert.equal(prompt.open,false);assert.notEqual(ctx.draft,saved);
+});
+test('An old replacement cannot overwrite a saved, edited, or switched input',async()=>{
+  for(const change of [
+    c=>{c.draft.dirty=false;},c=>{c.draft={...c.draft};},c=>{c.draft.config.project='edited';},
+    (c,raw)=>{raw.value='new text';},c=>{c.task={name:'task.inp'};}
+  ]){
+    const {ctx,raw,submit,answer}=structureWizard();
+    ctx.draft.rawChanged=true;
+    const pending=submit();change(ctx,raw);const current=ctx.draft;
+    answer('replace');await assert.rejects(pending,/已更改/);
+    assert.equal(ctx.draft,current);assert.equal(ctx.page,undefined);
+  }
+  const {ctx,submit,form,answer}=structureWizard(),old=ctx.draft;
+  const pending=submit();form.isConnected=false;answer('replace');
+  assert.equal(await pending,false);assert.equal(ctx.draft,old);
+});
 test('Card editors submit only fields whose final values differ from the original',()=>{
   const window={};vm.runInNewContext(source('watch-views'),{window});
   const {changedFields}=window.WatchViews;

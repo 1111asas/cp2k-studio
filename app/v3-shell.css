@@ -32,15 +32,15 @@ body.v3{margin:0;height:100vh;overflow:hidden;display:grid;grid-template:var(--b
 .v3 .btn.primary{background:var(--sel);border-color:transparent;color:var(--on-sel)}
 .v3 .btn.primary .lucide{color:inherit}
 .v3 .btn.primary:hover{background:color-mix(in srgb,var(--accent) 23%,transparent)}
-.v3 .titlebar .btn[data-action=new],.v3 #dialog-actions .btn.primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.v3 .titlebar .btn[data-action=new],.v3 :is(#dialog-actions,#draft-confirm-actions) .btn.primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
 .v3 .titlebar .btn[data-action=new] .lucide{color:inherit}
-.v3 .titlebar .btn[data-action=new]:hover,.v3 #dialog-actions .btn.primary:hover{background:color-mix(in srgb,var(--accent) 88%,var(--ink))}
+.v3 .titlebar .btn[data-action=new]:hover,.v3 :is(#dialog-actions,#draft-confirm-actions) .btn.primary:hover{background:color-mix(in srgb,var(--accent) 88%,var(--ink))}
 .v3 :is(.btn,.icon):disabled{opacity:.42;cursor:default}
 .v3 .link{color:var(--accent);border-radius:var(--r-ctl);font-size:13px}
 .v3 button[aria-pressed=true].icon{background:var(--sel);color:var(--on-sel)}
 @layer lock{.v3 button:enabled:active{transform:none!important}
   .v3 .btn.primary:enabled:active{background-color:color-mix(in srgb,var(--accent) 30%,transparent)!important;color:var(--on-sel)!important}
-  .v3 :is(.titlebar .btn[data-action=new],#dialog-actions .btn.primary):enabled:active{background-color:color-mix(in srgb,var(--accent) 78%,#000)!important;color:var(--on-accent)!important}
+  .v3 :is(.titlebar .btn[data-action=new],:is(#dialog-actions,#draft-confirm-actions) .btn.primary):enabled:active{background-color:color-mix(in srgb,var(--accent) 78%,#000)!important;color:var(--on-accent)!important}
   body.v3 .wb-max{inset:calc(var(--bar-h) + 8px) calc(var(--wb-right,0px) + 8px) calc(var(--foot) + 8px) calc(var(--rail) + 8px)!important;box-shadow:0 0 0 12px var(--sheet)!important;border:1px solid var(--l2)!important;border-radius:var(--r-card)!important}}
 
 .v3 #remote-switch{background:var(--ctl-bg);border:1px solid var(--l2);padding:0 9px 0 10px;max-width:190px}
@@ -130,10 +130,10 @@ body.v3{margin:0;height:100vh;overflow:hidden;display:grid;grid-template:var(--b
 
 .v3 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--l2);border-radius:var(--r-dlg);box-shadow:var(--sh-pop)}
 .v3 dialog::backdrop{background:#0006;}
-.v3 #dialog .dialog-head{background:none;border-bottom:1px solid var(--l1);padding:13px 14px 12px 20px}
-.v3 #dialog-title{font:600 15px/1.4 var(--sans);outline:0}
-.v3 #dialog-actions{background:none;border-top:1px solid var(--l1);padding:12px 16px}
-.v3 #dialog-actions .btn{height:32px;padding:0 16px;min-width:76px}
+.v3 :is(#dialog,#draft-confirm) .dialog-head{background:none;border-bottom:1px solid var(--l1);padding:13px 14px 12px 20px}
+.v3 :is(#dialog-title,#draft-confirm-title){font:600 15px/1.4 var(--sans);outline:0}
+.v3 :is(#dialog-actions,#draft-confirm-actions){background:none;border-top:1px solid var(--l1);padding:12px 16px}
+.v3 :is(#dialog-actions,#draft-confirm-actions) .btn{height:32px;padding:0 16px;min-width:76px}
 .v3 #toast{background:var(--ink);color:var(--panel);border:0;border-radius:8px;box-shadow:var(--sh-pop);bottom:44px}
 
 .v3 .mb-manager{min-width:0;gap:12px;border-color:var(--l1)}

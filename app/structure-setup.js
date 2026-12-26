@@ -89,9 +89,7 @@ window.openStructureSetup=(()=>{
       const mapping=Object.fromEntries(frame.maps.map((m,i)=>[m.type,get('map-'+i).value.trim()]));
       const result=(frame.linked?linkedDraft:StructureSetup.create)(geometry(),{project:get('project').value.trim(),unit:get('unit').value,periodic:get('pbc').value,values,mapping,
         runType:get('run-type').value});
-      $('dialog').close();
-      await acceptStructureDraft({...result,name:file.name,dir:file.dir||''});
-      return false;
+      return acceptStructureDraft({...result,name:file.name,dir:file.dir||''},form);
     }
   }
   function pickStyle(file,style='',message=''){

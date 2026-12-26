@@ -1,10 +1,10 @@
-.v3 #dialog{width:min(500px,calc(100vw - 48px));max-width:calc(100vw - 48px);max-height:calc(100vh - 64px);padding:0;overflow:hidden}
-.v3 #dialog[open]{display:flex;flex-direction:column}
-.v3 #dialog .dialog-head{display:flex;align-items:center;justify-content:space-between;flex:none}
+.v3 :is(#dialog,#draft-confirm){width:min(500px,calc(100vw - 48px));max-width:calc(100vw - 48px);max-height:calc(100vh - 64px);padding:0;overflow:hidden}
+.v3 :is(#dialog,#draft-confirm)[open]{display:flex;flex-direction:column}
+.v3 :is(#dialog,#draft-confirm) .dialog-head{display:flex;align-items:center;justify-content:space-between;flex:none}
 .v3 #dialog .dialog-head .icon{width:28px;height:28px}
-.v3 #dialog-title{font-weight:400;font-size:16px;margin:0}
-.v3 #dialog-body{flex:1;min-height:0;max-height:none;overflow:auto;padding:16px 20px;font-size:13px;line-height:1.6;color:var(--ink);overscroll-behavior:contain}
-.v3 #dialog-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:none}
+.v3 :is(#dialog-title,#draft-confirm-title){font-weight:400;font-size:16px;margin:0}
+.v3 :is(#dialog-body,#draft-confirm-body){flex:1;min-height:0;max-height:none;overflow:auto;padding:16px 20px;font-size:13px;line-height:1.6;color:var(--ink);overscroll-behavior:contain}
+.v3 :is(#dialog-actions,#draft-confirm-actions){display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:none}
 .v3 #dialog-actions:empty{display:none}
 .v3 #dialog :is(input:not([type=range],[type=checkbox],[type=radio],[type=color]),select){height:var(--ctl);padding:0 9px;background:var(--field);border:1px solid var(--l2);border-radius:var(--r-ctl);box-shadow:none;font:400 13px/1.4 var(--sans);color:var(--ink)}
 .v3 #dialog textarea{background:var(--field);border:1px solid var(--l2);border-radius:var(--r-ctl);box-shadow:none;font:400 12px/1.6 var(--mono);color:var(--ink);width:100%;padding:8px 10px}

@@ -281,6 +281,11 @@
   <span id="brand-version"></span>
 </footer>
 <dialog id="dialog"><div class="dialog-head"><h2 id="dialog-title" tabindex="-1"></h2><button class="icon" id="dismiss" aria-label="关闭"><i data-lucide="x"></i></button></div><div id="dialog-body"></div><div id="dialog-actions"></div></dialog>
+<dialog id="draft-confirm" aria-labelledby="draft-confirm-title" aria-describedby="draft-confirm-body">
+  <div class="dialog-head"><h2 id="draft-confirm-title"></h2></div>
+  <div id="draft-confirm-body"></div>
+  <form id="draft-confirm-actions" method="dialog"><button class="btn" value="cancel" autofocus>取消</button><button class="btn primary" value="replace">替换草稿</button></form>
+</dialog>
 <div id="toast" class="hide" role="status"></div>
 <script src="press.js"></script><script src="browser.js"></script><script src="performance.js"></script><script src="graphics.js"></script>
 <script src="../assets/lucide.min.js"></script><script src="../domain/inputs.js"></script><script src="../domain/monitor.js"></script><script src="../viewer/viewer.js"></script>
