@@ -798,11 +798,31 @@ window.StudioTasks=(()=>{
     $('wf-list').querySelectorAll('button').forEach(b=>{
       const i=+b.dataset.wf;
       b.onclick=()=>select(i);
+      b.oncontextmenu=e=>{
+        e.preventDefault();e.stopPropagation();select(i);
+        const action=(id,glyph,label)=>{
+          const button=$('wf-'+id);
+          return [glyph,label,()=>button.click(),{disabled:button.disabled?'当前不可用':''}];
+        };
+        StudioWorkbench.menu(e.clientX,e.clientY,[action('up','arrow-up','上移'),action('down','arrow-down','下移'),
+          action('add','plus','在末尾添加步骤'),null,action('check','list-checks','检查流程'),null,action('remove','trash-2','移除此步骤')],{target:b});
+      };
+      b.draggable=!busy&&!hasPending();
+      const clearDrop=()=>b.classList.remove('wf-drag-over','wf-drop-after');
+      const after=e=>e.clientY>b.getBoundingClientRect().top+b.offsetHeight/2;
       b.ondragstart=e=>{dragStep=i;e.dataTransfer.setData('text/plain',String(i));e.dataTransfer.effectAllowed='move';};
-      b.ondragend=()=>{dragStep=-1;b.classList.remove('wf-drag-over');};
-      b.ondragover=e=>{if(dragStep>=0&&dragStep!==i){e.preventDefault();b.classList.add('wf-drag-over');}};
-      b.ondragleave=()=>b.classList.remove('wf-drag-over');
-      b.ondrop=e=>{if(dragStep<0||dragStep===i||busy||hasPending())return;e.preventDefault();const [moved]=steps.splice(dragStep,1);steps.splice(i,0,moved);chosen=i;dragStep=-1;update();};
+      b.ondragend=()=>{dragStep=-1;clearDrop();};
+      b.ondragover=e=>{
+        if(dragStep<0||dragStep===i)return;
+        e.preventDefault();b.classList.add('wf-drag-over');b.classList.toggle('wf-drop-after',after(e));
+      };
+      b.ondragleave=e=>{if(!b.contains(e.relatedTarget))clearDrop();};
+      b.ondrop=e=>{
+        clearDrop();if(dragStep<0||dragStep===i||busy||hasPending())return;
+        e.preventDefault();const at=i+Number(after(e))-Number(dragStep<i);
+        if(at===dragStep)return;
+        steps.splice(at,0,...steps.splice(dragStep,1));chosen=at;dragStep=-1;update();
+      };
     });
     $('wf-op').value=s.name;
     renderForm(s);
@@ -902,7 +922,16 @@ window.StudioTasks=(()=>{
       readStep();steps.push({name:'studio_inspect',args:{}});chosen=steps.length-1;update();
       $('wf-list').lastElementChild.scrollIntoView({block:'nearest'});$('wf-op').focus();
     });
-    on('wf-remove',()=>{if(steps.length===1)return;steps.splice(chosen,1);chosen=Math.min(chosen,steps.length-1);update();});
+    on('wf-remove',()=>{
+      if(steps.length===1||busy||hasPending())return;
+      const before=steps.slice(),index=chosen;
+      steps.splice(chosen,1);chosen=Math.min(chosen,steps.length-1);update();
+      const remaining=steps.slice();
+      toast('已移除步骤',6000,{label:'撤销',run:()=>{
+        if(busy||hasPending()||runId||steps.length!==remaining.length||steps.some((s,i)=>s!==remaining[i]))return toast('流程已更改，无法撤销。');
+        steps=before;chosen=index;update();
+      }});
+    });
     for(const [id,d] of [['up',-1],['down',1]])on('wf-'+id,()=>{const next=chosen+d;if(!steps[next])return;[steps[next],steps[chosen]]=[steps[chosen],steps[next]];chosen=next;update();});
     on('wf-check',()=>{if(formError)throw Error(formError);readStep();CPWorkflow.prepare(steps,catalog);toast('工作流结构检查通过。');});
     on('wf-save',()=>{if(formError)throw Error(formError);if(!hasPending())readStep();return api.save('workflow.json',JSON.stringify({steps:definition()},null,2));});

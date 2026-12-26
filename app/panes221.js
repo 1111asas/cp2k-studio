@@ -135,7 +135,7 @@ window.StudioPanes=(()=>{
     if(trajectoryPage&&$('ta-toggle')){
       items.push([$('ta-toggle').getAttribute('aria-expanded')==='true'?'check':'eye-off','分析参数',()=>$('ta-toggle').click()]);
       if($('ta-report'))items.push([$('ta-report').open?'check':'eye-off','结果摘要',()=>{$('ta-report').open=!$('ta-report').open;}]);
-      if($('ta-focus'))items.push(['maximize-2',$('ta-focus').title,()=>$('ta-focus').click()]);
+      if($('ta-focus'))items.push([$('ta-focus').title==='还原'?'minimize-2':'maximize-2',$('ta-focus').title,()=>$('ta-focus').click()]);
     }
     if(items.length)items.push(null);
     StudioWorkbench.menu(r.left,r.bottom+5,items.concat([
@@ -187,11 +187,11 @@ window.StudioPanes=(()=>{
     }
     items.push(['rotate-ccw','默认外观',()=>change(k,{style:null})]);
     if(k==='ta-chart'&&$('ta-focus')){
-      items.push(null,['maximize-2',$('ta-focus').title,()=>$('ta-focus').click()]);
+      items.push(null,[$('ta-focus').title==='还原'?'minimize-2':'maximize-2',$('ta-focus').title,()=>$('ta-focus').click()]);
       if(!api.browserPreview)items.push(['external-link','在独立窗口查看',()=>detach(k)]);
     }
     if(type){
-      items.push(null,['maximize-2',active===element(k)?'还原大小':'最大化',()=>maximize(k)]);
+      items.push(null,[active===element(k)?'minimize-2':'maximize-2',active===element(k)?'还原':'放大',()=>maximize(k)]);
       if(detached.includes(k)&&!api.browserPreview)items.push(['external-link','在独立窗口查看',()=>detach(k)]);
       items.push(['eye-off','隐藏此面板',()=>{exitMax();change(k,{hide:true});}],
         ['layout-panel-left','管理本页面板',pageMenu],['rotate-ccw','重置面板',()=>reset(k)]);
@@ -218,7 +218,7 @@ window.StudioPanes=(()=>{
     head.classList.add('pn-heading');
     const bar=document.createElement('span');bar.className='pn-actions';
     if(type!=='metric'&&type!=='details')bar.append(button('fold','chevron-up','折叠'));
-    bar.append(button('max','maximize-2','最大化'));
+    bar.append(button('max','maximize-2','放大'));
     bar.append(button('more','ellipsis','更多操作 · '+title));
     head.append(bar);
     head.addEventListener('dblclick',e=>{
@@ -292,7 +292,8 @@ window.StudioPanes=(()=>{
       if(head){
         for(const b of head.querySelectorAll(':scope > .pn-actions > .pn-action')){
           const op=b.dataset.pnAction;if(op==='more')continue;
-          const text=op==='fold'?(v.fold?'展开':'折叠'):(max?'还原大小':'最大化');
+          const text=op==='fold'?(v.fold?'展开':'折叠'):(max?'还原':'放大');
+          if(op==='max'&&b.title!==text){b.innerHTML=icon(max?'minimize-2':'maximize-2');lucide.createIcons({root:b});}
           b.setAttribute('aria-label',text);b.title=text;
           if(op==='fold')b.setAttribute('aria-expanded',String(!v.fold));
         }

@@ -1,0 +1,72 @@
+.v3 #ai{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative;overflow:visible}
+.v3 #layout.collapsed #ai{display:none}
+.v3 #resize-ai{position:absolute;left:-4px;top:0;bottom:0;width:8px;cursor:col-resize;z-index:8;touch-action:none}
+.v3 #resize-ai:is(:hover,:active,:focus-visible)::before{content:"";position:absolute;left:3px;top:0;bottom:0;width:2px;background:var(--accent)}
+.v3 #resize-ai{outline:0}
+.v3 #ai .ai-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
+.v3 #ai .ai-head .row{display:flex;align-items:center;gap:8px}.v3 #ai .ai-head .narrow{gap:1px}
+.v3 #ai .ai-head b{font-weight:400}
+.v3 #ai .ai-head>.row:first-child .lucide{width:18px;height:18px;color:var(--accent)}
+.v3 #ai .ai-head .narrow .icon{color:var(--muted);padding:0;border-radius:var(--r-ctl)}
+.v3 #ai .ai-head .narrow .icon:hover{color:var(--ink);background:var(--hover)}
+.v3 #ai .chat-ws-bar{height:34px;padding:0 8px 0 16px;flex:none;box-sizing:border-box}
+.v3 #conversation{flex:1;min-height:0;overflow:auto;padding:0;overscroll-behavior:contain}
+.v3 #ai #conversation .ai-ref{display:flex;align-items:center;gap:8px;height:36px;margin:8px 16px 6px;padding:0;border:0;color:var(--muted);font-size:12px}
+.v3 #ai #conversation .ai-ref strong{margin:0;font-weight:400;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v3 #ai .greeting{display:block;padding:0}
+.v3 #ai .suggestions{padding:0 8px;margin:0;display:block}
+.v3 #ai .suggestions :is(button,summary){display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;height:36px;padding:0 8px;box-sizing:border-box;border-radius:var(--r-ctl);font:400 13px/1 var(--sans);color:var(--ink);text-align:left;border:0;cursor:pointer;list-style:none}
+.v3 #ai .suggestions summary{color:var(--muted);padding-left:34px}
+.v3 #ai .suggestions summary svg{margin-left:auto;width:14px;height:14px}
+.v3 #ai .suggestions details[open] summary svg{transform:rotate(180deg)}
+.v3 #ai .suggestions :is(button,summary):hover{background:var(--hover);color:var(--ink)}
+.v3 #ai .suggestions button .lucide{color:var(--muted)}
+.v3 #ai .suggestions button .lucide:last-child{margin-left:auto;width:13px;opacity:0}
+.v3 #ai .suggestions button:is(:hover,:focus-visible) .lucide:last-child{opacity:1}
+
+.v3 #ai #conversation .message{margin:14px 16px;padding:0;border:0;background:none;color:var(--ink);font:400 13px/1.7 var(--sans)}
+.v3 #ai #conversation .message.user{width:fit-content;max-width:88%;margin-left:auto;padding:8px 12px;border-radius:10px;background:var(--sel);box-shadow:none;border:0}
+.v3 #ai #conversation .message.assistant>b{display:flex;align-items:center;gap:6px;margin:0 0 4px;font:400 12px/1.6 var(--sans);color:var(--muted)}
+.v3 #ai .message>span :is(pre,code){background:var(--field);color:var(--ink);border-radius:5px}
+.v3 #ai .message>span pre{border:1px solid var(--l1);border-radius:8px}
+.v3 .chat-code-keyword{color:var(--accent)}.v3 .chat-code-string{color:var(--ok)}.v3 .chat-code-number{color:var(--d-energy)}
+.v3 #ai :is(.chat-steps,.chat-queued){background:var(--field);border:1px solid var(--l1);border-radius:8px}
+.v3 #ai .chat-steps .failed{color:var(--bad)}
+.v3 #ai #composer{display:flex;flex-direction:column;gap:8px;flex:none}
+.v3 #ai #composer .prompt{position:relative;padding:8px}
+.v3 #ai #composer .prompt:focus-within{border-color:var(--accent);box-shadow:none}
+.v3 #ai #composer #question{height:auto;min-height:58px;max-height:150px;border:0;background:none;padding:2px 4px 6px;font:400 13px/1.6 var(--sans);color:var(--ink);outline:0}
+.v3 #ai #composer :is(#context,#attach-chat){height:28px;border-radius:var(--r-ctl);color:var(--muted)}
+.v3 #ai #composer #context{padding:0 7px}
+.v3 #ai #composer :is(#context,#attach-chat):hover{background:var(--hover);color:var(--ink)}
+.v3 #ai #composer #context.attached{background:var(--sel);color:var(--on-sel)}
+.v3 #ai #composer #send{background:var(--accent);color:var(--on-accent)}
+.v3 #ai #composer .model{display:flex;align-items:center;justify-content:flex-start;gap:7px;height:26px;margin:0;padding:0 6px;border-radius:var(--r-ctl);color:var(--muted);font-size:12px;overflow:hidden}
+.v3 #ai #composer .model .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none}
+.v3 #ai #composer .model:hover{background:var(--hover);color:var(--ink)}
+.v3 #ai #composer .model #model{overflow:hidden;text-overflow:ellipsis}
+.v3 #ai #composer .model .lucide{width:13px;height:13px}
+.v3 #ai #chat-reasoning{border-radius:var(--r-ctl);background:none;border:1px solid var(--l2);font-size:12px}
+.v3 #ai .chat-access[data-access=full]{color:var(--warn)}
+.v3 #mention-menu{background:var(--raise);border:1px solid var(--l2);border-radius:var(--r-pop);box-shadow:var(--sh-pop);padding:5px}
+.v3 #mention-menu [role=option]{border-radius:6px;color:var(--muted)}
+.v3 #mention-menu :is([aria-selected=true],[role=option]:hover){background:var(--hover);color:var(--ink)}
+.v3 #mention-menu strong{color:var(--ink);font-weight:400}
+
+.v3 #ai #chat-history-panel{inset:var(--head) 0 0}
+.v3 .chat-history-head{height:44px;padding:0 8px 0 16px;box-sizing:border-box}.v3 .chat-history-head b{font-weight:400;font-size:14px}
+.v3 .chat-history-row{border-bottom:1px solid var(--l1)}
+.v3 .chat-history-row:is(:hover,:focus-within){background:var(--hover)}
+.v3 .chat-history-row:has([aria-current=true]){background:var(--sel);box-shadow:none}
+.v3 .chat-history-open{min-height:52px;padding:8px 0 8px 16px}
+.v3 .chat-history-open span{color:var(--ink)}.v3 .chat-history-open small{color:var(--muted);font-size:12px}
+.v3 .chat-history-delete{color:var(--muted)}.v3 .chat-history-delete:hover{color:var(--bad)}
+.v3 .chat-history-confirm{color:var(--ink)}
+.v3 .chat-history-confirm [data-remove]{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad);border-color:transparent}
+.v3 .chat-history-note{background:none;border-color:var(--l1)}
+.v3 #chat-readonly{background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--ink)}
+.v3 #chat-menu button{height:30px;border-radius:6px;font-size:13px;color:var(--ink)}
+.v3 #chat-menu button:is(:hover:enabled,:focus-visible){background:var(--hover);color:var(--ink)}
+.v3 #chat-menu button small{color:var(--muted)}.v3 #chat-menu hr{background:var(--l1)}
+.v3 dialog.chat-preview::backdrop{backdrop-filter:none}
+.v3 dialog.chat-preview{background:var(--panel);backdrop-filter:none;box-shadow:var(--sh-pop)}

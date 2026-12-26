@@ -21,7 +21,7 @@ const StudioRemote=(()=>{
     const server=active(),remote=!!server,changed=prior?.id!==server?.id||prior?.host!==server?.host||prior?.port!==server?.port||prior?.user!==server?.user;
     if(changed){
       revision++;lastPath='';scanResult=null;jobId=(jobId||0)+1;
-      $('scan-state').textContent='尚未检测';$('detected-list').replaceChildren();show($('scan-warning'),false);
+      $('scan-state').textContent='尚未检测';paintNoScan();show($('scan-warning'),false);
       if(source?.remoteId&&!source.disconnected){
         ++watchId;source.disconnected=true;refresh();publishContext(true);
       }
@@ -168,7 +168,7 @@ const StudioRemote=(()=>{
     if(saved&&auth==='password')get('password').focus();else get('host').focus();
     async function removeProfile(){
       modal('删除 '+name(profile)+'？','只移除本机保存的连接配置，保留服务器上的文件与计算。',[
-        ['返回',()=>configure(profile)],['删除配置',async()=>setState(await call('remove',{id:profile.id})),true]]);
+        ['返回',()=>configure(profile)],['删除配置',async()=>setState(await call('remove',{id:profile.id})),'danger']]);
       return false;
     }
     async function submit(now){
@@ -437,7 +437,7 @@ const StudioRemote=(()=>{
       }
       toast('已保存 '+target.path);
     };
-    if(target.overwrite)modal('覆盖服务器上的输入？','<code>'+esc(target.path)+'</code>',[['取消'],['覆盖保存',write,true]]);
+    if(target.overwrite)modal('覆盖服务器上的输入？','<code>'+esc(target.path)+'</code>',[['取消'],['覆盖保存',write,'danger']]);
     else await write();
   }
   async function follow(record,job,workflowContext,valid){
@@ -474,7 +474,7 @@ const StudioRemote=(()=>{
       [['取消'],['停止计算',async()=>{
         if(id!==active()?.id)throw Error('服务器已切换，请重新选择作业。');
         await api.stop(job.file);toast('已发送远程停止请求。');await loadJobs();
-      },true]]);
+      },'danger']]);
   }
   function normalized(base,file){
     const result=[];
@@ -545,7 +545,7 @@ const StudioRemote=(()=>{
       window.CPWorkflow?.transfer(owner,project);window.StudioModeling?.transfer(owner,project);
       draft.dirty=false;draft.newStandalone=false;paintLibrary();toast('工程已保存到 '+target.path);
     };
-    if(!direct&&target.overwrite)return modal('覆盖服务器上的工程？','<code>'+esc(target.path)+'</code>',[['取消'],['覆盖保存',save,true]]);
+    if(!direct&&target.overwrite)return modal('覆盖服务器上的工程？','<code>'+esc(target.path)+'</code>',[['取消'],['覆盖保存',save,'danger']]);
     await save();return target.path;
   }
   async function visual(){

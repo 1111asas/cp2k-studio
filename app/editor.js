@@ -67,15 +67,10 @@ function options(arr,value){
 }
 // Keep constraints beside their fields. The full help text comes from CPInputs
 // and can be expanded for the whole section without repainting the form.
-const parameterLimits={
-  multiplicity:'0 为自动',dispersion:'需提供 dftd3.dat',addedMos:'−1 为全部轨道',
-  basis:'更改将覆盖所有 KIND',potential:'更改将覆盖所有 KIND',
-};
 function fieldMarkup(f,c,prefix='param-'){
   const v=c[f.key],id=prefix+f.key,parameter=prefix==='param-'&&f.hint;
-  const limit=parameter&&parameterLimits[f.key];
+  const hint=f.hint;
   const label=esc(f.label);
-  const hint=[limit,f.hint].filter(Boolean).join('。');
   const h=parameter?`<small class="field-help" id="${id}-help">${esc(hint)}</small>`:f.hint?`<small>${esc(f.hint)}</small>`:'';
   const attrs=parameter?`title="${esc(hint)}" aria-label="${esc(f.label)}" aria-describedby="${id}-help"`:'';
   if(f.type==='checkbox')return `<label class="switch-row"><div>${label}${h}</div><input type="checkbox" class="switch" id="${id}" ${attrs} ${v?'checked':''}></label>`;

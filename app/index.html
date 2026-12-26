@@ -8,7 +8,16 @@
 <link rel="stylesheet" href="app.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="schema.css"><link rel="stylesheet" href="atelier.css"><link rel="stylesheet" href="model-tools.css"><link rel="stylesheet" href="plot-tools.css"><link rel="stylesheet" href="agent-tools.css"><link rel="stylesheet" href="tools.css"><link rel="stylesheet" href="press.css"><link rel="stylesheet" href="run-setup.css"><link rel="stylesheet" href="structure-setup.css"><link rel="stylesheet" href="assistant.css"><link rel="stylesheet" href="chat-history.css"><link rel="stylesheet" href="mention-menu.css"><link rel="stylesheet" href="terminal-dock.css"><link rel="stylesheet" href="appearance.css"><link rel="stylesheet" href="orbit.css"><link rel="stylesheet" href="orbit-parameters.css">
 <link rel="stylesheet" href="eclipse.css"><link rel="stylesheet" href="eclipse-data.css"><link rel="stylesheet" href="eclipse-panels.css">
 <link rel="stylesheet" href="material-lab.css"><link rel="stylesheet" href="render-export.css"><link rel="stylesheet" href="science20.css"><link rel="stylesheet" href="graph20.css"><link rel="stylesheet" href="render20.css"><link rel="stylesheet" href="workbench20.css"><link rel="stylesheet" href="remote.css"><link rel="stylesheet" href="assistant21.css"><link rel="stylesheet" href="modeling21.css"><link rel="stylesheet" href="workspace21.css"><link rel="stylesheet" href="science21.css"><link rel="stylesheet" href="studio22.css"><link rel="stylesheet" href="panes221.css"><link rel="stylesheet" href="themes222.css"><link rel="stylesheet" href="watch-board.css">
-<link rel="stylesheet" href="v3-tokens.css"><link rel="stylesheet" href="v3-shell.css"><link rel="stylesheet" href="v3-pages.css"><link rel="stylesheet" href="v3-watch.css"></head>
+<link rel="stylesheet" href="v3-tokens.css"><link rel="stylesheet" href="v3-shell.css"><link rel="stylesheet" href="v3-pages.css"><link rel="stylesheet" href="v3-watch.css">
+<link rel="stylesheet" href="v3-base.css">
+<link rel="stylesheet" href="v3-assistant.css">
+<link rel="stylesheet" href="v3-modeling.css">
+<link rel="stylesheet" href="v3-workflow.css">
+<link rel="stylesheet" href="v3-jobs.css">
+<link rel="stylesheet" href="v3-settings.css">
+<link rel="stylesheet" href="v3-analysis.css">
+<link rel="stylesheet" href="v3-dialogs.css">
+</head>
 <body class="v3">
 <header class="titlebar">
   <svg class="brand-mark" viewBox="0 0 38 38" fill="none" aria-hidden="true">
@@ -90,7 +99,7 @@
       <div id="sample-tile">
         <div class="scene-tools" role="toolbar" aria-label="三维视图">
           <div class="view-style" role="group" aria-label="渲染"><select class="compact" id="demo-style" aria-label="结构显示方式"><option value="ball">球棍模型</option><option value="space">空间填充</option><option value="stick">棍状模型</option></select><button type="button" class="icon" id="edit-material" title="编辑材质" aria-label="编辑材质"><i data-lucide="sliders-horizontal"></i></button></div>
-          <div class="view-output" role="group" aria-label="图像与视图"><button type="button" class="icon" id="demo-export" title="导出渲染图 · PNG" aria-label="导出渲染图 · PNG"><i data-lucide="camera"></i><span class="t">截图</span></button><button class="icon" id="demo-focus" aria-pressed="false" title="展开视图，保留对话栏"><i data-lucide="maximize-2"></i><span class="t">专注</span></button></div>
+          <div class="view-output" role="group" aria-label="图像与视图"><button type="button" class="icon" id="demo-export" title="导出渲染图 · PNG" aria-label="导出渲染图 · PNG"><i data-lucide="camera"></i><span class="t">截图</span></button><button class="icon" id="demo-focus" aria-pressed="false" title="放大"><i data-lucide="maximize-2"></i><span class="t">放大</span></button></div>
           <div class="view-controls" role="group" aria-label="操作结构"><button type="button" class="icon" id="demo-actions" title="选择、隐藏、颜色与显示设置" aria-label="选择、隐藏、颜色与显示设置"><i data-lucide="mouse-pointer-2"></i><span class="t">选择与显示</span></button>
           <div class="view-cell-pair" role="group" aria-label="晶胞"><button type="button" class="icon" id="demo-cell" title="显示或隐藏晶胞" aria-label="显示或隐藏晶胞"><i data-lucide="box-select"></i></button><button type="button" class="icon" id="demo-cell-settings" title="晶胞尺寸、周期与包裹" aria-label="晶胞尺寸、周期与包裹"><i data-lucide="chevron-down"></i></button></div>
 <button class="icon" id="demo-grid" aria-pressed="true" title="显示或隐藏 XY 参考网格"><i data-lucide="grid-3x3"></i></button><hr><button class="icon" id="demo-fit" title="适应窗口"><i data-lucide="scan"></i></button><button class="icon" id="demo-plus" title="放大"><i data-lucide="zoom-in"></i></button><button class="icon" id="demo-minus" title="缩小"><i data-lucide="zoom-out"></i></button></div>
@@ -145,7 +154,7 @@
               <button type="button" class="icon" id="view-cell" title="显示或隐藏晶胞 · 右击设置尺寸与周期" aria-label="显示或隐藏晶胞 · 右击设置尺寸与周期"><i data-lucide="box-select"></i></button>
               <button class="icon" id="view-grid" title="显示或隐藏 XY 参考网格" aria-pressed="false"><i data-lucide="grid-3x3"></i></button>
               <button class="icon" id="save-image" title="保存结构图"><i data-lucide="camera"></i></button>
-              <button class="icon" id="view-full" title="展开或收起"><i data-lucide="maximize-2"></i></button></div></div>
+              <button class="icon" id="view-full" title="放大"><i data-lucide="maximize-2"></i></button></div></div>
             <div id="canvas-wrap"><div id="canvas"></div><div id="legend"></div>
             <div class="toolbar"><button type="button" class="icon" id="view-actions" title="选择、隐藏、颜色与晶胞设置" aria-label="选择、隐藏、颜色与晶胞设置"><i data-lucide="mouse-pointer-2"></i></button><button title="放大" id="zoom-in"><i data-lucide="plus"></i></button><button title="缩小" id="zoom-out"><i data-lucide="minus"></i></button>
             <button title="复位" id="reset-view"><i data-lucide="rotate-ccw"></i></button></div>
@@ -157,7 +166,7 @@
         </div>
         <div id="graph-home">
           <article id="graph-card" class="card">
-            <div class="card-head"><h2>计算曲线</h2><div class="row narrow"><select id="quantity" class="compact" aria-label="选择物理量"></select><button class="icon pop" data-pop="output" title="在新窗口看曲线"><i data-lucide="external-link"></i></button><button class="icon" id="graph-full" title="展开或收起"><i data-lucide="maximize-2"></i></button></div></div>
+            <div class="card-head"><h2>计算曲线</h2><div class="row narrow"><select id="quantity" class="compact" aria-label="选择物理量"></select><button class="icon pop" data-pop="output" title="在新窗口看曲线"><i data-lucide="external-link"></i></button><button class="icon" id="graph-full" title="放大"><i data-lucide="maximize-2"></i></button></div></div>
             <div id="plot-strip"><div id="graph-info"></div>
               <div class="plot-buttons">
                 <button type="button" class="icon" id="plot-studio" title="科研绘图与算例对比" aria-label="科研绘图"><i data-lucide="chart-no-axes-combined"></i></button>
@@ -185,9 +194,10 @@
   <section id="structure" class="page fullpage hide">
     <div class="headline"><div><h1>结构与轨迹</h1><div id="traj-src" class="meta"></div></div>
     <div class="row"><button class="btn" data-action="open-trajectory"><i data-lucide="folder-open"></i>打开结构</button><button class="btn" id="use-structure" title="将当前帧的原始坐标写到一份新输入">用于计算</button>
+    <button class="btn" id="structure-timeline"><i data-lucide="gallery-horizontal-end"></i>时间轴</button><button class="btn" id="structure-render"><i data-lucide="aperture"></i>渲染</button>
     <button class="btn" data-action="vmd">VMD <i data-lucide="arrow-up-right"></i></button>
     <button class="btn" data-action="ovito">OVITO <i data-lucide="arrow-up-right"></i></button>
-    <button class="btn icon" title="另选轨迹文件交给外部程序" data-action="visual"><i data-lucide="external-link"></i></button></div></div>
+    <button class="btn" title="另选轨迹文件交给外部程序" data-action="visual"><i data-lucide="arrow-up-right"></i><span class="t">其他文件</span></button></div></div>
     <div id="trajectory-info"></div><div id="big-view"></div><div class="help-line"><button class="link" popovertarget="gesture-guide"><i data-lucide="mouse"></i>视图操作</button><span id="traj-mode"></span></div>
     <div id="gesture-guide" popover>
       <div class="row"><h2>视图操作</h2><span class="push"></span><button class="icon" popovertarget="gesture-guide" popovertargetaction="hide" aria-label="关闭"><i data-lucide="x"></i></button></div>
@@ -196,9 +206,9 @@
     </div>
   </section>
   <section id="output" class="page fullpage hide">
-    <div class="headline"><div class="head-left"><h1>计算监控</h1><div id="monitor-src" class="meta"></div></div>
+    <div class="headline"><div class="head-left"><h1>曲线与日志</h1><div id="monitor-src" class="meta"></div></div>
     <div class="row"><button class="btn hide" data-detach title="只断开日志跟踪，后台计算继续运行"><i data-lucide="unplug"></i>断开监控</button><button class="btn" id="range-btn"><i data-lucide="timer"></i>步数范围</button><button class="btn" data-action="open-log"><i data-lucide="folder-open"></i>打开日志</button>
-    <button class="btn icon" title="导出 CSV" data-action="csv"><i data-lucide="download"></i></button></div></div>
+    <button class="btn" title="导出 CSV" data-action="csv"><i data-lucide="download"></i><span class="t">CSV</span></button></div></div>
     <div id="diagnostics"></div><div id="big-graph"></div><div id="big-log"></div>
   </section>
   <section id="input" class="page fullpage hide">
@@ -225,7 +235,7 @@
     <div id="v3-tray"></div>
   </section>
   <section id="jobs" class="page fullpage hide">
-    <div class="headline"><div><h1>计算任务</h1><div id="scan-scope" class="meta">Windows / WSL · 外部任务只读</div></div>
+    <div class="headline"><div><h1>任务</h1><div id="scan-scope" class="meta">Windows / WSL · 外部任务只读</div></div>
       <div class="row"><button class="btn" data-action="open-log"><i data-lucide="folder-open"></i>打开日志</button>
       <button class="btn" id="recovery-center"><i data-lucide="history"></i>恢复中心</button><button class="btn hide" id="resume-job" title="打开 CP2K 原生 .restart 输入文件"><i data-lucide="rotate-cw"></i>打开 RESTART</button><button class="btn primary" id="detect-jobs"><i data-lucide="radar"></i><span>检测计算</span></button></div>
     </div>
@@ -237,7 +247,7 @@
     <section class="task-section"><div class="task-strip"><h2>启动记录</h2><span>最近 30 项</span><button class="icon" id="refresh-jobs" title="刷新启动记录"><i data-lucide="refresh-cw"></i></button></div><div id="job-list"></div></section>
   </section>
   <section id="settings" class="page fullpage hide">
-    <div class="headline"><div><h1>设置</h1><div class="meta" id="version"></div></div><div class="row"><button class="btn" id="check-updates"><i data-lucide="refresh-cw"></i>检查更新</button><button class="btn" id="release-notes"><i data-lucide="history"></i>更新日志</button><button class="btn primary" id="save-settings"><i data-lucide="check"></i>保存设置</button></div></div>
+    <div class="headline"><div><h1>设置</h1><div class="meta" id="version"></div></div><div class="row"><button class="btn" id="check-updates"><i data-lucide="refresh-cw"></i>检查更新</button><button class="btn" id="release-notes"><i data-lucide="history"></i>更新日志</button><span id="settings-applied" class="v3-applied hide">改动立即生效</span><button class="btn primary" id="save-settings"><i data-lucide="check"></i>保存设置</button></div></div>
     <div class="card editor"><div class="edit-top"><div class="tabs" id="settings-tabs"><button data-settings="engine">计算引擎</button><button data-settings="ai">AI 接口</button><button data-settings="appearance">外观</button><button data-settings="visual">外部查看器</button><button data-settings="agents">智能体 · MCP</button></div></div><div id="setting-fields"></div></div>
   </section>
 </main>

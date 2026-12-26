@@ -114,7 +114,7 @@
 .v3 #frame-cards:not(.hide){display:flex;flex:none;overflow:auto;height:var(--wb-strip,84px);background:var(--panel);border-top:1px solid var(--l1);container-type:size}
 .v3 #project .frame-card{position:relative;flex:1 0 225px;min-width:225px;display:grid;grid-template:auto 1fr/minmax(118px,auto) minmax(0,1fr);justify-content:stretch;align-items:start;gap:2px 20px;padding:11px 18px 11px 16px;text-align:left;--c:var(--d-geo)}
 .v3 #project .frame-card[data-curve*=nergy]{--c:var(--d-energy)}
-.v3 #project .frame-card[data-curve=temperature],.v3 #project .frame-card[data-curve=secondsPerStep]{--c:var(--d-temp)}
+.v3 #project .frame-card:is([data-curve=temperature],[data-curve=secondsPerStep],[data-curve=timeFs]){--c:var(--d-temp)}
 .v3 #project .frame-card+.frame-card{border-left:1px solid var(--l1)}
 .v3 #project .frame-card:hover{background:var(--hover)}
 .v3 .frame-label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);grid-area:1/1}
@@ -366,7 +366,7 @@
 .v3 .watch-card{--t:var(--watch-tint);--tone:30%;position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--l2);border-radius:var(--r-card);background:color-mix(in srgb,var(--t) calc(var(--tone)*.09),var(--panel));contain:layout paint;container:card/inline-size}
 .v3 .watch-card{--c:var(--t)}
 :root[data-palette=frostlight] .v3 .watch-card{--c:oklch(from var(--t) .54 max(c,.13) h)}
-.v3 .watch-card.drag-over{outline:2px solid var(--accent);outline-offset:-2px}
+.v3 .watch-card.drag-over{box-shadow:inset 3px 0 var(--accent)}
 .v3 .watch-card-head{display:flex;align-items:center;gap:8px;height:40px;flex:none;padding:0 6px 0 14px;cursor:grab;user-select:none}
 .v3 .watch-card-head::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--c);flex:none}
 .v3 .watch-card-head strong{font:600 13px/1.4 var(--sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto;min-width:40px}

@@ -134,6 +134,10 @@ const StudioAppearance=(()=>{
       el('theme-new').onclick=()=>edit(false);
       for(const b of all('[data-filter]',dlg))b.onclick=()=>{filter=b.dataset.filter;grid();};
       grid();preview(staged);
+      if(dlg.open)focusTheme();
+    }
+    function focusTheme(){
+      (el('ct-name')||dlg.querySelector('.theme-tile[aria-pressed=true]')||el('theme-new')).focus();
     }
     function selected(){
       for(const b of all('[data-pref=theme]',dlg))b.setAttribute('aria-pressed',String(b.dataset.value===staged.theme));
@@ -159,7 +163,7 @@ const StudioAppearance=(()=>{
     }
     function grid(){
       for(const b of all('[data-filter]',dlg))b.setAttribute('aria-pressed',String(b.dataset.filter===filter));
-      const cards=names(staged).filter(({id})=>{
+      const cards=names(staged).sort((a,b)=>Number(!!find(b.id))-Number(!!find(a.id))).filter(({id})=>{
         if(filter==='mine')return !!find(id);
         if(filter==='classic')return Object.hasOwn(presets,id)&&!T.flagship.includes(id);
         return filter==='all'||resolve(select(staged,id)).pale===(filter==='light');
@@ -167,7 +171,7 @@ const StudioAppearance=(()=>{
       const host=el('theme-choices');
       host.innerHTML=cards.map(({id,name},i)=>{
         const s=select(staged,id);
-        const heading=filter==='all'&&(i===T.flagship.length?'经典':i===Object.keys(presets).length?'我的主题':'');
+        const heading=filter==='all'&&(i===0&&find(id)?'我的主题':i===staged.users.length+T.flagship.length?'经典':'');
         return (heading?'<h3 class="theme-group">'+heading+'</h3>':'')+'<button class="theme-tile" data-pref="theme" data-value="'+id+'">'+sample(s,true)+
           '<span><i class="theme-indicator" style="background:'+resolve(s).colors.accent+'"></i><b>'+esc(name)+'</b>'+icon('check')+'</span></button>';
       }).join('')||'<div class="theme-empty">'+icon('palette')+'<b>还没有个人主题</b><span>从当前配色开始，保存后就能在这里找到。</span>'+button('theme-first','自定义配色',true)+'</div>';
@@ -242,13 +246,14 @@ const StudioAppearance=(()=>{
       };
       el('theme-save').onclick=()=>{update();if(!el('theme-save').disabled)commit(getPreview());};
       update();
+      if(dlg.open)focusTheme();
     }
     dlg.onclose=()=>{
       if(frame)cancelAnimationFrame(frame);dlg.remove();
       if(editor===dlg){editor=null;apply();sync();}
     };
     if(mode==='edit')edit(false);else collection();
-    dlg.showModal();
+    dlg.showModal();focusTheme();
   }
   function render(){
     $('setting-fields').innerHTML=`<section id="appearance-editor">

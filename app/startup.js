@@ -61,6 +61,8 @@ function setup(){
   on('copy-log',async()=>{await navigator.clipboard.writeText(logText.trimEnd().split(/\r?\n/).slice(-280).join('\n'));toast('日志片段已复制。');});
   on('open-menu',()=>showOpenMenu($('open-options').classList.contains('hide')));
   on('ai-toggle',()=>setAssistant($('layout').classList.contains('collapsed'),true));
+  on('structure-timeline',()=>StudioTimeline.open());
+  on('structure-render',()=>StudioRender.open());
   on('open-graphs',()=>StudioGraphs.open());
   on('open-trajectory-analysis',()=>openTrajectoryAnalysis());
   on('open-compare',()=>StudioGraphs.compare());

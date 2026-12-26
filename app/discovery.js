@@ -184,16 +184,28 @@ async function detectComputations(){
   }
 }
 
+function paintNoScan(){
+  const where=StudioRemote.active()?'服务器上当前账户的作业':'本机 Windows 和 WSL 里正在运行的计算';
+  const list=$('detected-list');
+  list.innerHTML='<div class="v3-empty"><h3>还没有检测过计算</h3><p>检测会查找'+where+'，只读取信息，不影响它们运行。</p><div class="row"></div></div>';
+  for(const [glyph,title,id] of [['radar','检测计算','detect-jobs'],['history','恢复中心','recovery-center'],['plus','新建计算']]){
+    const b=document.createElement('button');b.className=id==='detect-jobs'?'btn primary':'btn';
+    b.innerHTML=icon(glyph)+title;b.onclick=wrap(()=>id?$(id).click():newCalculation());
+    list.querySelector('.row').append(b);
+  }
+  icons();
+}
 function mountDiscovery(){
   if(api.browserPreview){
     $('scan-scope').textContent='请使用桌面版检测本机计算。网页预览支持手动打开日志。';
     return;
   }
+  paintNoScan();
   if($('detected-files'))on('detected-files',showDetectedFiles);
   on('detect-top',detectComputations);on('detect-jobs',detectComputations);
   $('detected-list').onclick=wrap(async e=>{
     const button=e.target.closest('button');
-    if(!button||detecting)return;
+    if(!button||detecting||!scanResult)return;
     const job=scanResult.jobs[Number(button.closest('[data-scan]').dataset.scan)];
     button.disabled=true;
     try{

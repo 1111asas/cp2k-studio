@@ -371,7 +371,7 @@ async function previewExample(){
   on('demo-focus',()=>{
     const expanded=$('project').classList.toggle('focus-view');
     const button=$('demo-focus');button.setAttribute('aria-pressed',String(expanded));
-    button.innerHTML=icon(expanded?'minimize-2':'maximize-2')+'<span class="t">'+(expanded?'还原':'专注')+'</span>';button.title=expanded?'显示工程栏':'展开视图，保留对话栏';icons();
+    button.innerHTML=icon(expanded?'minimize-2':'maximize-2')+'<span class="t">'+(expanded?'还原':'放大')+'</span>';button.title=expanded?'还原':'放大';icons();
   });
   if(page==='project')paintLibrary();
 }

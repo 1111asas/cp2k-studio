@@ -70,17 +70,36 @@ const StudioRenderGate=(typeof window!=='undefined'?window:globalThis).StudioRen
 const states={loaded:'已载入',completed:'已完成',running:'计算中',pending:'准备中',failed:'已出错',stopped:'已停止',idle:'等待数据'};
 const on=(selector,fn)=>$(selector).addEventListener('click',wrap(fn));
 function displayError(e){return String(e?.message||e).replace(/^Error invoking remote method '[^']+': (?:Error: )?/,'');}
-function toast(text,duration=3500){
+function toast(text,duration=3500,action){
   const el=$('toast');el.textContent=text;show(el,true);clearTimeout(toastId);
+  if(action){
+    const b=document.createElement('button');b.type='button';b.textContent=action.label;
+    b.onclick=wrap(()=>{clearTimeout(toastId);show(el,false);el.replaceChildren();return action.run();});el.append(b);
+  }
   toastId=setTimeout(()=>show(el,false),duration);
 }
-function wrap(fn){return async function(...args){try{return await fn.apply(this,args);}catch(e){console.error(e);if($('dialog').open){
-  let error=$('dialog-error');if(!error){error=document.createElement('div');error.className='flash error';error.id='dialog-error';$('dialog-body').append(error);}error.textContent=displayError(e);
-}else toast(displayError(e),6000);}};}
+function wrap(fn){return async function(...args){
+  const b=this instanceof HTMLButtonElement?this:null;
+  if(b?.ariaBusy==='true')return;
+  let pending=false;
+  try{
+    const result=fn.apply(this,args);
+    if(b&&result?.then){pending=true;b.setAttribute('aria-busy','true');}
+    return await result;
+  }catch(e){
+    console.error(e);
+    if(!$('dialog').open)return toast(displayError(e),6000);
+    let error=$('dialog-error');
+    if(!error){
+      error=document.createElement('div');error.className='flash error';error.id='dialog-error';error.role='alert';$('dialog-body').append(error);
+    }
+    error.textContent=displayError(e);error.scrollIntoView({block:'nearest'});
+  }finally{if(pending)b.removeAttribute('aria-busy');}
+};}
 function modal(title,markup,actions){
   const dlg=$('dialog');$('dialog-title').textContent=title;$('dialog-body').innerHTML=markup;$('dialog-actions').replaceChildren();
   for(const [label,callback,primary] of actions){
-    const b=document.createElement('button');b.className='btn'+(primary?' primary':'');b.textContent=label;
+    const b=document.createElement('button');b.className='btn'+(primary==='danger'?' danger':primary?' primary':'');b.textContent=label;
     b.onclick=wrap(async()=>{b.disabled=true;try{if(callback && await callback()===false)return;if(b.isConnected)dlg.close();}finally{b.disabled=false;}});$('dialog-actions').append(b);
   }
   icons();if(!dlg.open)dlg.showModal();
@@ -494,7 +513,7 @@ async function loadJobs(limit=30){
     if(j.status.state!=='running'&&!(j.remoteId&&j.status.state==='pending'))continue;
     const stop=document.createElement('button');stop.className='link';
     stop.disabled=!!j.stopRequested;stop.textContent=j.stopRequested?'已请求停止':'请求停止';
-    stop.onclick=()=>modal('请求停止 '+j.project+'？',j.runType==='MD'?'将写入项目的 .EXIT_MD 文件，等待内核在核步边界响应。':'将写入项目的 .EXIT 文件，等待内核响应。',[['取消'],['请求停止',async()=>{const flag=await api.stop(j.file);toast('已写入 '+flag);await loadJobs();},true]]);
+    stop.onclick=()=>modal('请求停止 '+j.project+'？',j.runType==='MD'?'将写入项目的 .EXIT_MD 文件，等待内核在核步边界响应。':'将写入项目的 .EXIT 文件，等待内核响应。',[['取消'],['请求停止',async()=>{const flag=await api.stop(j.file);toast('已写入 '+flag);await loadJobs();},'danger']]);
     if(j.remoteId){stop.textContent=j.stopRequested?'已请求停止':'停止计算';stop.onclick=wrap(()=>StudioRemote.stop(j));}
     el.lastElementChild.append(stop);
   }

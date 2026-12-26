@@ -23,6 +23,8 @@ function renderSettings(){
   if(!formSettings)formSettings=aiForm();
   $('version').textContent='CP2K Studio '+settings.version+'   ·   Windows x64';
   all('[data-settings]').forEach(b=>b.classList.toggle('active',b.dataset.settings===settingsTab));
+  show($('save-settings'),!['appearance','agents'].includes(settingsTab));
+  show($('settings-applied'),settingsTab==='appearance');
   if(settingsTab==='agents')return renderAgentSettings();
   if(settingsTab==='appearance')return StudioAppearance.render();
   const ai=settingsTab==='ai',c=ai?formSettings.ai:formSettings;

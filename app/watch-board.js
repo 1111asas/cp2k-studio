@@ -46,6 +46,15 @@ window.StudioBoard=(()=>{
     if(value){draw();for(const id of hosts.keys())queue(id);}
     else{pending.clear();cancelAnimationFrame(scheduled);scheduled=0;}
   }
+  async function removeViews(remaining){
+    const before=ui.items;
+    await save(remaining);
+    toast('已移除视图',6000,{label:'撤销',run:()=>{
+      const items=ui.items.slice();
+      before.forEach((c,i)=>{if(!remaining.some(x=>x.id===c.id)&&!items.some(x=>x.id===c.id))items.splice(i,0,c);});
+      return save(items);
+    }});
+  }
   function maximize(c){
     focus=focus===c.id?'':c.id;draw();updateVisibility();
   }
@@ -54,7 +63,7 @@ window.StudioBoard=(()=>{
     const changes={};
     modal('卡片配色','<div class="mb-settings"><div class="mb-swatches">'+colors.map(k=>'<button data-tone="'+k+'" style="background:'+k+'" aria-label="'+k+'"></button>').join('')+'</div>'+
       '<label>自定义颜色 <input type="color" id="mb-color" value="'+(c.tint||colors[0])+'"></label><label>着色强度 <input type="range" min="0" max="100" id="mb-alpha" value="'+c.alpha+'"></label></div>',
-      [['取消'],['恢复默认',()=>patch(c,{tint:'',alpha:30})],['应用',()=>patch(c,changes),true]]);
+      [['取消'],['恢复默认',()=>patch(c,{tint:'',alpha:30})],['应用',()=>Object.keys(changes).length?patch(c,changes):undefined,true]]);
     $('mb-color').oninput=e=>changes.tint=e.target.value;
     $('mb-alpha').oninput=e=>changes.alpha=+e.target.value;
     for(const b of all('[data-tone]',$('dialog-body')))b.onclick=()=>changes.tint=$('mb-color').value=b.dataset.tone;
@@ -69,8 +78,8 @@ window.StudioBoard=(()=>{
   function menu(c,x,y){
     const opts=[{choices:kindChoices(c)},['settings-2','编辑来源和视图',()=>edit(c)],['palette','配色与强度',()=>style(c)],
       ['copy','复制视图',()=>save([...ui.items,{...c,id:idOf()}])],['refresh-cw','立即刷新',()=>call('refresh',{id:c.id})],
-      null,['maximize-2',focus?'还原布局':'放大查看',()=>maximize(c)],['external-link','弹出独立窗口',()=>popup(c)],
-      ['eye-off','隐藏',()=>patch(c,{hidden:true})],['x','移除视图',()=>save(ui.items.filter(x=>x.id!==c.id)),{danger:true}]];
+      null,[focus?'minimize-2':'maximize-2',focus?'还原':'放大',()=>maximize(c)],['external-link','弹出独立窗口',()=>popup(c)],
+      ['eye-off','隐藏',()=>patch(c,{hidden:true})],['x','移除视图',()=>removeViews(ui.items.filter(x=>x.id!==c.id)),{danger:true}]];
     StudioWorkbench.menu(x,y,opts,{title:label(c),target:hosts.get(c.id).el});
   }
   function tile(c,signature){
@@ -82,7 +91,7 @@ window.StudioBoard=(()=>{
       '<span class="watch-source"><span>'+esc(location)+'</span>'+esc(name)+'</span><span class="push"></span>'+
       '<button type="button" class="v3-kind" aria-haspopup="menu" title="切换这个视图显示的内容">'+kinds[c.kind]+icon('chevron-down')+'</button>'+
       (metric?'<select class="v3-metric" aria-label="曲线指标">'+WatchViews.options(quantities,c.metric,feeds.get(c.key)?.available)+'</select>':'')+
-      btn('pop','弹出独立窗口','external-link')+btn('max',focus?'还原布局':'放大查看',focus?'minimize-2':'maximize-2')+btn('more','视图设置','ellipsis')+'</header>'+
+      btn('pop','弹出独立窗口','external-link')+btn('max',focus?'还原':'放大',focus?'minimize-2':'maximize-2')+btn('more','视图设置','ellipsis')+'</header>'+
       '<div class="watch-card-body"></div><footer class="watch-card-foot"></footer><span class="watch-resize" title="拖动调整大小"></span>';
     const q=k=>el.querySelector('.watch-'+k),h=q('card-head');
     h.title=[label(c),location,s.name].filter(Boolean).join(' · ');
@@ -104,7 +113,7 @@ window.StudioBoard=(()=>{
       e.preventDefault();e.stopPropagation();
       const a=ui.items.slice(),i=a.findIndex(v=>v.id===from),j=a.findIndex(v=>v.id===c.id);
       if(i<0||i===j)return;
-      [a[i],a[j]]=[a[j],a[i]];return save(a);
+      a.splice(j,0,...a.splice(i,1));return save(a);
     });
     const grip=q('resize');let drag;
     grip.onpointerdown=e=>{
@@ -208,7 +217,7 @@ window.StudioBoard=(()=>{
     modal('管理视图','<div id="mb-manager">'+(rows||'还没有视图')+'</div>',[['取消'],['全部显示',restoreAll],['应用',()=>{
       const a=ui.items.filter(c=>$('mb-manager').querySelector('[data-remove="'+c.id+'"]')).map(c=>{
         const b=document.querySelector('[data-show="'+c.id+'"]');return b?{...c,hidden:!b.checked}:c;
-      });return save(a);
+      });return a.length===ui.items.length?save(a):removeViews(a);
     },true]]);
     for(const b of all('[data-remove]',$('mb-manager')))b.onclick=()=>b.closest('.mb-manager').remove();
     for(const b of all('[data-dock]'))b.onclick=wrap(async()=>{await call('dock',{id:b.dataset.dock});$('dialog').close();});
@@ -217,8 +226,9 @@ window.StudioBoard=(()=>{
   function wireTabs(change){
     for(const b of all('[data-source-tab]',$('dialog-body')))b.onclick=wrap(()=>change(+b.dataset.sourceTab));
   }
-  async function pick(mode=0){
+  async function pick(mode){
     let catalog=await call('detected'),history=[],picked=new Set(),busy=false;
+    mode??=catalog.rows.length?0:1;
     const field=(label,body)=>'<label class="field"><span>'+label+'</span>'+body+'</label>';
     const selector=(id,a)=>'<select id="mb-'+id+'">'+choices(a)+'</select>';
     const stateNames={running:'运行中',pending:'排队中',missing:'本次未检出',failed:'异常退出',stopped:'已停止',completed:'已完成',unknown:'待确认',candidate:'候选日志',unlinked:'未关联日志'};

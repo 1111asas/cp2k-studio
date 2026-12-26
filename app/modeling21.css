@@ -118,11 +118,9 @@
 @container drawstage (max-width:600px){
   #modeling .m23-tools .btn{padding:0 7px;min-width:29px}
   #modeling .m23-tools{padding:6px 9px;gap:3px}
-  #modeling .m23-tools .btn span{display:none}
-  #modeling .m23-tools .btn[aria-pressed=true] span{display:inline}
 }
 @container drawstage (max-width:410px){
-  #modeling .m23-tools .btn[aria-pressed=true] span,#modeling .m23-divider{display:none}
+  #modeling .m23-divider{display:none}
   #modeling .m23-tools .btn{min-width:25px;padding:0 4px}
   #modeling .m21-stagehead,#modeling .m21-foot{padding:6px 9px}
 }
@@ -137,8 +135,4 @@
 .m222-hydrogen summary{cursor:pointer;list-style-position:inside}
 .m222-hydrogen .m21-proposal{max-height:125px}
 #modeling .m23-tools .m222-h-trigger{color:var(--accent)}
-@container drawstage (max-width:680px){
-  #modeling .m23-tools .btn:not([aria-pressed=true]):not(.m222-h-trigger) span{display:none}
-  #modeling .m23-tools .m222-h-trigger span{display:inline}
-}
 }

@@ -14,7 +14,6 @@
 .agent-client .link{margin-left:6px}
 .agent-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-block:6px 14px}
 .studio-suggestion{max-width:100%;margin-top:8px;white-space:normal;height:auto;padding:7px;overflow-wrap:anywhere}
-#settings:has([data-settings=agents].active) #save-settings{visibility:hidden}
 .agent-config .flash{overflow-wrap:anywhere}
 @container(max-width:760px){.agent-client>div{flex-basis:100%}.agent-client .btn{height:26px}}
 }
