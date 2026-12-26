@@ -6,6 +6,7 @@ const Engine=require('./engine.cjs'), AI=require('./ai.cjs');
 const {registerDocuments}=require('./documents.cjs');
 const Preflight=require('./preflight.cjs');
 const Live=require('./live-trajectory.cjs');
+const Perf=require('./performance.cjs');
 const panels=new Map();
 const owner=()=>BrowserWindow.getFocusedWindow()||win;
 const root=__dirname;
@@ -166,12 +167,15 @@ function handler(name,fn) {
 function trusted(e){return (e.sender===win?.webContents||panels.has(e.sender.id))&&e.senderFrame===e.sender.mainFrame;}
 function protect(w){
   w.setMenu(null);
-  const reportWindowVisibility=hidden=>{
-    if(!w.isDestroyed()&&!w.webContents.isDestroyed())
+  const timing=Perf.attach(w,dialog);
+  const reportWindowVisibility=(hidden,event)=>{
+    if(!w.isDestroyed()&&!w.webContents.isDestroyed()){
+      timing(hidden,event);
       w.webContents.send('workspace-message',{type:'window-visibility',hidden:!!hidden});
+    }
   };
-  for(const event of ['minimize','hide'])w.on(event,()=>reportWindowVisibility(true));
-  for(const event of ['restore','show'])w.on(event,()=>reportWindowVisibility(false));
+  for(const event of ['minimize','hide'])w.on(event,()=>reportWindowVisibility(true,event));
+  for(const event of ['restore','show'])w.on(event,()=>reportWindowVisibility(false,event));
   w.webContents.on('will-navigate',e=>e.preventDefault());
   w.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   w.webContents.session.setPermissionRequestHandler((_wc,_permission,callback)=>callback(false));
@@ -374,6 +378,7 @@ function register() {
   ipcMain.handle('cancelChat',e=>{if(trusted(e))requests.get(e.sender)?.abort();});
 }
 app.whenReady().then(async()=>{
+  Perf.start(require('electron').powerMonitor);
   configFile=path.join(app.getPath('userData'),'settings.json');
   prefs={...defaults};
   if(fs.existsSync(configFile)) {try{Object.assign(prefs,JSON.parse(fs.readFileSync(configFile,'utf8')));}catch{dialog.showErrorBox('配置读取失败','请检查 '+configFile);}}

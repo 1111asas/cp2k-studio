@@ -41,8 +41,10 @@ const StudioRenderGate=(typeof window!=='undefined'?window:globalThis).StudioRen
       if(typeof window!=='undefined'&&typeof Event==='function')window.dispatchEvent(new Event('resize'));
     }
     if(typeof window!=='undefined'&&window.requestAnimationFrame){
-      window.requestAnimationFrame(()=>{if(id===ticket)setTimeout(wake,0);});
-      setTimeout(wake,40);
+      window.requestAnimationFrame(()=>{
+        if(id===ticket)window.requestAnimationFrame(()=>{if(id===ticket)setTimeout(wake,0);});
+      });
+      setTimeout(wake,60);
     }else setTimeout(wake,0);
   }
   function performanceNow(){return typeof performance!=='undefined'?performance.now():Date.now();}
@@ -359,18 +361,20 @@ async function observe(file,opts={},keep=false){
   let position={offset:0},energyPosition={offset:0},oldState;
   chartKey='energy';logText='';source.recentOnly=false;
   snap=CPMonitor.create(options).snapshot();refresh();go('overview');publishContext();
-  let liveVersion='',trajectoryWarning=false,timer,again=false;
+  let liveVersion='',trajectoryWarning=false,timer,again=false,check;
   const autoFrames=()=>!trajectory||trajectory.managed||trajectory.awaitingPositions;
   const later=ms=>{timer=setTimeout(poll,ms);};
   const resume=()=>{
     if(key!==watchId)return;
+    check??=Promise.withResolvers();
+    window.StudioPerf?.track(check.promise);
     if(!timer){again=true;return;}
     clearTimeout(timer);later(0);
   };
   resumeWatch=resume;
   async function poll(){
     timer=null;
-    if(key!==watchId){reader.close();return;}
+    if(key!==watchId){reader.close();check?.resolve(false);return;}
     try{
       const energy=file.detected?.energy;
       const [p,status,extra]=await Promise.all([api.watch(file.file,{...position,bytes:true}),file.state?api.progress(file.file):null,
@@ -416,15 +420,18 @@ async function observe(file,opts={},keep=false){
           if(key===watchId&&!trajectoryWarning){trajectoryWarning=true;toast('位置轨迹 · '+displayError(e),5000);}
         }
       }
+      if(!more&&!extraMore&&(!again||done)){check?.resolve(!p.missing&&(!energy||!!extra&&!extra.missing));check=null;}
       if(!done)later(again?0:more||extraMore?10:1900);
     }catch(e){
       if(key===watchId){
+        check?.resolve(false);check=null;
         if(!source.unavailable){source.unavailable=true;refresh();toast(displayError(e),5000);}
         later(5000);
       }
     }finally{
       again=false;
       if(!timer||key!==watchId){
+        check?.resolve(false);
         reader.close();
         if(resumeWatch===resume)resumeWatch=null;
       }

@@ -83,3 +83,33 @@ test('a split UTF-8 character survives the poll boundary and a partial detected 
   assert.equal(result.tail,'MD| Step number 88\n');assert.ok(result.recent);
   assert.equal(result.snap.step,88);
 });
+
+test('return timestamps are window-local and bounded, including occlusion and incomplete updates',()=>{
+  const log=require('../performance.cjs').recorder(3),a=log.window(1),b=log.window(2);
+  a.visibility(true,'minimize',1);a.visibility(false,'restore',2);a.visibility(false,'show',3);
+  b.mark('visible',4);a.mark('visible',5);a.mark('frame',6);b.mark('frame',7);
+  a.mark('input',10);a.mark('input',11);b.mark('unavailable',12);b.mark('secret',13);
+  a.mark('caughtUp',14);
+  const [first,second]=log.snapshot().entries;
+  assert.deepEqual(first,{kind:'return',window:1,reason:'restore',main:2,visible:5,frame:6,input:10,caughtUp:14});
+  assert.equal(second.reason,'visibility');assert.equal(second.frame,7);assert.equal(second.unavailable,12);
+  assert.equal(second.secret,undefined);
+  log.stall(20,51);log.stall(100,65);
+  assert.deepEqual(log.snapshot().entries.map(x=>x.window||x.ms),[2,51,65]);
+});
+test('a return waits for the final chunk and an obsolete check settles on unsubscribe',async t=>{
+  const {createHub}=require('../watch-hub.cjs'),key='log',chunks=['1 1 1 1 ','1 1 1\n'];
+  let count=0;
+  const hub=createHub({block:async(_,file,start)=>{
+    const buf=Buffer.from(chunks[count++]||'');
+    return {start,id:'test',size:chunks.join('').length,buf};
+  },send(){}});
+  t.after(()=>hub.close());
+  const sources=new Map([[key,{key,log:'test.ener'}]]);
+  hub.sync(sources,[{key,kind:'curve',seconds:60}]);
+  const keepAlive=setTimeout(()=>{},5000);t.after(()=>clearTimeout(keepAlive));
+  assert.equal(await hub.check([key,key]),true);assert.equal(count,2);
+  const pending=hub.check([key]);
+  hub.sync(sources,[]);
+  assert.equal(await pending,false);
+});
