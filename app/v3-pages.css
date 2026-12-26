@@ -112,7 +112,14 @@
 .v3 .transport-row .push{display:none}
 
 .v3 #frame-cards:not(.hide){display:flex;flex:none;overflow:auto;height:var(--wb-strip,84px);background:var(--panel);border-top:1px solid var(--l1);container-type:size}
-.v3 #project .frame-card{position:relative;flex:1 0 225px;min-width:225px;display:grid;grid-template:auto 1fr/minmax(118px,auto) minmax(0,1fr);justify-content:stretch;align-items:start;gap:2px 20px;padding:11px 18px 11px 16px;text-align:left;--c:var(--d-geo)}
+.v3 #project .frame-card{position:relative;flex:1 1 0;min-width:min-content;display:grid;grid-template:1fr auto auto 1fr/minmax(max-content,118px) minmax(0,1fr);gap:2px 0;padding:7px clamp(8px,6cqw / sibling-count(),16px);font-size:clamp(16px,10cqw / sibling-count(),22px);text-align:left;--c:var(--d-geo)}
+.v3 #project .frame-label{grid-row:2}
+.v3 #project .frame-value{grid-row:3}
+.v3 #project .frame-card:not(.wb-custom) .frame-value strong{font-size:inherit}
+.v3 #project .frame-line{grid-row:1/-1;container:trend/inline-size;margin-left:clamp(10px,12%,20px)}
+@container trend (width < 36px){
+  .v3 .frame-line svg,.v3 .frame-line::before,.v3 .frame-line::after{display:none}
+}
 .v3 :is(#project,#dialog) .frame-card[data-curve*=nergy]{--c:var(--d-energy)}
 .v3 :is(#project,#dialog) .frame-card:is([data-curve=temperature],[data-curve=secondsPerStep],[data-curve=timeFs]){--c:var(--d-temp)}
 .v3 #project .frame-card+.frame-card{border-left:1px solid var(--l1)}
