@@ -8,7 +8,8 @@ window.StudioPerf=(()=>{
       requestAnimationFrame(()=>drawDone(row));return;
     }
     row.finished=true;
-    bridge.timing(row.failed?'unavailable':'caughtUp',Date.now());
+    const viewOnly=document.body.classList.contains('detached')||!window.StudioRenderGate&&!window.watchBoard;
+    bridge.timing(row.failed?'unavailable':viewOnly?'viewReady':'caughtUp',Date.now());
   }
   function track(promise){
     const row=active;
@@ -47,7 +48,7 @@ window.StudioPerf=(()=>{
     window.addEventListener('studio-resume',begin);
     document.addEventListener('visibilitychange',()=>{
       if(document.hidden){active=null;earlyInput=null;}
-      else if(window.watchBoard)begin();
+      else if(!window.StudioRenderGate)begin();
     });
     bridge.onWake(()=>{
       if(document.hidden)return;

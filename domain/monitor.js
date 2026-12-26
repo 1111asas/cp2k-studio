@@ -260,11 +260,11 @@
     return api;
   }
   function stream(options) {
-    let log,energy,decoder,energyDecoder,tail,skipPartial,recent;
+    let log,energy,decoder,energyDecoder,tail,skipPartial,recent,initial;
     const text=(d,chunk)=>typeof chunk==='string'?chunk:d.decode(chunk,{stream:true});
     return ({block,extra,done,publish,detected})=>{
       if(!log||block.reset){
-        log=create(options);decoder=new TextDecoder();tail='';recent=skipPartial=false;
+        log=create(options);decoder=new TextDecoder();tail='';recent=skipPartial=false;initial=true;
       }
       if(extra&&!extra.missing){
         if(!energy||extra.reset){energy=create({...options,format:'ener'});energyDecoder=new TextDecoder();}
@@ -277,7 +277,7 @@
           const i=chunk.indexOf('\n');skipPartial=i<0;chunk=skipPartial?'':chunk.slice(i+1);
         }
         log.feed(chunk);tail=(tail+chunk).slice(-75000);
-        if(detected&&!recent&&block.size>32*1024**2&&block.size-block.offset>5*1024**2){
+        if(initial&&detected&&!recent&&block.size>32*1024**2&&block.size-block.offset>5*1024**2){
           const header=log.snapshot();
           if(header.startStep!=null){
             recent=skipPartial=true;tail='';decoder=new TextDecoder();
@@ -286,9 +286,11 @@
           }
         }
       }
+      if(!block.missing&&block.offset>=block.size)initial=false;
       if(!publish)return {seek};
       if(done){
         const end=decoder.decode();if(end){log.feed(end);tail=(tail+end).slice(-75000);}
+        if(energy)energy.feed(energyDecoder.decode()).flush();
       }
       return {seek,recent,tail,snap:done?log.end(done):log.snapshot(),energy:energy?.snapshot()};
     };

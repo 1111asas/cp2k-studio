@@ -78,12 +78,11 @@ function createHub({block,send,sample,readers=parsePool()}){
     let offset=r.start+r.buf.length,chunk=r.buf;
     if(reset)f.data.recent=false;
     // Keep the header (run type, step baseline) plus a bounded tail for long runs.
-    if(r.size-offset>2*1024*KiB){
+    if(reset&&r.size-offset>2*1024*KiB){
       const tail=await block(src,src.log,r.size-1024*KiB,1024*KiB,r.id);
       if(tail.id!==r.id||tail.start!==r.size-1024*KiB)throw Error('文件已更换，正在重新读取。');
       const first=tail.buf.indexOf(10),body=tail.buf.subarray(first<0?tail.buf.length:first+1);
-      chunk=reset?Buffer.concat([r.buf.subarray(0,r.buf.lastIndexOf(10)+1),body]):body;
-      f.decoder=null;
+      chunk=Buffer.concat([r.buf.subarray(0,r.buf.lastIndexOf(10)+1),body]);
       f.data.recent=true;offset=tail.start+tail.buf.length;
     }
     const options={format:/\.ener$/i.test(src.log)?'ener':'out',runType:src.runType,startStep:src.startStep,totalSteps:src.totalSteps};
@@ -117,7 +116,7 @@ function createHub({block,send,sample,readers=parsePool()}){
         if(changed||!f.sent)f.data.revision=++seq;
         f.sent=true;emit(f);
       }
-      if(!more&&!f.again)settle(f,!f.data.error&&!f.data.frameNote);
+      if(!more&&!f.again)settle(f,!f.data.error&&(!f.data.frameNote||!f.wants.some(w=>w.kind==='structure')));
       const delay=f.again?0:more?65:f.src.sample?null:f.failed?Math.min(45000,2500*2**Math.min(f.failed,4)):f.period;
       f.again=f.force=false;
       if(delay!==null)schedule(f,delay);

@@ -351,7 +351,6 @@ function monitorReader(options){
   return {read,close:()=>worker?.terminate()};
 }
 let resumeWatch;
-window.addEventListener('studio-resume',()=>resumeWatch?.());
 async function observe(file,opts={},keep=false){
   const key=++watchId;
   source={...file,project:file.project||file.name,observed:!file.state,opts};
@@ -405,6 +404,7 @@ async function observe(file,opts={},keep=false){
         }
       }
       const live=source.live;
+      let frameRead=true;
       if(live&&autoFrames()&&!more){
         try{
           const update=await api.watchTrajectory(file.file,liveVersion,file.detected?live:null);
@@ -417,10 +417,13 @@ async function observe(file,opts={},keep=false){
             updateManagedFrames(update);liveVersion=update.version;
           }
         }catch(e){
+          frameRead=false;
           if(key===watchId&&!trajectoryWarning){trajectoryWarning=true;toast('位置轨迹 · '+displayError(e),5000);}
         }
       }
-      if(!more&&!extraMore&&(!again||done)){check?.resolve(!p.missing&&(!energy||!!extra&&!extra.missing));check=null;}
+      if(!more&&!extraMore&&(!again||done)){
+        check?.resolve(frameRead&&!p.missing&&(!energy||!!extra&&!extra.missing));check=null;
+      }
       if(!done)later(again?0:more||extraMore?10:1900);
     }catch(e){
       if(key===watchId){

@@ -22,7 +22,7 @@ function recorder(limit=128){
       if(key==='visible'){
         current=pending||begin('visibility',Date.now());
         current.visible=at;pending=null;
-      }else if(current&&['frame','input','feedback','caughtUp','unavailable'].includes(key)){
+      }else if(current&&['frame','input','feedback','caughtUp','viewReady','unavailable'].includes(key)){
         current[key]??=at;
       }
     }

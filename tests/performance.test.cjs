@@ -113,3 +113,45 @@ test('a return waits for the final chunk and an obsolete check settles on unsubs
   hub.sync(sources,[]);
   assert.equal(await pending,false);
 });
+
+test('cancelling before SSH ready aborts the transport and rejects a late host prompt',async t=>{
+  const userDir=fs.mkdtempSync(path.join(os.tmpdir(),'studio-handshake-'));
+  let verify,prompted=false;
+  const connector=(_p,_secret,check,signal)=>new Promise((_,reject)=>{
+    verify=check;signal.addEventListener('abort',()=>reject(signal.reason),{once:true});
+  });
+  const remote=createRemote({userDir,connector,dialog:{showMessageBox(){prompted=true;}}});
+  t.after(()=>{remote.close();fs.rmSync(userDir,{recursive:true,force:true});});
+  const p={id:randomUUID(),host:'127.0.0.1',user:'bench',auth:'password'};
+  const request=remote.action('connectFast',p);
+  await remote.action('cancelConnect',p);
+  await assert.rejects(request,{name:'AbortError'});
+  await assert.rejects(verify(p,'fake'),{name:'AbortError'});
+  assert.equal(prompted,false);
+});
+test('completed sidecar flushes the last row and a large append stays contiguous',()=>{
+  const read=monitor.stream({format:'out'});
+  read({block:{chunk:'MD| Step number 1',size:17,offset:17},publish:true,detected:true});
+  const result=read({block:{chunk:'23\n',size:60*1024**2,offset:20},extra:{chunk:'123 1 0.25 300 -20 -19.8 1'},publish:true,detected:true,done:'completed'});
+  assert.equal(result.seek,undefined);assert.equal(result.snap.step,123);assert.equal(result.energy.step,123);
+});
+test('board consumes all appended blocks after a hidden partial line, including UTF-8 splits',async t=>{
+  const {createHub}=require('../watch-hub.cjs');
+  const key='log',sources=new Map([[key,{key,log:'md.out'}]]),views=[{key,kind:'log',seconds:60}];
+  let file=Buffer.from('MD| Step number 1\nMD| Step number 2'),data;
+  const offsets=[];
+  const hub=createHub({block:async(_,f,start,n)=>{
+    offsets.push(start);
+    return {id:'file',start,size:file.length,buf:file.subarray(start,start+n)};
+  },send:(_,d)=>data=d});
+  t.after(()=>hub.close());
+  const keepAlive=setTimeout(()=>{},5000);t.after(()=>clearTimeout(keepAlive));
+  hub.sync(sources,views);await hub.check([key]);hub.sync(sources,[]);
+  const start=file.length;
+  file=Buffer.concat([file,Buffer.from('3\n'+' '.repeat(3*1024**2-3).replace(/ {1024}/g,s=>s.slice(1)+'\n')+'温度\nMD| Step number 24\n')]);
+  hub.sync(sources,views);assert.equal(await hub.check([key]),true);
+  assert.equal(offsets[1],start);
+  for(let i=2;i<offsets.length;i++)assert.equal(offsets[i]-offsets[i-1],256*1024);
+  assert.equal(hub.inspect()[0].offset,file.length);
+  assert.equal(data.snap.step,24);assert.match(data.log,/温度/);assert.equal(data.recent,false);
+});
