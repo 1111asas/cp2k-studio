@@ -1,16 +1,24 @@
 'use strict';
+const assistantWidth=matchMedia('(min-width: 1440px)');
+function defaultAssistant(){setAssistant(assistantWidth.matches);}
 function setAssistant(open,save=false){
   $('layout').classList.toggle('collapsed',!open);
   $('ai-toggle').classList.toggle('active',open);
   $('ai-toggle').setAttribute('aria-expanded',String(open));
-  if(save)try{localStorage.setItem('cp2k.assistant.open',open?'1':'0');}catch{}
+  if(save){
+    assistantWidth.removeEventListener('change',defaultAssistant);
+    try{localStorage.setItem('cp2k.assistant.open',open?'1':'0');}catch{}
+  }
 }
 function showOpenMenu(open){
   show($('open-options'),open);
   $('open-menu').setAttribute('aria-expanded',String(open));
 }
 function setup(){
-  setAssistant(isPanel||StudioBoot.open);
+  if(!isPanel&&StudioBoot.automatic){
+    assistantWidth.addEventListener('change',defaultAssistant);
+    defaultAssistant();
+  }else setAssistant(isPanel||StudioBoot.open);
   window.addEventListener('studio-resume',()=>resumeWatch?.());
   mountPlot();
   for(const b of all('[data-analysis]'))b.onclick=()=>go(b.dataset.analysis);

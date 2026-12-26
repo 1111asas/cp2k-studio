@@ -23,5 +23,5 @@ const StudioBoot=(()=>{
   root.dataset.ai=open?'open':'closed';
   const initial=read();
   paint(initial);
-  return {initial,read,paint,open};
+  return {initial,read,paint,open,automatic:kept===null};
 })();

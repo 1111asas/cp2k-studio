@@ -5,8 +5,9 @@ const T=require('../domain/appearance222.js'),commands=require('../domain/comman
 const source=name=>fs.readFileSync(require.resolve('../app/'+name+'.js'),'utf8');
 function boot(innerWidth,preferences){
   const root={dataset:{},style:{setProperty(k,v){this[k]=v;}},classList:{toggle(){}}};
-  vm.runInNewContext(source('boot'),{innerWidth,document:{documentElement:root},StudioThemeData:T,
+  const automatic=vm.runInNewContext(source('boot')+'\nStudioBoot.automatic',{innerWidth,document:{documentElement:root},StudioThemeData:T,
     localStorage:{getItem:key=>preferences[key]??null}});
+  assert.equal(automatic,!Object.hasOwn(preferences,'cp2k.assistant.open'));
   return root;
 }
 test('First paint uses the saved palette and assistant preference before applying the width default',()=>{

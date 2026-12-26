@@ -269,7 +269,7 @@ function register() {
     return r.canceled?null:r.filePaths[0];
   });
   handler('newWorkspace',()=>{
-    const child=spawn(process.execPath,app.isPackaged?[]:[root],{detached:true,stdio:'ignore',windowsHide:true});
+    const child=spawn(process.execPath,app.isPackaged?[]:[root],{detached:true,stdio:'ignore'});
     child.unref();
   });
   handler('init',publicPrefs);
