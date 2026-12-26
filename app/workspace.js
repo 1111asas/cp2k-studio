@@ -135,63 +135,63 @@ function go(next){
     document.dispatchEvent(new Event('wb-refresh'));
   });
 }
-function spark(data,color){
+function spark(data){
   const a=data?.slice(-36).map(v=>v.y)||[];if(a.length<3)return '';
   const min=Math.min(...a),h=Math.max(...a)-min||1;
   const d=a.map((n,i)=>(i?'L':'M')+(i*84/(a.length-1)).toFixed(1)+' '+(21-18*(n-min)/h).toFixed(1)).join('');
-  return `<svg class="mini" viewBox="0 0 84 24" preserveAspectRatio="none"><path d="${d}L84 24H0Z" fill="${color}" opacity=".075"/><path d="${d}" stroke="${color}" stroke-width="1.5" fill="none" stroke-linejoin="round"/></svg>`;
+  return `<svg class="mini" viewBox="0 0 84 24" preserveAspectRatio="none"><path d="${d}L84 24H0Z" style="fill:var(--accent)" opacity=".075"/><path d="${d}" style="stroke:var(--accent)" stroke-width="1.5" fill="none" stroke-linejoin="round"/></svg>`;
 }
 const quantities={
-  optEnergy:['优化能量','Ha','#eeb570'],optSeconds:['优化用时','s','#7cc2b0'],
-  maxForce:['最大力分量','Ha/bohr','#81c3d8'],rmsForce:['均方根力','Ha/bohr','#c1a6e7'],
-  maxDisplacement:['最大位移','bohr','#7cc2b0'],rmsDisplacement:['均方根位移','bohr','#eeb570'],
-  maxForceLimit:['最大力阈值','Ha/bohr','#81c3d8'],rmsForceLimit:['均方根力阈值','Ha/bohr','#c1a6e7'],
-  maxDisplacementLimit:['最大位移阈值','bohr','#7cc2b0'],rmsDisplacementLimit:['均方根位移阈值','bohr','#eeb570'],
-  energy:['势能','Ha','#eeb570'],temperature:['温度','K','#81c3d8'],residual:['残差','','#c1a6e7'],scf:['SCF 收敛指标','','#c1a6e7'],
-  kineticEnergy:['动能','Ha','#81c3d8'],totalEnergy:['总能量（动能 + 势能）','Ha','#eeb570'],conservedEnergy:['守恒量','Ha','#95c98c'],
-  timeFs:['模拟时间','fs','#b9bbca'],energyDrift:['每原子能量漂移','K','#eeb570'],pressure:['压力','bar','#81c3d8'],cellVolume:['晶胞体积','Å³','#7cc2b0'],
-  scfEnergy:['SCF 迭代能量','Ha','#eeb570'],scfDelta:['SCF 能量变化','Ha','#c1a6e7'],scfSeconds:['SCF 迭代用时','s','#7cc2b0'],
-  secondsPerStep:['单步用时','s','#7cc2b0'],distance:['原子间距','Å','#7cc2b0']
+  optEnergy:['优化能量','Ha','energy'],optSeconds:['优化用时','s','temp'],
+  maxForce:['最大力分量','Ha/bohr','geo'],rmsForce:['均方根力','Ha/bohr','res'],
+  maxDisplacement:['最大位移','bohr','geo'],rmsDisplacement:['均方根位移','bohr','res'],
+  maxForceLimit:['最大力阈值','Ha/bohr','geo'],rmsForceLimit:['均方根力阈值','Ha/bohr','res'],
+  maxDisplacementLimit:['最大位移阈值','bohr','geo'],rmsDisplacementLimit:['均方根位移阈值','bohr','res'],
+  energy:['势能','Ha','energy'],temperature:['温度','K','temp'],residual:['残差','','res'],scf:['SCF 收敛指标','','res'],
+  kineticEnergy:['动能','Ha','energy'],totalEnergy:['总能量（动能 + 势能）','Ha','energy'],conservedEnergy:['守恒量','Ha','energy'],
+  timeFs:['模拟时间','fs','temp'],energyDrift:['每原子能量漂移','K','energy'],pressure:['压力','bar','geo'],cellVolume:['晶胞体积','Å³','geo'],
+  scfEnergy:['SCF 迭代能量','Ha','energy'],scfDelta:['SCF 能量变化','Ha','energy'],scfSeconds:['SCF 迭代用时','s','temp'],
+  secondsPerStep:['单步用时','s','temp'],distance:['原子间距','Å','geo']
 };
 function label(key){
   if(key==='distance'&&snap.distanceLabel)return snap.distanceLabel;
   if(key==='energy'&&['ENERGY','ENERGY_FORCE'].includes(snap.runType||source?.detected?.runType))return 'FORCE_EVAL 总能量';
   return (key==='residual'?snap.residualLabel:key==='energy'?snap.energyLabel:null)||quantities[key]?.[0]||key;
 }
-function metric(title,glyph,color,value,unit,footer){
-  return `<div class="metric" style="--metric:${color}"><div class="metric-top">${icon(glyph)}${esc(title)}</div><div class="value">${esc(value)}<small>${esc(unit)}</small></div><div class="metric-bottom">${footer}</div></div>`;
+function metric(title,glyph,value,unit,footer){
+  return `<div class="metric"><div class="metric-top">${icon(glyph)}${esc(title)}</div><div class="value">${esc(value)}<small>${esc(unit)}</small></div><div class="metric-bottom">${footer}</div></div>`;
 }
 function sampleMetrics(record,ref){
   const data=record.series||{},time=data.timeFs||[],steps=ref?.steps||[];
   const cards=[];
   if(ref?.frames){
     const span=record.runType==='REFTRAJ'?'参考构型':Number.isFinite(steps[0])&&Number.isFinite(steps.at(-1))?'MD '+steps[0]+' – '+steps.at(-1):'已载入';
-    cards.push(metric('结构轨迹','layers','#eeb570',ref.frames,'帧',span));
+    cards.push(metric('结构轨迹','layers',ref.frames,'帧',span));
   }
   if(data.distance?.length){
     const values=data.distance.map(p=>p.y).filter(Number.isFinite);
     if(values.length){
       const unit=record.distanceUnit||'Å';
-      cards.push(metric(record.distanceLabel||'原子间距','ruler','#7cc2b0',val(values.at(-1),3),unit,'末构型'+spark(data.distance,'#7cc2b0')));
-      cards.push(metric('最小间距','move-horizontal','#c1a6e7',val(Math.min(...values),3),unit,'共 '+values.length+' 个构型'));
+      cards.push(metric(record.distanceLabel||'原子间距','ruler',val(values.at(-1),3),unit,'末构型'+spark(data.distance)));
+      cards.push(metric('最小间距','move-horizontal',val(Math.min(...values),3),unit,'共 '+values.length+' 个构型'));
     }
   }
   for(const key of ['energy','temperature','kineticEnergy','conservedEnergy','pressure','cellVolume']){
     const curve=data[key],last=curve?.at(-1);
     if(cards.length>=3)break;
     if(!Number.isFinite(last?.y))continue;
-    const [title,unit,color]=quantities[key];
-    cards.push(metric(key==='energy'?record.energyLabel||title:title,'chart-no-axes-combined',color,val(last.y,unit==='Ha'?5:2),key==='energy'?record.energyUnit||unit:unit,
-      esc((record.runType==='MD'?'MD 步 ':'记录 ')+last.x)+spark(curve,color)));
+    const [title,unit]=quantities[key];
+    cards.push(metric(key==='energy'?record.energyLabel||title:title,'chart-no-axes-combined',val(last.y,unit==='Ha'?5:2),key==='energy'?record.energyUnit||unit:unit,
+      esc((record.runType==='MD'?'MD 步 ':'记录 ')+last.x)+spark(curve)));
     if(cards.length>=3)break;
   }
   if(cards.length<4&&time.length>1&&Number.isFinite(time[0].y)&&Number.isFinite(time.at(-1).y)){
-    cards.push(metric('模拟时长','clock-3','#abc0ca',val(time.at(-1).y-time[0].y,2),'fs',val(time[0].y,2)+' – '+val(time.at(-1).y,2)+' fs'));
+    cards.push(metric('模拟时长','clock-3',val(time.at(-1).y-time[0].y,2),'fs',val(time[0].y,2)+' – '+val(time.at(-1).y,2)+' fs'));
   }
   if(ref?.atoms&&cards.length<4){
     const cell=record.cell;
     const box=Array.isArray(cell)&&cell.length===3&&cell.every(Number.isFinite)?cell.map(n=>String(+n.toFixed(4))).join(' × ')+' Å':'';
-    cards.push(metric('原子数','box','#81c3d8',ref.atoms,'',esc(box)));
+    cards.push(metric('原子数','box',ref.atoms,'',esc(box)));
   }
   return cards.join('');
 }
@@ -230,10 +230,10 @@ function refresh(){
   const timing=singlePoint?'单点计算无 MD 步数':s.secondsPerStep==null?'等待单步耗时':val(s.secondsPerStep,1)+' s / 步';
   const geometry={converged:'已收敛',max_steps:'达到步数上限',stopped:'已停止',failed:'异常退出',unknown:'缺少收敛记录',running:'优化中'}[s.geometryStatus];
   const axisWord=geometry?'优化步数':s.step==null && s.scfIteration!=null?'SCF 迭代':'MD 步数';
-  $('metrics').innerHTML=(example&&sampleMetrics(s,trajectory))||metric(axisWord,'activity','#eeb570',axisWord==='SCF 迭代'?s.scfIteration:(step==null?'—':s.completed),axisWord==='SCF 迭代'?'次':s.total==null?'':'/ '+s.total,axisWord==='SCF 迭代'?(s.scfConverged?'已收敛':'当前 SCF 循环'):progress)+
-    metric(s.residualLabel||'收敛指标','chart-no-axes-combined','#c1a6e7',sci(s.residual),'',s.residual==null?'等待记录':'最近一次记录'+spark(series.residual,'#c1a6e7'))+
-    (geometry?metric('最大力分量','move-diagonal-2','#81c3d8',sci(s.maxForce),'Ha/bohr','阈值 '+sci(s.maxForceLimit)+spark(series.maxForce,'#81c3d8')):metric('离子温度','thermometer','#81c3d8',val(s.temperature,2),'K',s.temperature==null?CPPlots.temperatureNote():'MD 步 '+step+spark(series.temperature,'#81c3d8')))+
-    (geometry?metric('几何优化','scan-line','#abc0ca',geometry,'',s.scfConverged==null?'等待 SCF 记录':s.scfConverged?'SCF 已收敛':'SCF 未收敛'):metric('预计剩余时间','clock-3','#abc0ca',finished?'00:00:00':s.etaSeconds==null?'—':Math.floor(s.etaSeconds/3600).toString().padStart(2,'0')+':'+new Date(Math.max(0,s.etaSeconds)*1000).toISOString().slice(14,19) ,'',timing));
+  $('metrics').innerHTML=(example&&sampleMetrics(s,trajectory))||metric(axisWord,'activity',axisWord==='SCF 迭代'?s.scfIteration:(step==null?'—':s.completed),axisWord==='SCF 迭代'?'次':s.total==null?'':'/ '+s.total,axisWord==='SCF 迭代'?(s.scfConverged?'已收敛':'当前 SCF 循环'):progress)+
+    metric(s.residualLabel||'收敛指标','chart-no-axes-combined',sci(s.residual),'',s.residual==null?'等待记录':'最近一次记录'+spark(series.residual))+
+    (geometry?metric('最大力分量','move-diagonal-2',sci(s.maxForce),'Ha/bohr','阈值 '+sci(s.maxForceLimit)+spark(series.maxForce)):metric('离子温度','thermometer',val(s.temperature,2),'K',s.temperature==null?CPPlots.temperatureNote():'MD 步 '+step+spark(series.temperature)))+
+    (geometry?metric('几何优化','scan-line',geometry,'',s.scfConverged==null?'等待 SCF 记录':s.scfConverged?'SCF 已收敛':'SCF 未收敛'):metric('预计剩余时间','clock-3',finished?'00:00:00':s.etaSeconds==null?'—':Math.floor(s.etaSeconds/3600).toString().padStart(2,'0')+':'+new Date(Math.max(0,s.etaSeconds)*1000).toISOString().slice(14,19) ,'',timing));
   if(page==='overview'||page==='output')window.StudioWorkbench?.metrics();
   $('monitor-src').textContent=example?s.source||source.name||'CP2K 示例':source?.remotePath||source?.file||'打开 CP2K 输出或 .ener 文件后自动跟踪';
   $('monitor-src').title=$('monitor-src').textContent;

@@ -214,7 +214,7 @@ const CPPlots=(()=>{
       data=data.filter(p=>p.cycle===currentCycle).map(p=>({...p,x:p.iteration}));
     }
     const title=table?sheet?.yLabel||'':label(chartKey);
-    const unit=table?'':curveUnit(chartKey),color=table?'#eeb570':(quantities[chartKey]||quantities.energy)[2];
+    const unit=table?'':curveUnit(chartKey),color='var(--d-'+(table?'energy':(quantities[chartKey]||quantities.energy)[2])+')';
     const xlabel=table?sheet?.xLabel:scf&&!localIteration?'SCF 迭代（累计）':axis(chartKey);
     show($('plot-window'),!table);
     $('plot-all').setAttribute('aria-pressed',String(!viewport&&!following&&(!isPartial()||!!fullSource)));
@@ -253,12 +253,12 @@ const CPPlots=(()=>{
     const xx=x=>l+(r-l)*(x-xmin)/dx,yy=y=>t+(b-t)*(ymax-y)/dy;
     const pts=data.map(p=>[round(xx(p.x)),round(yy(p.y))]);
     let svg='<svg width="'+w+'" height="'+h+'" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+esc(title+'，横轴 '+xlabel)+'"><defs>'+
-      '<linearGradient id="chart-shade" x1="0" x2="0" y1="0" y2="1"><stop stop-color="'+color+'" stop-opacity=".115"/><stop offset="1" stop-color="'+color+'" stop-opacity=".01"/></linearGradient>'+
+      '<linearGradient id="chart-shade" x1="0" x2="0" y1="0" y2="1"><stop style="stop-color:'+color+'" stop-opacity=".115"/><stop offset="1" style="stop-color:'+color+'" stop-opacity=".01"/></linearGradient>'+
       '<clipPath id="chart-area"><rect x="'+(l-5)+'" y="'+(t-5)+'" width="'+(r-l+10)+'" height="'+(b-t+10)+'"/></clipPath></defs>'+
-      '<g fill="#a8b0b9" font-size="11.5" font-family="Roboto, Segoe UI, sans-serif">';
+      '<g style="fill:var(--muted);font:11.5px var(--sans)">';
     ticks.forEach((v,i)=>{
       const y=round(t+(b-t)*i/(yCount-1));
-      svg+='<path d="M'+l+' '+y+'H'+r+'" stroke="#42454b" stroke-dasharray="3 3"/><text text-anchor="end" x="'+(l-8)+'" y="'+(y+4)+'">'+v+'</text>';
+      svg+='<path d="M'+l+' '+y+'H'+r+'" style="stroke:var(--l1)"/><text text-anchor="end" x="'+(l-8)+'" y="'+(y+4)+'">'+v+'</text>';
     });
     const n=Math.max(2,Math.min(6,Math.floor((r-l)/84)+1));
     const labels=[];
@@ -279,14 +279,14 @@ const CPPlots=(()=>{
     }
     const d=curvePath(pts,gap,l,r);
     if(pts.length>2&&(!scf||localIteration))svg+='<path fill="url(#chart-shade)" d="'+d+' V'+b+' H'+pts[0][0]+' Z"/>';
-    if(pts.length>=2)svg+='<path class="curve-line" fill="none" stroke="'+color+'" stroke-width="1.65" stroke-linejoin="round" d="'+d+'"/>';
+    if(pts.length>=2)svg+='<path class="curve-line" fill="none" style="stroke:'+color+'" stroke-width="1.65" stroke-linejoin="round" d="'+d+'"/>';
     for(let i=0;i<pts.length;i++){
       const [x,y]=pts[i];
       if(pts.length>12&&i!==pts.length-1&&!gap(i)&&!(i+1<pts.length&&gap(i+1)))continue;
       if(x<l-1||x>r+1||y<t-1||y>b+1)continue;
-      svg+='<circle class="curve-point" cx="'+x+'" cy="'+y+'" r="'+(pts.length<=2||i===pts.length-1?4.3:2.6)+'" fill="'+color+'" stroke="#232528" stroke-width="1.3"/>';
+      svg+='<circle class="curve-point" cx="'+x+'" cy="'+y+'" r="'+(pts.length<=2||i===pts.length-1?4.3:2.6)+'" style="fill:'+color+';stroke:var(--panel)" stroke-width="1.3"/>';
     }
-    svg+='<g id="target" visibility="hidden"><path d="M0 '+t+'V'+b+'" stroke="'+color+'" opacity=".6" stroke-dasharray="3 3"/><circle cy="0" r="4.3" fill="'+color+'" stroke="#232528" stroke-width="1.3"/></g></g>';
+    svg+='<g id="target" visibility="hidden"><path d="M0 '+t+'V'+b+'" style="stroke:'+color+'" opacity=".6" stroke-dasharray="3 3"/><circle cy="0" r="4.3" style="fill:'+color+';stroke:var(--panel)" stroke-width="1.3"/></g></g>';
     svg+='<rect class="axis-hit axis-x" x="'+l+'" y="'+b+'" width="'+(r-l)+'" height="'+(h-b)+'"><title>左右拖动缩放横轴，双击复位</title></rect>'+
       '<rect class="axis-hit axis-y" x="0" y="0" width="'+l+'" height="'+b+'"><title>上下拖动缩放纵轴，双击复位</title></rect></svg>';
     el.innerHTML=svg;

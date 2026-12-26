@@ -239,7 +239,7 @@ window.StudioWorkbench=(()=>{
         const values={wash:cfg.base||wash,pool:cfg.main||pool,bloom:cfg.light||bloom,reflex:cfg.main||pool,ink:cfg.ink||ink};
         values.copy=values.muted=values.ink;
         for(const [prop,value] of Object.entries(values))card.style.setProperty('--'+prop,value);
-        card.style.background='radial-gradient(ellipse 64% 175% at 108% 88%,color-mix(in srgb,var(--pool) 56%,transparent),transparent 75%),linear-gradient(120deg,#ffffff07,transparent),var(--wash)';
+        card.style.background='var(--wash)';
         card.classList.add('wb-metric');
       }else card.classList.remove('wb-metric');
       card.oncontextmenu=e=>{
@@ -251,7 +251,7 @@ window.StudioWorkbench=(()=>{
       };
     });
     show($('metrics'),!list.length||!!visible);
-    $('metrics').style.gridTemplateColumns=visible<4?'repeat(auto-fit,minmax(min(190px,100%),1fr))':'';
+    $('metrics').style.gridTemplateColumns=visible&&visible<4?'repeat('+visible+',minmax(0,1fr))':'';
   }
   function metricEditor(selected=metricKeys[0]){
     const copy=structuredClone(config.overview);

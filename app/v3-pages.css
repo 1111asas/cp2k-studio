@@ -213,12 +213,10 @@
 .v3 .metric .value small{font:400 12px/1 var(--sans);color:var(--muted);margin-left:4px}
 .v3 .metric-bottom{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);min-width:0;white-space:nowrap;overflow:hidden}
 .v3 .metric-bottom svg.mini{margin-left:auto;width:84px;height:24px;flex:0 1 84px;min-width:30px;color:var(--accent)}
-.v3 .metric-bottom svg.mini path[stroke]{stroke:var(--accent)}
-.v3 .metric-bottom svg.mini path:not([stroke]){fill:var(--accent)}
 .v3 #metrics .metric.wb-metric{color:var(--ink)}
 @container main (max-width:820px){.v3 .metric-bottom svg.mini{margin-left:auto;display:none}}
 
-.v3 #overview #panels{flex:1;min-height:0;display:grid;grid-template-columns:minmax(280px,clamp(30%,var(--wb-panel,44%),68%)) minmax(280px,1fr)}
+.v3 #overview #panels{flex:1;min-height:0;display:grid;grid-template-columns:clamp(280px,var(--wb-panel,44%),calc(100% - 280px)) minmax(280px,1fr)}
 .v3 #overview #panels>*{min-width:0;min-height:0;display:flex}
 .v3 #graph-home{border-left:1px solid var(--l1)}
 .v3 :is(#view-card,#graph-card,#log-card){flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--panel)}
@@ -265,7 +263,7 @@
 .v3 #plot .step-cursor path{stroke:var(--ink);opacity:.55}.v3 #plot .step-cursor circle{fill:var(--ink)}
 .v3 #plot .plot-missing{height:100%;display:grid;place-content:center;text-align:center;gap:6px;color:var(--muted);font-size:13px}
 .v3 #tooltip:not(.hide){position:absolute;z-index:3;padding:6px 9px;border-radius:6px;background:var(--raise);border:1px solid var(--l2);font-size:12px;pointer-events:none;white-space:nowrap}
-@container curve (max-width:430px){.v3 #plot-xlsx span{display:none}.v3 #graph-info span:last-child{display:none}.v3 #plot-window label{display:none}}
+@container curve (max-width:430px){.v3 #plot-xlsx span{display:none}.v3 #graph-info span:last-child{display:none}.v3 #plot-window{gap:5px;padding-inline:8px}.v3 #plot-window label{gap:2px}.v3 #graph-card .plot-switch button{padding:0 6px}}
 /* 日志 */
 .v3 #overview #log-home{display:flex;flex:0 0 clamp(120px,var(--wb-log,24vh),47vh);min-height:0;border-top:1px solid var(--l1)}
 .v3 #log-card .card-head{height:36px}

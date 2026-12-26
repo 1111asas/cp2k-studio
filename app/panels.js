@@ -72,7 +72,7 @@ function drawCursor(){
   if(step==null)return;
   const i=queryData.data.findIndex(d=>d.x===step);if(i<0)return;
   const [x,y]=queryData.pts[i];
-  svg.insertAdjacentHTML('beforeend',`<g class="step-cursor"><path d="M${x} 9 V${$('plot').clientHeight-31}" stroke="#7dced0" stroke-dasharray="3 4"/><circle cx="${x}" cy="${y}" r="4" fill="#7dced0" stroke="#202226" stroke-width="1.6"/></g>`);
+  svg.insertAdjacentHTML('beforeend',`<g class="step-cursor"><path d="M${x} 9 V${$('plot').clientHeight-31}" style="stroke:var(--ink)" stroke-dasharray="3 4"/><circle cx="${x}" cy="${y}" r="4" style="fill:var(--ink);stroke:var(--panel)" stroke-width="1.6"/></g>`);
 }
 function syncFrame(){
   if(locked||!trajectory)return;

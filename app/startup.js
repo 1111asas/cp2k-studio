@@ -119,7 +119,7 @@ wrap(async()=>{
   StudioAppearance.apply();welcome();updateModel();clearContext();mountPanels(initial);
   if(!isPanel){
     if(api.board){
-      const add=document.createElement('button');add.className='icon mb-add-current';add.title='加入监控台';add.setAttribute('aria-label',add.title);add.innerHTML=icon('layout-dashboard');
+      const add=document.createElement('button');add.className='btn mb-add-current';add.title='加入监控台';add.setAttribute('aria-label',add.title);add.innerHTML=icon('layout-dashboard')+'<span class="t">加入监控台</span>';
       add.onclick=wrap(()=>StudioBoard.current());$('overview-log').after(add);
     }
     go('project');
