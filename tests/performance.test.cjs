@@ -141,17 +141,44 @@ test('board consumes all appended blocks after a hidden partial line, including 
   let file=Buffer.from('MD| Step number 1\nMD| Step number 2'),data;
   const offsets=[];
   const hub=createHub({block:async(_,f,start,n)=>{
-    offsets.push(start);
+    offsets.push([start,n]);
     return {id:'file',start,size:file.length,buf:file.subarray(start,start+n)};
   },send:(_,d)=>data=d});
   t.after(()=>hub.close());
   const keepAlive=setTimeout(()=>{},5000);t.after(()=>clearTimeout(keepAlive));
   hub.sync(sources,views);await hub.check([key]);hub.sync(sources,[]);
   const start=file.length;
-  file=Buffer.concat([file,Buffer.from('3\n'+' '.repeat(3*1024**2-3).replace(/ {1024}/g,s=>s.slice(1)+'\n')+'温度\nMD| Step number 24\n')]);
+  const boundary=256*1024+3*1024**2;
+  file=Buffer.concat([file,Buffer.from('3\n'+' '.repeat(boundary-3).replace(/ {1024}/g,s=>s.slice(1)+'\n')+'温度\nMD| Step number 24\n')]);
   hub.sync(sources,views);assert.equal(await hub.check([key]),true);
-  assert.equal(offsets[1],start);
-  for(let i=2;i<offsets.length;i++)assert.equal(offsets[i]-offsets[i-1],256*1024);
+  assert.deepEqual(offsets[1],[start,256*1024]);
+  assert.equal(offsets[2][1],1024*1024);
+  assert.equal(offsets.at(-1)[0],start+boundary);
+  for(let i=2;i<offsets.length;i++)assert.equal(offsets[i][0],offsets[i-1][0]+offsets[i-1][1]);
   assert.equal(hub.inspect()[0].offset,file.length);
   assert.equal(data.snap.step,24);assert.match(data.log,/温度/);assert.equal(data.recent,false);
+});
+
+test('remote catch-up uses bounded ranges and preserves warnings and SCF numbering outside the retained graph',async t=>{
+  const {createHub}=require('../watch-hub.cjs');
+  const key='remote',sources=new Map([[key,{key,remoteId:'bench',log:'md.out'}]]);
+  const first=Buffer.from(' MD| Step number 32\n');
+  const rows=Array.from({length:5000},(_,i)=>
+    ' Step Update method Time Convergence Total energy Change\n 1 OT DIIS 0.225 1.2E-5 -20.001 -0.01\n MD| Step number '+(33+i)+'\n MD| Potential energy [hartree] -20.1\n'+' '.repeat(950)+'\n').join('');
+  const full=Buffer.concat([first,Buffer.from(' *** WARNING in monitor ***\n'+rows)]);
+  const reads=[];let file=first,value;
+  const hub=createHub({block:async(_,f,start,n)=>{
+    const buf=file.subarray(start,start+n);reads.push([start,n,buf.length]);
+    return {id:'id1',start,size:file.length,buf};
+  },send:(_,d)=>value=d});
+  t.after(()=>hub.close());
+  const keepAlive=setTimeout(()=>{},5000);t.after(()=>clearTimeout(keepAlive));
+  hub.sync(sources,[{key,kind:'log',seconds:60}]);await hub.check([key]);
+  file=full;await hub.check([key]);await hub.check([key]);
+  assert.equal(reads[2][1],4*1024**2);
+  assert.equal(reads.at(-1)[1],256*1024);
+  for(let i=1;i<reads.length;i++)assert.equal(reads[i][0],reads[i-1][0]+reads[i-1][2]);
+  assert.equal(value.snap.warnings,1);assert.equal(value.snap.scfCycle,5000);assert.equal(value.snap.startStep,31);
+  assert.equal(value.snap.step,5032);assert.equal(value.snap.completed,5001);
+  assert.equal(value.snap.series.scf.at(-1).x,5000);assert.equal(value.recent,false);
 });

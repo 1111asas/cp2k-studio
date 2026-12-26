@@ -69,20 +69,22 @@ function createHub({block,send,sample,readers=parsePool()}){
   }
   async function read(f){
     const src=f.src,p=f.position||{};
-    let r=still(await block(src,src.log,p.offset||0,256*KiB,p.id));
+    const base=256*KiB,limit=(src.remoteId?4096:1024)*KiB;
+    const size=p.size>p.offset?Math.min(limit,Math.max(base,p.size-p.offset)):base;
+    let r=still(await block(src,src.log,p.offset||0,size,p.id));
     if(!r)throw Error('等待日志文件');
     let reset=!p.id||r.id!==p.id||r.start!==p.offset||(p.offset===r.size&&r.mtime!==p.mtime&&!r.buf.length);
-    if(reset&&p.offset&&r.start!==0)r=still(await block(src,src.log,0,256*KiB,''));
+    if(reset&&p.offset&&r.start!==0)r=still(await block(src,src.log,0,base,''));
     if(!r)throw Error('等待日志文件');
     if(!reset&&!r.buf.length)return false;
-    let offset=r.start+r.buf.length,chunk=r.buf;
+    let chunk=reset?r.buf.subarray(0,base):r.buf,offset=r.start+chunk.length;
     if(reset)f.data.recent=false;
     // Keep the header (run type, step baseline) plus a bounded tail for long runs.
     if(reset&&r.size-offset>2*1024*KiB){
       const tail=await block(src,src.log,r.size-1024*KiB,1024*KiB,r.id);
       if(tail.id!==r.id||tail.start!==r.size-1024*KiB)throw Error('文件已更换，正在重新读取。');
       const first=tail.buf.indexOf(10),body=tail.buf.subarray(first<0?tail.buf.length:first+1);
-      chunk=Buffer.concat([r.buf.subarray(0,r.buf.lastIndexOf(10)+1),body]);
+      chunk=Buffer.concat([chunk.subarray(0,chunk.lastIndexOf(10)+1),body]);
       f.data.recent=true;offset=tail.start+tail.buf.length;
     }
     const options={format:/\.ener$/i.test(src.log)?'ener':'out',runType:src.runType,startStep:src.startStep,totalSteps:src.totalSteps};
@@ -90,7 +92,7 @@ function createHub({block,send,sample,readers=parsePool()}){
     if(reset||!f.decoder)f.decoder=new TextDecoder();
     const result=await readers.ask({key:f.id,reset,chunk:f.decoder.decode(chunk,{stream:true}),options});
     Object.assign(f.data,result);
-    f.position={offset,id:r.id,mtime:r.mtime};return offset<r.size;
+    f.position={offset,size:r.size,id:r.id,mtime:r.mtime};return offset<r.size;
   }
   async function poll(f){
     if(closed||f.busy||!f.wants.length||feeds.get(f.src.key)!==f)return;
@@ -117,7 +119,7 @@ function createHub({block,send,sample,readers=parsePool()}){
         f.sent=true;emit(f);
       }
       if(!more&&!f.again)settle(f,!f.data.error&&(!f.data.frameNote||!f.wants.some(w=>w.kind==='structure')));
-      const delay=f.again?0:more?65:f.src.sample?null:f.failed?Math.min(45000,2500*2**Math.min(f.failed,4)):f.period;
+      const delay=f.again||more?0:f.src.sample?null:f.failed?Math.min(45000,2500*2**Math.min(f.failed,4)):f.period;
       f.again=f.force=false;
       if(delay!==null)schedule(f,delay);
     }
