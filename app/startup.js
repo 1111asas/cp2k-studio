@@ -26,13 +26,15 @@ function setup(){
   mountLibrary();
   mountDocks();
   mountDiscovery();
-  view=MoleculeViewer.create($('canvas'),{dark:true,background:'#303338',
+  const {bg,dark,glow}=StudioAppearance.stageTheme();
+  view=MoleculeViewer.create($('canvas'),{dark,background:bg,
     onOrientation:name=>{liveAxis=name;if(liveScene)markAxis(name);},
     onPick:selection=>{
     if(liveScene)inspectSelection(selection);
     const {atoms,distance}=selection,m=$('measure');
     m.textContent=atoms.length>2?'已选 '+atoms.length+' 个原子':atoms.map(a=>a.symbol+a.index).join(' – ')+(distance!=null?'   '+val(distance,3)+' Å':'');show(m,!!atoms.length);
   }});
+  view.setBackground(bg,dark,glow);
   mountModelTools();mountStudioTools();mountAgentTools();mountRunSetup();StudioRecovery.mount();
   const observer=new ResizeObserver(([{target}])=>{
     // Page changes already paint the graph after moving it. A following resize
@@ -125,9 +127,9 @@ wrap(async()=>{
   $('brand').title='CP2K Studio '+settings.version;
   document.title='CP2K Studio '+settings.version;
   if(!isPanel)await shell;
-  setup();
+  StudioAppearance.apply();setup();
   const remoteReady=Promise.resolve(StudioRemote.mount()).catch(e=>toast(displayError(e),5000));
-  StudioAppearance.apply();welcome();updateModel();clearContext();mountPanels(initial);
+  welcome();updateModel();clearContext();mountPanels(initial);
   if(!isPanel){
     if(api.board){
       show($('board-current'),true);

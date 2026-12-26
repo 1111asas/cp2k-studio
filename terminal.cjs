@@ -16,7 +16,7 @@ function plan(name,dir,distro){
   if(name==='cmd')return {file:path.join(sys,'cmd.exe'),args:['/D'],cwd:wd};
   return {file:path.join(sys,'WindowsPowerShell','v1.0','powershell.exe'),args:['-NoLogo','-NoProfile'],cwd:dir||wd};
 }
-function registerTerminal({handler,remote,graphics,getPrefs,getWindow,root,resources,suite,packaged}){
+function registerTerminal({handler,remote,graphics,background,getPrefs,getWindow,root,resources,suite,packaged}){
   const sessions=new Map();
   const get=e=>e.senderFrame===e.sender.mainFrame&&sessions.get(e.sender.id);
   const send=(s,type,value)=>{if(sessions.has(s.id)&&!s.wc.isDestroyed())s.wc.send('terminal-event',type,value);};
@@ -48,7 +48,7 @@ function registerTerminal({handler,remote,graphics,getPrefs,getWindow,root,resou
   // Move one WebContentsView between native parents. Neither the PTY nor
   // the xterm renderer is replaced, so scrollback and running commands survive.
   function pop(s,point){
-    const options={width:970,height:590,minWidth:510,minHeight:280,show:false,backgroundColor:'#1b1d20',
+    const options={width:970,height:590,minWidth:510,minHeight:280,show:false,backgroundColor:background(),
       autoHideMenuBar:true,title:'CP2K Studio · '+labels[s.shell],icon:path.join(root,'assets/mark.ico')};
     if(Number.isFinite(point?.x)&&Number.isFinite(point?.y)){
       const x=Math.round(point.x),y=Math.round(point.y),area=screen.getDisplayNearestPoint({x,y}).workArea;
@@ -89,6 +89,7 @@ function registerTerminal({handler,remote,graphics,getPrefs,getWindow,root,resou
     watchOwner(owner);
     const view=new WebContentsView({webPreferences:{preload:path.join(root,'terminal-preload.cjs'),contextIsolation:true,
       sandbox:true,nodeIntegration:false,backgroundThrottling:!suite}});
+    view.setBackgroundColor(background());
     const wc=view.webContents,id=wc.id;
     graphics.attach(wc);
     const s={id,view,wc,shell,cmd,alive:false,popup:null};sessions.set(id,s);

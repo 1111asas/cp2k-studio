@@ -18,13 +18,14 @@ function fixture(){
   }
   class View{
     webContents=new Contents();
+    setBackgroundColor(color){this.background=color;}
     setVisible(state){this.visible=state;}
     setBounds(bounds){this.bounds=bounds;}
   }
   class NativeWindow extends EventEmitter{
     webContents=new Contents();
     contentView={children:new Set(),addChildView(view){this.children.add(view);},removeChildView(view){this.children.delete(view);}};
-    constructor(){super();windows.push(this);}
+    constructor(options){super();this.options=options;windows.push(this);}
     getContentSize(){return [900,500];}
     setMenu(){}
     isMinimized(){return false;}
@@ -55,7 +56,7 @@ function fixture(){
   });
   const app=new EventEmitter(),graphics=require('../graphics.cjs').compositing(app);
   app.getGPUFeatureStatus=()=>({gpu_compositing:'disabled_software'});
-  module.exports.registerTerminal({handler:ipcMain.handle,graphics,getPrefs:()=>({}),getWindow:()=>owner,root:__dirname,suite:false});
+  module.exports.registerTerminal({handler:ipcMain.handle,graphics,background:()=>'#f5f6fb',getPrefs:()=>({}),getWindow:()=>owner,root:__dirname,suite:false});
   async function start(shell){
     const id=await api.terminal(shell,''),view=[...owner.contentView.children].find(v=>v.webContents.id===id);
     const event={sender:view.webContents,senderFrame:view.webContents.mainFrame};
@@ -71,6 +72,7 @@ test('moving a terminal between native parents retains its single PTY and render
   ipcMain.emit('terminal-input',event,'one');
   assert.ok(api.terminalDock('pop',id));
   const popup=windows[1];
+  assert.equal(view.background,'#f5f6fb');assert.equal(popup.options.backgroundColor,view.background);
   assert.ok(popup.contentView.children.has(view)&&!owner.contentView.children.has(view));
   app.emit('gpu-info-update');
   assert.deepEqual(view.webContents.messages.at(-1),['studio-compositing','software']);

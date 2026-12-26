@@ -5,7 +5,7 @@ const kinds=['summary','curve','log','structure','status'];
 const isXYZ=f=>/\.(ext)?xyz$/i.test(f||'');
 const isLog=f=>/\.(out|ener|log|txt|err|output|stdout)(\.\d+)?$/i.test(f||'');
 const short=(s,n=100)=>String(s||'').slice(0,n);
-function register({app,root,ipcMain,BrowserWindow,main,protect,allowed,remote,jobs,choose,scanLocal}){
+function register({app,root,ipcMain,BrowserWindow,main,background,protect,allowed,remote,jobs,choose,scanLocal}){
   const file=path.join(app.getPath('userData'),'monitor-board.json');
   const pool=remote.monitor,known=new Map(),windows=new Map();
   let persisted,items=[],focused='',visible=false,layout='quad',loading,writeQueue=Promise.resolve(),closed=false;
@@ -171,7 +171,7 @@ function register({app,root,ipcMain,BrowserWindow,main,protect,allowed,remote,jo
     const old=windows.get(c.id);
     if(old){old.w.restore();old.w.focus();return;}
     const w=new BrowserWindow({width:c.kind==='status'?418:720,height:c.kind==='status'?285:465,minWidth:300,minHeight:192,
-      autoHideMenuBar:true,show:false,backgroundColor:'#101721',title:(c.title||describe(c.key).title)+' · 监控台',icon:path.join(root,'assets/mark.ico'),
+      autoHideMenuBar:true,show:false,backgroundColor:background(),title:(c.title||describe(c.key).title)+' · 监控台',icon:path.join(root,'assets/mark.ico'),
       webPreferences:{preload:path.join(root,'watch-preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:true}});
     const p={w,id:c.id,visible:false,metrics};windows.set(c.id,p);protect(w);sync();
     w.on('page-title-updated',e=>e.preventDefault());
@@ -220,7 +220,12 @@ function register({app,root,ipcMain,BrowserWindow,main,protect,allowed,remote,jo
         setImmediate(()=>{if(valid(p.w))p.w.close();if(valid(m)){m.show();m.focus();}});return true;
       }
       if(op==='patch'){
-        for(const k of ['metric','tint','alpha'])if(Object.hasOwn(data,k))c[k]=data[k];
+        if(Object.hasOwn(data,'kind')){
+          const src=describe(c.key);
+          if(!kinds.includes(data.kind))throw Error('未知的监控视图类型。');
+          if(data.kind==='structure'?!src.hasXYZ:!src.hasLog)throw Error(data.kind==='structure'?'来源没有轨迹。':'来源没有日志。');
+        }
+        for(const k of ['kind','metric','tint','alpha'])if(Object.hasOwn(data,k))c[k]=data[k];
         items=normalize(items);await commit();return true;
       }
       if(op==='refresh'){hub.refresh(c.key);return true;}

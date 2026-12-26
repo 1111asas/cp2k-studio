@@ -344,10 +344,10 @@ function ensurePreview(){
 async function previewExample(){
   exampleCache=exampleCache||await api.loadSample();
   if(page!=='project'){previewLoading=null;return;}
-  samplePreview=MoleculeViewer.create($('mini-view'),{dark:true,grid:true,background:'transparent',
+  const {bg,dark,glow}=StudioAppearance.stageTheme();
+  samplePreview=MoleculeViewer.create($('mini-view'),{dark,grid:true,background:bg,
     onPick:selection=>{if(!liveScene)inspectSelection(selection);},onOrientation:name=>{sampleAxis=name;if(!liveScene)markAxis(name);}
   });
-  const {bg,dark,glow}=StudioAppearance.stageTheme();
   samplePreview.setBackground(bg,dark,glow);
   sampleMeta=samplePreview.load(exampleCache.xyz,{cell:exampleCache.sample.cell,periodic:exampleCache.sample.periodic,wrap:true});
   const slider=$('demo-frame');

@@ -22,6 +22,13 @@ const StudioBoot=(()=>{
   const kept=preference('cp2k.assistant.open'),open=kept===null?innerWidth>=1440:kept==='1';
   root.dataset.ai=open?'open':'closed';
   const initial=read();
-  paint(initial);
-  return {initial,read,paint,open,automatic:kept===null};
+  let sent='';
+  function syncNative({bar,dock,light}){
+    const key=bar+dock+light;
+    if(sent===key)return;
+    sent=key;
+    globalThis.studio?.themeBar?.(bar,dock,light).catch(()=>{sent='';});
+  }
+  syncNative(paint(initial).colors);
+  return {initial,read,paint,syncNative,open,automatic:kept===null};
 })();

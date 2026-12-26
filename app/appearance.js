@@ -5,7 +5,7 @@ const StudioAppearance=(()=>{
   const accents=['#9ee7ff','#b2b7ff','#d2f99c','#edb46c','#88c0d0','#cba6f7','#83d5ae','#9cc8ff','#ef9d9f'];
   const lightAccents=['#2563eb','#36589a','#6e42b0','#995120','#346481','#a03979','#08735e','#396440','#a12c3f'];
   const scenes=['#15171a','#303338','#414955','#d9dfe5','#ffffff'];
-  let state=StudioBoot.initial,lastBar,lastStage=null,editor=null;
+  let state=StudioBoot.initial,lastStage=null,editor=null;
   // A preview only changes the renderer. Windows receive the final selection in one storage event.
   function apply(s=state,preview=false){
     const el=document.documentElement,{colors:c,custom,pale}=StudioBoot.paint(s);
@@ -25,8 +25,7 @@ const StudioAppearance=(()=>{
       view?.setBackground(c.scene,dark,glow);samplePreview?.setBackground(c.scene,dark,glow);
       window.StudioModeling?.setTheme?.(c.scene,dark,glow);
     }
-    if(lastBar!==c.bar&&!isPanel)api.themeBar?.(c.bar).catch(()=>{});
-    lastBar=c.bar;
+    if(!isPanel)StudioBoot.syncNative(c);
   }
   function save(patch,strict=false){
     const next=T.normalize({...state,...patch});

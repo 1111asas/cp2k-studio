@@ -23,6 +23,9 @@ function writePrefs(){
   const tmp=configFile+'.'+process.pid+'.new';
   fs.writeFileSync(tmp,JSON.stringify(prefs,null,2)); fs.renameSync(tmp,configFile);
 }
+const validColor=c=>typeof c==='string'&&/^#[a-f\d]{6}$/i.test(c);
+let chromeColors={bar:'#171722',dock:'#1d1d2a',light:'#0d0d14'};
+const nativeReady=Promise.withResolvers();
 function titleOverlay(color){
   const [r,g,b]=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));
   return {color,symbolColor:.299*r+.587*g+.114*b>140?'#1c2430':'#e1e1e9',height:49};
@@ -213,7 +216,7 @@ function wirePanels(){
     const route=state.route,small=route==='ai';
     if(!['input','structure','output','log','ai','overview','inspection'].includes(route))throw Error('未知窗口');
     const w=new BrowserWindow({width:small?460:route==='overview'?1190:940,height:small?740:760,
-      minWidth:small?355:route==='input'?740:555,minHeight:490,show:false,backgroundColor:'#171722',
+      minWidth:small?355:route==='input'?740:555,minHeight:490,show:false,backgroundColor:chromeColors.dock,
       title:state.title+' · CP2K Studio',icon:path.join(root,'assets','mark.ico'),
       webPreferences:{preload:path.join(root,'preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:!suite}});
     const id=w.webContents.id;
@@ -243,7 +246,7 @@ function register() {
   remote=require('./remote.cjs').createRemote({journal,userDir:app.getPath('userData'),resources,allowed,indexes,dialog,owner});
   handler('remote',remote.action);
   board=require('./watch-board.cjs').register({
-    app,root,ipcMain,BrowserWindow,main:()=>win,protect,allowed,remote,jobs:localJobs,choose,
+    app,root,ipcMain,BrowserWindow,main:()=>win,background:()=>chromeColors.dock,protect,allowed,remote,jobs:localJobs,choose,
     scanLocal:()=>require("./discovery.cjs").discover(prefs)
   });
    require('./analysis22.cjs').register({handler,dialog,owner,allowed});
@@ -255,7 +258,7 @@ function register() {
   wirePanels();
   require('./updates.cjs').registerUpdates({handler,dialog,owner,shell,net:require('electron').net,prefs:()=>prefs,save:writePrefs});
       const automation=require('./agents.cjs').registerAgents({app,handler,getWindow:()=>win,dialog,terminal:(...args)=>termAPI(...args)});
-  const termAPI=require('./terminal.cjs').registerTerminal({handler,remote,graphics,getPrefs:()=>prefs,getWindow:()=>win,root,resources,suite,packaged:app.isPackaged});
+  const termAPI=require('./terminal.cjs').registerTerminal({handler,remote,graphics,background:()=>chromeColors.light,getPrefs:()=>prefs,getWindow:()=>win,root,resources,suite,packaged:app.isPackaged});
   require('./viewers.cjs').registerViewers({handler,getPrefs:()=>prefs,resources,root,bundled:app.isPackaged,choose,types:fileKinds.visual[1],getWindow:()=>win});
   registerDocuments({handler,dialog,owner,allowed,openFile,saveRecent,prefs:()=>prefs,indexes});
   require('./structure-folder.cjs').registerStructureFolder({handler,dialog,owner,allowed});
@@ -274,9 +277,14 @@ function register() {
   });
   handler('init',publicPrefs);
   handler('codexAvailable',async()=>codexSeen=!!await require('./codex-agent.cjs').findCodexAsync());
-  handler('themeBar',color=>{
-    if(/^#[a-f\d]{6}$/i.test(color)&&win&&!win.isDestroyed()&&process.platform==='win32')
-      win.setTitleBarOverlay(titleOverlay(color));
+  ipcMain.handle('themeBar',(e,bar,dock,light)=>{
+    if(!trusted(e)||e.sender!==win.webContents||![bar,dock,light].every(validColor))return;
+    nativeReady.resolve();
+    if(bar===chromeColors.bar&&dock===chromeColors.dock&&light===chromeColors.light)return;
+    chromeColors={bar,dock,light};
+    win.setBackgroundColor(dock);
+    if(process.platform==='win32')win.setTitleBarOverlay(titleOverlay(bar));
+    prefs.chromeColors=chromeColors;writePrefs();
   });
   handler('config',updatePreferences);
   handler('benchmarkInput',async()=>{
@@ -389,14 +397,20 @@ app.whenReady().then(async()=>{
   configFile=path.join(app.getPath('userData'),'settings.json');
   prefs={...defaults};
   if(fs.existsSync(configFile)) {try{Object.assign(prefs,JSON.parse(fs.readFileSync(configFile,'utf8')));}catch{dialog.showErrorBox('配置读取失败','请检查 '+configFile);}}
+  const cached=prefs.chromeColors;
+  if(cached&&[cached.bar,cached.dock,cached.light].every(validColor))chromeColors=cached;
   register();
-  win=new BrowserWindow({width:1512,height:968,minWidth:1040,minHeight:690,show:false,backgroundColor:'#171722',
+  win=new BrowserWindow({width:1512,height:968,minWidth:1040,minHeight:690,show:false,backgroundColor:chromeColors.dock,
     title:'CP2K Studio '+displayVersion,icon:path.join(root,'assets','mark.ico'),autoHideMenuBar:true,
-    titleBarStyle:'hidden',titleBarOverlay:titleOverlay('#171722'),
+    titleBarStyle:'hidden',titleBarOverlay:titleOverlay(chromeColors.bar),
     webPreferences:{preload:path.join(root,'preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:!suite}});
   protect(win);
   win.on('closed',()=>{board?.close();for(const p of panels.values())p.window.destroy();});
-  win.on('ready-to-show',()=>{if(!suite)win.show();});
+  win.webContents.once('did-finish-load',nativeReady.resolve);
+  win.once('ready-to-show',async()=>{
+    await nativeReady.promise;
+    if(!suite&&!win.isDestroyed())win.show();
+  });
   await win.loadFile(path.join(root,'app','index.html'));
   if (suite) {try{await require('./tests/ui.cjs')(win,app);}catch(e){console.error(e);app.exit(1);}}
 });
