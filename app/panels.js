@@ -33,7 +33,7 @@ function draftSignal(){
 function applyDraft(data){
   if(JSON.stringify(data.draft)===lastDoc)return;
   const binding=taskBinding(),follow=!!taskDocument();
-  editsFromRemote=true;draft=data.draft;if(follow)binding.selectedFor=draft;lastDoc=JSON.stringify(draft);if(page==='input')paintEditor();editsFromRemote=false;
+  editsFromRemote=true;draft=data.draft;if(follow)binding.selectedFor=draft;lastDoc=JSON.stringify(draft);paintStatus();if(page==='input')paintEditor();editsFromRemote=false;
 }
 function loadContext(ctx,first){
   if(locked && !first)return;

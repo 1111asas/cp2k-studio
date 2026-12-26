@@ -339,7 +339,7 @@
 .v3 #v3-inp{grid-area:1/3;min-width:0;min-height:0;display:flex;flex-direction:column;border-left:1px solid var(--l1);background:var(--panel)}
 .v3 #input .editor:has(>:is(#schema-host,#raw-wrap):not(.hide)) #v3-inp{display:none}
 .v3 #v3-inp header{display:flex;align-items:center;gap:8px;height:40px;flex:none;padding:0 8px 0 16px;border-bottom:1px solid var(--l1)}
-.v3 #v3-inp header b{font:600 13px/1 var(--sans)}.v3 #v3-inp header small{flex:1;font-size:12px;color:var(--muted)}
+.v3 #v3-inp header b{font:600 13px/1 var(--sans)}.v3 #v3-inp header small{flex:1;min-width:0;line-height:1.15;font-size:12px;color:var(--muted)}
 .v3 #v3-inp .link{height:26px;padding:0 9px}
 .v3 #v3-inp pre{flex:1;min-height:0;overflow:auto;margin:0;padding:8px 0 20px;font:400 12px/1.65 var(--mono);color:var(--copy);counter-reset:l;user-select:text}
 .v3 #v3-inp pre div{counter-increment:l;white-space:pre;padding-right:16px;min-height:1.65em;width:max-content;min-width:100%;box-sizing:border-box}
@@ -433,6 +433,6 @@
 .v3 #input .editor.inp-folded{grid-template-columns:184px minmax(0,1fr) 40px}
 .v3 .inp-folded #v3-inp :is(b,small,#v3-inp-edit,pre){display:none}
 .v3 .inp-folded #v3-inp header{padding:0;justify-content:center;border-bottom:0}
-.v3 #v3-inp pre section{content-visibility:auto;contain-intrinsic-size:auto calc(200*1.65*12px);counter-reset:l var(--from)}
+.v3 #v3-inp pre section{content-visibility:auto;min-height:calc(var(--rows)*1.65em);contain-intrinsic-height:auto calc(var(--rows)*1.65em);counter-reset:l var(--from)}
 @container main (max-width:1080px){.v3 #input .editor.inp-folded{grid-template-columns:150px minmax(0,1fr) 40px}}
 @container main (max-width:860px){.v3 #input .editor.inp-folded{grid-template-columns:140px minmax(0,1fr)}}

@@ -10,6 +10,7 @@ function addRecords(items){
 }
 const emptyProject=$('file-list').innerHTML;
 function paintLibrary(){
+  show($('v3-draft'),!!draft.dirty);
   window.StudioChat?.refreshWorkspace?.();
   $('project-name').textContent=project.title;
   show($('start-tiles'),true);

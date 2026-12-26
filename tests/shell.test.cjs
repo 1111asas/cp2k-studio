@@ -42,3 +42,17 @@ test('Footer distinguishes current monitoring, detection and the last scan per l
   context.paintStatus();assert.match(scan.textContent,/运行中 2 项，辅助 1 项 · 09:21/);
   assert.equal(elements['v3-draft'].visible,true);
 });
+
+test('Input preview keeps matching spans around edits, insertions and deletions',()=>{
+  const ctx={};vm.runInNewContext(source('input-preview'),ctx);
+  for(const [a,b,expected] of [['ABC','ADC',[1,2,2]],['AB','AXB',[1,2,1]],['AXB','AB',[1,1,2]],['AAA','AAA',[3,3,3]],['','AB',[0,2,0]]])
+    assert.deepEqual(Object.values(ctx.previewRange([...a],[...b])),expected);
+});
+test('Off-thread input preview uses the same renderer, diagnostics and original text as Save',()=>{
+  const CPInputs=require('../domain/inputs.js'),ctx={CPInputs,onmessage:null,importScripts(){},postMessage:v=>ctx.result=v};
+  vm.runInNewContext(source('input-preview.worker'),ctx);
+  const base=CPInputs.template,config={...CPInputs.defaults(),project:'TEST'};
+  ctx.onmessage({data:{id:7,base,config}});
+  assert.equal(ctx.result.id,7);
+  assert.deepEqual(ctx.result.out,CPInputs.render(config,base));
+});

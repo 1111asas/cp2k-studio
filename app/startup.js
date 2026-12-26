@@ -15,6 +15,7 @@ function setup(){
   $('viewer-home').append($('cards').content);
   mountPlot();
   for(const b of all('[data-analysis]'))b.onclick=()=>go(b.dataset.analysis);
+  queueInput=mountInputPreview();
   mountLibrary();
   mountDocks();
   mountDiscovery();
