@@ -420,6 +420,7 @@ async function csv(){
   if(rows.length===1)return toast('当前没有可导出的数据。');
   const file=await api.save('cp2k-monitor.csv','\uFEFF'+rows.join('\r\n'));if(file)toast('已保存 '+file);
 }
+let jobSelection=0;
 async function loadJobs(limit=30){
   const key=++jobId||1;jobId=key;
   const requested=Math.max(30,Math.min(256,Number.isSafeInteger(limit)?limit:30));
@@ -460,9 +461,15 @@ async function loadJobs(limit=30){
   for(const b of all('[data-job]'))b.onclick=wrap(async()=>{
     const j=records[+b.dataset.job],k=b.dataset.op;
     if(k==='folder')return j.remoteId?StudioRemote.browse({path:j.remoteDir}):api.showFolder(j.dir);
-    if(k==='input')return offerInput(await api.recent(j.file,k));
-    if(j.remoteId)return StudioRemote.follow(j);
-    await observe(await api.recent(j.file,k),{startStep:j.startStep,totalSteps:j.totalSteps});
+    const selected=++jobSelection;
+    const valid=()=>selected===jobSelection&&key===jobId&&page==='jobs';
+    try{
+      if(j.remoteId&&k==='log')return await StudioRemote.follow(j,null,null,valid);
+      const file=await api.recent(j.file,k);
+      if(!valid())return;
+      if(k==='input')return offerInput(file);
+      return observe(file,{startStep:j.startStep,totalSteps:j.totalSteps});
+    }catch(e){if(valid())throw e;}
   });
   icons();
 }

@@ -177,19 +177,33 @@ const StudioRemote=(()=>{
       if(!value('host'))throw Error('请输入主机地址或 SSH 别名。');
       if(a==='key'&&!value('key'))throw Error('请选择密钥文件。');
       if(now&&a==='password'&&!get('password').value)throw Error('请输入本次连接的密码。');
-      const profileData={id:profile.id,auth:a};
+      const profileData={id:profile.id||crypto.randomUUID(),auth:a};
       for(const key of ['name','host','user','port','root','scheduler','executable','mpiExe','dataDir','partition','account','walltime','extraArgs','env'])profileData[key]=value(key);
       profileData.key=a==='key'?value('key'):'';
       if(a!=='auto'&&now)profileData.password=get('password').value;
-      const controls=all('button,input,select,textarea',$('dialog')),hold=e=>e.preventDefault();
+      const dlg=$('dialog'),controls=all('button,input,select,textarea',dlg);
+      const cancel=connectBtn.previousElementSibling.previousElementSibling;
+      const events=new AbortController();
+      const stop=()=>{
+        if(!connecting)return;
+        events.abort();
+        const token=++switchId;
+        connecting=false;$('remote-switch').removeAttribute('aria-busy');
+        $('remote-switch').querySelector('span').textContent=name(active());
+        call('cancelConnect',{id:profileData.id}).then(next=>{if(token===switchId)setState(next);}).catch(e=>toast(displayError(e)));
+      };
       const progress=get('progress');$('dialog-error')?.remove();
-      $('dialog').addEventListener('cancel',hold);controls.forEach(b=>b.disabled=true);
+      const {signal}=events;
+      dlg.addEventListener('cancel',now?stop:e=>e.preventDefault(),{signal});
+      if(now){cancel.addEventListener('click',stop,{signal});$('dismiss').addEventListener('click',stop,{signal});}
+      controls.forEach(b=>b.disabled=!now||b!==cancel&&b!==$('dismiss'));
       progress.textContent=now?'正在建立 SSH 连接…':'正在保存…';
       try{
         if(now)await connect(profileData);
         else{setState(await call('save',profileData));toast('已保存服务器配置。');}
       }finally{
-        $('dialog').removeEventListener('cancel',hold);controls.forEach(b=>b.disabled=false);progress.textContent='';
+        if(!signal.aborted)controls.forEach(b=>b.disabled=false);
+        events.abort();progress.textContent='';
         if(body.isConnected)get('password').value='';
       }
     }

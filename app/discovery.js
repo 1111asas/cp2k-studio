@@ -71,7 +71,7 @@ function displayDetectedModel(model,detected,live){
 }
 async function connectDetected(job,choice){
   let file;
-  const initial=watchId,pidKey=detectedPids(job),previousPage=page;
+  const initial=watchId,pidKey=detectedPids(job),previousPage=page,locationRev=StudioRemote.revision();
   const rescan=choice&&source?.file===choice.file&&!source.disconnected&&source.detected?.pidKey===pidKey;
   if(choice){
     file=await api.attachLog(choice.file,job.scanKey);
@@ -79,7 +79,7 @@ async function connectDetected(job,choice){
     file=StudioRemote.active()?await StudioRemote.file('log'):await api.open('log');
     if(!file)return;
   }
-  if(initial!==watchId||previousPage!==page)return;
+  if(initial!==watchId||previousPage!==page||locationRev!==StudioRemote.revision())return;
   const {model,related,inputSnapshot,...opened}=file;
   if(rescan){
     // Keep the existing parser, selected frame, camera and any manual link.
