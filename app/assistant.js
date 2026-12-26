@@ -227,12 +227,13 @@ async function ask(text,queuedFiles){
   }
   const location=StudioChat.target(),reasoning=StudioChat.reasoning();
   window.chatHistory?.beforeSend(location.workspace);
+  const session=chatSession;
   if(!files.length&&studioPlan(text).length){
     let success=false;
     try{success=await routeStudioRequest(text);return success;}
-    finally{if(origin===chatSession)await StudioChat.drain(success);}
+    finally{if(session===chatSession)await StudioChat.drain(success);}
   }
-  const session=chatSession,interactive=!local&&!cli&&attached;
+  const interactive=!local&&!cli&&attached;
   // Legacy snapshot enrichment is optional. Live tools are enabled for any ordinary request, including a blank project.
   const share=cli&&attached&&asksAboutWorkspace(text);
   if(!queuedFiles){$('question').value='';StudioChat.setDraft([]);}

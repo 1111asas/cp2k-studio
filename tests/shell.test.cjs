@@ -142,10 +142,12 @@ test('Failed workspace commands return the queue to the draft in the original ch
   const tools=source('agent-tools'),assistant=source('assistant');
   vm.runInNewContext(tools.slice(tools.indexOf('async function routeStudioRequest'),tools.indexOf('function mountAgentTools'))+
     assistant.slice(assistant.indexOf('async function ask(')),ctx);
+  ctx.window.chatHistory={beforeSend(){ctx.chatSession++;}};
   assert.equal(await ctx.ask('@analysis'),false);
   assert.equal(ctx.waiting,false);
   ctx.runStudioAction=async()=>({message:'ok'});
   assert.equal(await ctx.ask('@analysis'),true);
+  delete ctx.window.chatHistory;
   ctx.runStudioAction=async()=>{ctx.chatSession++;throw Error('Session changed');};
   await ctx.ask('@analysis');
   assert.deepEqual(drains,[false,true]);assert.deepEqual(failures,[true,false]);
