@@ -346,7 +346,8 @@ async function previewExample(){
   samplePreview=MoleculeViewer.create($('mini-view'),{dark:true,grid:true,background:'transparent',
     onPick:selection=>{if(!liveScene)inspectSelection(selection);},onOrientation:name=>{sampleAxis=name;if(!liveScene)markAxis(name);}
   });
-  StudioAppearance.apply();
+  const {bg,dark,glow}=StudioAppearance.stageTheme();
+  samplePreview.setBackground(bg,dark,glow);
   sampleMeta=samplePreview.load(exampleCache.xyz,{cell:exampleCache.sample.cell,periodic:exampleCache.sample.periodic,wrap:true});
   const slider=$('demo-frame');
   slider.oninput=()=>{pausePreview();seekPreview(+slider.value);};

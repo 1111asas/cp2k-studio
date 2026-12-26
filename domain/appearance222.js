@@ -1,6 +1,9 @@
 'use strict';
 const StudioThemeData=(()=>{
+  const flagship=['night','day'];
   const presets={
+    night:['石墨夜','#171722','#0d0d14','#1d1d2a','#2c2c3e','#38394e','#a6a8c0','#eeeff7','#97a5ff','#11111a'],
+    day:['日光','#e7e9f3','#f5f6fb','#ffffff','#eef0f8','#d4d7e6','#575d77','#141624','#4450d6','#ebedf5'],
     orbit:['轨道舱 · 极光','#101620','#0b1019','#171f2c','#222e41','#3f5068','#a6b5c8','#edf3ff','#9ee7ff','#111e34'],
     iris:['鸢尾灰 · 1.8','#252533','#21212e','#30303f','#393947','#515161','#bcbccc','#f0f0f6','#d2f99c','#292938'],
     graphite:['石墨灰','#1b1d20','#202225','#25272b','#2e3034','#3b3e43','#a3abb5','#e1e4e8','#edb46c','#303338'],
@@ -50,7 +53,7 @@ const StudioThemeData=(()=>{
       const p=cleanTheme(v);if(!p||seen.has(p.id))continue;
       users.push(p);seen.add(p.id);
     }
-    const theme=typeof raw?.theme==='string'&&(Object.hasOwn(presets,raw.theme)||seen.has(raw.theme))?raw.theme:'orbit';
+    const theme=typeof raw?.theme==='string'&&(Object.hasOwn(presets,raw.theme)||seen.has(raw.theme))?raw.theme:'night';
     return {theme,users,scene:valid(raw?.scene)?raw.scene:'',accent:valid(raw?.accent)?raw.accent:'',
       finish:finishes.includes(raw?.finish)?raw.finish:'glass'};
   }
@@ -61,7 +64,7 @@ const StudioThemeData=(()=>{
   }
   function resolve(state){
     const custom=state.users.find(p=>p.id===state.theme);
-    const [name,...list]=custom?customColors(custom):presets[state.theme]||presets.orbit;
+    const [name,...list]=custom?customColors(custom):presets[state.theme]||presets.night;
     const colors=Object.fromEntries(props.map((p,i)=>[p,list[i]]));
     if(state.scene)colors.scene=state.scene;
     if(state.accent)colors.accent=state.accent;
@@ -78,6 +81,6 @@ const StudioThemeData=(()=>{
     if(!p&&!Object.hasOwn(presets,id))throw Error('未知主题。');
     return {...state,theme:id,accent:'',scene:'',finish:p?.finish||state.finish};
   }
-  return {presets,valid,bright,autoInk,contrast,normalize,customColors,resolve,select,draft,cleanTheme,mix,finishes};
+  return {presets,flagship,valid,bright,autoInk,contrast,normalize,customColors,resolve,select,draft,cleanTheme,mix,finishes};
 })();
 if(typeof module==='object'&&module.exports)module.exports=StudioThemeData;

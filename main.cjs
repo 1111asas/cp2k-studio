@@ -23,6 +23,10 @@ function writePrefs(){
   const tmp=configFile+'.'+process.pid+'.new';
   fs.writeFileSync(tmp,JSON.stringify(prefs,null,2)); fs.renameSync(tmp,configFile);
 }
+function titleOverlay(color){
+  const [r,g,b]=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));
+  return {color,symbolColor:.299*r+.587*g+.114*b>140?'#1c2430':'#e1e1e9',height:49};
+}
 function publicPrefs(){
   const {secret,aiProfiles,...settings}=prefs;
   return {...settings,...AI.publicProfiles(prefs),codexAvailable:codexSeen,documents:app.getPath('documents'),cpus:os.availableParallelism(),version:displayVersion};
@@ -209,7 +213,7 @@ function wirePanels(){
     const route=state.route,small=route==='ai';
     if(!['input','structure','output','log','ai','overview','inspection'].includes(route))throw Error('未知窗口');
     const w=new BrowserWindow({width:small?460:route==='overview'?1190:940,height:small?740:760,
-      minWidth:small?355:route==='input'?740:555,minHeight:490,show:false,backgroundColor:'#101620',
+      minWidth:small?355:route==='input'?740:555,minHeight:490,show:false,backgroundColor:'#171722',
       title:state.title+' · CP2K Studio',icon:path.join(root,'assets','mark.ico'),
       webPreferences:{preload:path.join(root,'preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:!suite}});
     const id=w.webContents.id;
@@ -272,7 +276,7 @@ function register() {
   handler('codexAvailable',async()=>codexSeen=!!await require('./codex-agent.cjs').findCodexAsync());
   handler('themeBar',color=>{
     if(/^#[a-f\d]{6}$/i.test(color)&&win&&!win.isDestroyed()&&process.platform==='win32')
-      win.setTitleBarOverlay({color,symbolColor:'#e1e1e9',height:49});
+      win.setTitleBarOverlay(titleOverlay(color));
   });
   handler('config',updatePreferences);
   handler('benchmarkInput',async()=>{
@@ -386,9 +390,9 @@ app.whenReady().then(async()=>{
   prefs={...defaults};
   if(fs.existsSync(configFile)) {try{Object.assign(prefs,JSON.parse(fs.readFileSync(configFile,'utf8')));}catch{dialog.showErrorBox('配置读取失败','请检查 '+configFile);}}
   register();
-  win=new BrowserWindow({width:1512,height:968,minWidth:1040,minHeight:690,show:false,backgroundColor:'#101620',
+  win=new BrowserWindow({width:1512,height:968,minWidth:1040,minHeight:690,show:false,backgroundColor:'#171722',
     title:'CP2K Studio '+displayVersion,icon:path.join(root,'assets','mark.ico'),autoHideMenuBar:true,
-    titleBarStyle:'hidden',titleBarOverlay:{color:'#101620',symbolColor:'#e1e1e9',height:49},
+    titleBarStyle:'hidden',titleBarOverlay:titleOverlay('#171722'),
     webPreferences:{preload:path.join(root,'preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:!suite}});
   protect(win);
   win.on('closed',()=>{board?.close();for(const p of panels.values())p.window.destroy();});

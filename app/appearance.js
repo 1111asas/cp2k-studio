@@ -8,7 +8,7 @@ const StudioAppearance=(()=>{
   function read(){
     try{return T.normalize(JSON.parse(localStorage.getItem(key)));}catch{return T.normalize();}
   }
-  let state=read(),lastBar,lastStage={bg:'#111e34',dark:true,glow:'#385471'},editor=null;
+  let state=read(),lastBar,lastStage=null,editor=null;
   // A preview only changes the renderer. Windows receive the final selection in one storage event.
   function apply(s=state,preview=false){
     const el=document.documentElement,{colors:c,custom,pale}=resolve(s);
@@ -30,8 +30,8 @@ const StudioAppearance=(()=>{
     el.classList.toggle('scene-flat',!!s.scene||s.theme!=='orbit');
     el.classList.toggle('scene-bright',!dark);
     const glows={orbit:'#385471',iris:'#505264',abyss:'#235e6e',amber:'#5e3d34',nebula:'#493d75',frostlight:'#bfd5f2'};
-    const glow=s.scene||custom?.scene?null:glows[s.theme]||(pale||custom?T.mix(c.scene,c.accent,.22):null);
-    if(lastBar===undefined||lastStage.bg!==c.scene||lastStage.glow!==glow||lastStage.dark!==dark){
+    const glow=s.scene||custom?.scene||T.flagship.includes(s.theme)?null:glows[s.theme]||(pale||custom?T.mix(c.scene,c.accent,.22):null);
+    if(!lastStage||lastStage.bg!==c.scene||lastStage.glow!==glow||lastStage.dark!==dark){
       lastStage={bg:c.scene,dark,glow};
       view?.setBackground(c.scene,dark,glow);samplePreview?.setBackground(c.scene,dark,glow);
       window.StudioModeling?.setTheme?.(c.scene,dark,glow);
@@ -80,7 +80,7 @@ const StudioAppearance=(()=>{
       status.hidden=!software;
     }
     if(!notified&&software&&state.finish!=='solid'&&document.body.dataset.ready==='yes'&&!isPanel&&!document.hidden){
-      notified=true;toast('软件渲染，暂用纯色面板。');
+      notified=true;toast('软件渲染，浮层暂用纯色。');
     }
   }
   window.addEventListener('studio-compositing',syncFinish);
@@ -137,7 +137,7 @@ const StudioAppearance=(()=>{
     }
     function collection(){
       shell('工作区主题','<nav id="theme-filters" aria-label="主题分类">'+
-        [['all','全部'],['dark','深色'],['light','浅色'],['mine','我的主题']].map(([k,label])=>'<button data-filter="'+k+'">'+label+'</button>').join('')+
+        [['all','全部'],['dark','深色'],['light','浅色'],['classic','经典'],['mine','我的主题']].map(([k,label])=>'<button data-filter="'+k+'">'+label+'</button>').join('')+
         '<span class="push"></span>'+button('theme-new',icon('sliders-horizontal')+'自定义配色')+'</nav><div id="theme-choices"></div>'+
         '<div id="theme-manage" hidden></div>',button('theme-cancel','取消')+button('theme-apply','应用主题',true));
       el('theme-cancel').onclick=()=>dlg.close();
@@ -161,7 +161,7 @@ const StudioAppearance=(()=>{
         el('theme-remove').onclick=()=>{
           const users=staged.users.filter(p=>p.id!==custom.id);
           const next={...staged,users};
-          staged=next.theme===custom.id?select(next,users[0]?.id||'orbit'):next;
+          staged=next.theme===custom.id?select(next,users[0]?.id||'night'):next;
           grid();preview(staged);
           el('theme-message').textContent='已标记删除，应用后生效';
         };
@@ -172,12 +172,14 @@ const StudioAppearance=(()=>{
       for(const b of all('[data-filter]',dlg))b.setAttribute('aria-pressed',String(b.dataset.filter===filter));
       const cards=names(staged).filter(({id})=>{
         if(filter==='mine')return !!find(id);
+        if(filter==='classic')return Object.hasOwn(presets,id)&&!T.flagship.includes(id);
         return filter==='all'||resolve(select(staged,id)).pale===(filter==='light');
       });
       const host=el('theme-choices');
-      host.innerHTML=cards.map(({id,name})=>{
+      host.innerHTML=cards.map(({id,name},i)=>{
         const s=select(staged,id);
-        return '<button class="theme-tile" data-pref="theme" data-value="'+id+'">'+sample(s,true)+
+        const heading=filter==='all'&&(i===T.flagship.length?'经典':i===Object.keys(presets).length?'我的主题':'');
+        return (heading?'<h3 class="theme-group">'+heading+'</h3>':'')+'<button class="theme-tile" data-pref="theme" data-value="'+id+'">'+sample(s,true)+
           '<span><i class="theme-indicator" style="background:'+resolve(s).colors.accent+'"></i><b>'+esc(name)+'</b>'+icon('check')+'</span></button>';
       }).join('')||'<div class="theme-empty">'+icon('palette')+'<b>还没有个人主题</b><span>从当前配色开始，保存后就能在这里找到。</span>'+button('theme-first','自定义配色',true)+'</div>';
       if(el('theme-first'))el('theme-first').onclick=()=>edit(false);
@@ -203,7 +205,7 @@ const StudioAppearance=(()=>{
       const slider=(k,label,min,max,unit)=>'<label class="theme-level" for="ct-'+k+'"><span>'+label+'</span><input type="range" data-glass="'+k+'" id="ct-'+k+'" min="'+min+'" max="'+max+'" value="'+v[k]+'"><output id="ct-out-'+k+'">'+v[k]+unit+'</output></label>';
       shell(existing?'编辑我的主题':'自定义配色','<div class="theme-design"><section><label class="theme-name" for="ct-name">主题名称</label><input id="ct-name" type="text" value="'+esc(v.name)+'" maxlength="32" autocomplete="off">'+
         '<div class="theme-tints">'+field('bg','工作区背景')+field('panel','面板底色')+field('accent','强调色')+field('ink','文字颜色')+'</div>'+
-        '<div class="theme-finishes" aria-label="面板材质">'+[['glass','光谱玻璃'],['frost','柔雾'],['solid','纯色']].map(([k,label])=>'<button data-ct-finish="'+k+'">'+label+'</button>').join('')+'</div>'+
+        '<div class="theme-finishes" aria-label="面板材质">'+[['glass','半透明'],['frost','柔雾'],['solid','纯色']].map(([k,label])=>'<button data-ct-finish="'+k+'">'+label+'</button>').join('')+'</div>'+
         slider('alpha','透明度',0,65,'%')+slider('blur','磨砂',0,32,' px')+slider('power','光效强度',0,100,'%')+
         '</section><aside><div id="ct-preview"></div><div class="theme-note">实时预览 · '+(existing?'保存后更新当前主题':'保存为独立主题')+'</div></aside></div>',
         button('theme-cancel','取消')+button('theme-save',existing?'保存修改':'保存并应用',true));
@@ -274,7 +276,7 @@ const StudioAppearance=(()=>{
         </div>
       </div>
       <div class="appearance-row"><h3>面板材质</h3><div class="finish-options">
-        <button data-pref="finish" data-value="glass">光谱玻璃</button>
+        <button data-pref="finish" data-value="glass">半透明</button>
         <button data-pref="finish" data-value="frost">柔雾</button>
         <button data-pref="finish" data-value="solid">纯色</button>
       </div><small id="finish-status" role="status" hidden></small></div>
@@ -305,7 +307,7 @@ const StudioAppearance=(()=>{
     edit.onclick=wrap(()=>StudioMaterials.edit());
     options.append(edit);
     $('appearance-reset').onclick=()=>{
-      save({theme:'orbit',scene:'',accent:'',finish:'glass'});
+      save({theme:'night',scene:'',accent:'',finish:'glass'});
       selector.value='metal';selector.dispatchEvent(new Event('change',{bubbles:true}));
     };
     $('scene-picker').oninput=e=>save({scene:e.target.value});

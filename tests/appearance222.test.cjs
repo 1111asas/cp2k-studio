@@ -3,14 +3,17 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const T=require('../domain/appearance222.js');
 
-test('Theme presets include original 11 plus 4 new bright palettes',()=>{
+test('Flagship themes precede all 15 classic palettes',()=>{
   const keys=Object.keys(T.presets);
-  assert.equal(keys.length,15);
-  for(const id of ['orbit','iris','graphite','nord','mocha','fir','coal','abyss','amber','nebula','frostlight','silver','mint','lilac','cream']){
+  assert.equal(keys.length,17);
+  assert.deepEqual(keys.slice(0,2),T.flagship);
+  assert.equal(T.normalize().theme,'night');
+  assert.equal(T.normalize({theme:'orbit'}).theme,'orbit');
+  for(const id of ['night','day','orbit','iris','graphite','nord','mocha','fir','coal','abyss','amber','nebula','frostlight','silver','mint','lilac','cream']){
     assert.ok(keys.includes(id),'Missing preset '+id);
     assert.equal(T.presets[id].length,10);
   }
-  for(const light of ['frostlight','silver','mint','lilac','cream']){
+  for(const light of ['day','frostlight','silver','mint','lilac','cream']){
     const r=T.resolve(T.normalize({theme:light}));
     assert.equal(r.pale,true,light+' must be classified as light');
     assert.ok(T.contrast(r.colors.ink,r.colors.dock)>=7,light+' text contrast too low');
@@ -29,7 +32,7 @@ test('User themes sanitize inputs, compute automatic ink, clamp glass sliders an
       {id:'user-invalid',name:'Bad hex',bg:'#zzz',panel:'#111111',accent:'#ffffff'}
     ]
   });
-  assert.equal(norm.theme,'orbit');
+  assert.equal(norm.theme,'night');
   assert.equal(norm.accent,'');
   assert.equal(norm.finish,'glass');
   assert.equal(norm.users.length,1);

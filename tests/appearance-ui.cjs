@@ -8,7 +8,7 @@ module.exports=async({run,click,ready,wait,assert,capture})=>{
   await ready("!!$('appearance-editor')&&!!$('theme-card')");
   const select=(key,value)=>click('#appearance-editor [data-pref="'+key+'"][data-value="'+value+'"]');
   try{
-    assert.ok(await run("document.documentElement.dataset.palette==='orbit' && document.documentElement.dataset.finish==='glass'"));
+    assert.ok(await run("document.documentElement.dataset.palette==='night' && document.documentElement.dataset.finish==='glass'"));
     assert.equal(await run("document.querySelectorAll('#appearance-editor [data-pref=theme]').length"),0);
     await capture('qa222-appearance-settings');
 
@@ -27,16 +27,18 @@ module.exports=async({run,click,ready,wait,assert,capture})=>{
     // 1. Open theme gallery window, verify filters, light presets, live preview + Cancel rollback
     await click('#theme-browse');
     await ready("!!$('theme-window')?.open");
-    assert.equal(await run("document.querySelectorAll('#theme-choices .theme-tile').length"),15);
+    assert.equal(await run("document.querySelectorAll('#theme-choices .theme-tile').length"),17);
+    await click('#theme-filters [data-filter="classic"]');
+    await ready("document.querySelectorAll('#theme-choices .theme-tile').length===15");
     await click('#theme-filters [data-filter="light"]');
-    await ready("document.querySelectorAll('#theme-choices .theme-tile').length===5");
+    await ready("document.querySelectorAll('#theme-choices .theme-tile').length===6");
     await capture('qa222-theme-window');
     await click('#theme-choices [data-value="mint"]');
     await ready("document.documentElement.dataset.themeId==='mint'");
     await click('#theme-cancel');
     await ready("!$ ('theme-window')");
-    assert.equal(await run("StudioAppearance.inspect().theme"),'orbit');
-    assert.equal(await run("document.documentElement.dataset.themeId"),'orbit');
+    assert.equal(await run("StudioAppearance.inspect().theme"),'night');
+    assert.equal(await run("document.documentElement.dataset.themeId"),'night');
 
     // 2. Apply bright preset mint and inspect rendered page
     await click('#theme-browse');
@@ -110,9 +112,9 @@ module.exports=async({run,click,ready,wait,assert,capture})=>{
     await ready("!$('theme-window')&&StudioAppearance.inspect().users.length===0");
 
     await click('#appearance-reset');
-    assert.ok(await run("view.getMaterial()==='metal' && document.documentElement.dataset.finish==='glass' && document.documentElement.dataset.palette==='orbit'"));
+    assert.ok(await run("view.getMaterial()==='metal' && document.documentElement.dataset.finish==='glass' && document.documentElement.dataset.palette==='night'"));
     assert.deepEqual(await state(),before);
-    assert.ok(await run("!document.documentElement.classList.contains('theme-active')"));
+    assert.ok(await run("document.documentElement.classList.contains('theme-active')"));
     await click('[data-settings=ai]');
     await run("$('setting-protocol').value='codex';$('setting-protocol').dispatchEvent(new Event('change'))");
     assert.ok(await run("!$('setting-apiKey') && !$('setting-url') && $('setting-model').value==='' && $('setting-name').value==='Codex'"));
