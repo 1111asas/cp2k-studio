@@ -338,7 +338,7 @@
 
 ## 系列实机教程
 
-配套 **CP2K Studio 2.2.2** 录制的十期实机教程，覆盖从零安装、交互建模、参数设置到工作流、轨迹分析、AI / Codex 接入与集群计算。第 01–07 期已制作完成，跟练包可独立下载。第 05–07 期共用一份水分子回放，解压后在「打开 → 识别计算目录」中选择 H2O 文件夹即可跟练。视频上线后会在下表补充链接。
+全系列共十期。第 00–07 期使用 **CP2K Studio 2.2.2**，第 08–09 期使用 **2.3.1**。第 01–09 期均附独立跟练包。第 05–07 期共用一份水分子回放，解压后在「打开 → 识别计算目录」中选择 H2O 文件夹即可跟练。第 08 期可直接导入分步模型。第 09 期可用本地回放练习监控台，无需服务器。视频上线后会在下表补充链接。
 
 | 期数 | 主题 | 主要内容 | 视频 | 跟练资料 |
 | --- | --- | --- | --- | --- |
@@ -350,8 +350,8 @@
 | 05 | 计算运行、任务管理与工作流 | 甲醛启动前检查、水分子 MD 回放、日志与收敛判断、任务恢复、几何优化 → 单点能工作流 | 即将发布 | [CP2K-Studio-05-Practice.zip](https://github.com/1111asas/cp2k-studio/releases/download/v2.2.2/CP2K-Studio-05-Practice.zip) |
 | 06 | 轨迹分析与科研绘图 | 曲线与结构联动、逐帧键长和键角、铜晶体 RDF 与配位数、温度图排版与 SVG 导出 | 即将发布 | [CP2K-Studio-06-Practice.zip](https://github.com/1111asas/cp2k-studio/releases/download/v2.2.2/CP2K-Studio-06-Practice.zip) |
 | 07 | AI 接口配置与 Codex 接入 | 本地指令、Base URL 与模型 ID、JSON 导入、只读权限、Codex CLI 与 MCP 连接测试 | 即将发布 | [CP2K-Studio-07-Practice.zip](https://github.com/1111asas/cp2k-studio/releases/download/v2.2.2/CP2K-Studio-07-Practice.zip) |
-| 08 | AI 自动搭建单原子催化体系 | 借助 AI 助手与工作台工具协同搭建并检查单原子催化模型 | 即将发布 | 即将发布 |
-| 09 | SSH 服务器与集群计算 | 连接 Linux 服务器、Slurm 提交与托管、外部作业检测与断线续看 | 即将发布 | 即将发布 |
+| 08 | AI 自动搭建单原子催化体系 | 通过 Codex 与 MCP 搭建石墨烯 Pt–N₃ 位点，比较两种高度、复核三段 Pt–N 距离并导出模型 | 即将发布 | [CP2K-Studio-08-Practice.zip](https://github.com/1111asas/cp2k-studio/releases/download/v2.3.1/CP2K-Studio-08-Practice.zip) |
+| 09 | SSH、集群计算与多机监控 | SSH 连接和结果识别、Slurm 资源与远程预检、多来源四格监控、玻璃配色与独立置顶 | 即将发布 | [CP2K-Studio-09-Practice.zip](https://github.com/1111asas/cp2k-studio/releases/download/v2.3.1/CP2K-Studio-09-Practice.zip) |
 
 <p align="center">
   <img src="docs/divider.svg" width="100%" alt="">
