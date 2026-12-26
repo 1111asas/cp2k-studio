@@ -114,14 +114,14 @@
           <div class="view-projection">正交视图</div>
         </div>
         <div id="transport">
-          <div class="scrubber"><div id="tick-labels"></div><input type="range" id="demo-frame" aria-label="工程轨迹帧" min="0" value="0" step="1"></div>
-          <div class="transport-row">
-            <div class="play-keys" role="group" aria-label="帧控制"><button class="icon" id="demo-first" title="第一帧"><i data-lucide="skip-back"></i></button>
+          <div class="play-keys" role="group" aria-label="帧控制"><button class="icon" id="demo-first" title="第一帧"><i data-lucide="skip-back"></i></button>
             <button class="icon" id="demo-prev" title="上一帧"><i data-lucide="chevron-left"></i></button>
             <button class="icon" id="demo-play" title="播放轨迹"><i data-lucide="play"></i></button>
             <button class="icon" id="demo-next" title="下一帧"><i data-lucide="chevron-right"></i></button>
             <button class="icon" id="demo-last" title="最后一帧"><i data-lucide="skip-forward"></i></button>
-            <span id="demo-position"></span></div><span class="push"></span>
+            <span id="demo-position"></span></div>
+          <div class="transport-row">
+            <div class="scrubber"><span id="tick-unit" aria-hidden="true"></span><div id="tick-labels" aria-hidden="true"></div><input type="range" id="demo-frame" aria-label="工程轨迹帧" min="0" value="0" step="1"></div>
             <button class="icon hide" id="demo-trends" aria-controls="frame-cards" aria-pressed="true" aria-label="帧间曲线" title="显示或收起帧间曲线"><i data-lucide="chart-spline"></i><span class="t">帧间曲线</span></button>
             <button class="btn open-analysis" id="stage-action" data-action="sample"><i data-lucide="chart-spline"></i><span id="stage-target">打开分析</span><i data-lucide="arrow-up-right"></i></button>
           </div>

@@ -241,6 +241,21 @@ function releaseScene(){
   if(!liveScene)return;
   $('canvas-wrap').prepend($('canvas'));liveScene=false;
 }
+let tickWidth=0,tickUnit=0;
+function drawPreviewTicks(){
+  const ticks=CPTimeline.frameTicks(previewMeta?.frames,tickWidth,tickUnit);
+  $('tick-labels').replaceChildren(...ticks.map(({frame,left})=>{
+    const label=document.createElement('span');
+    label.style.left=left+'px';label.textContent=frame;return label;
+  }));
+}
+function setPreviewLength(frames){
+  const slider=$('demo-frame');
+  if(slider.max===String(frames-1))return;
+  slider.max=frames-1;
+  slider.disabled=$('demo-play').disabled=frames<2;
+  drawPreviewTicks();
+}
 function mountScene(live){
   if(!sampleMeta)return;
   if(live!==liveScene)pausePreview();
@@ -277,16 +292,7 @@ function mountScene(live){
     row.style.setProperty('--share',fraction+'%');
     row.insertCell().textContent=fraction.toFixed(1)+'%';
   }
-  const slider=$('demo-frame');slider.max=frames-1;
-  slider.disabled=$('demo-play').disabled=frames<2;
-  const ticks=$('tick-labels');ticks.replaceChildren();
-  ticks.style.setProperty('--ticks',Math.min(120,Math.max(1,frames-1)));
-  const count=Math.min(9,frames);
-  for(let j=0;j<count;j++){
-    const i=Math.round((frames-1)*j/Math.max(1,count-1));
-    const t=document.createElement('span');t.style.left=(100*i/Math.max(1,frames-1))+'%';
-    t.textContent=i+1;ticks.append(t);
-  }
+  setPreviewLength(frames);
   showPreviewPosition(liveScene?currentFrame:sampleIndex);
   sceneViewer().resize();
 }
@@ -307,6 +313,7 @@ function showPreviewPosition(index){
   $('demo-frame').value=previewFrame;
   $('transport').style.setProperty('--progress',(n>1?100*previewFrame/(n-1):0)+'%');
   $('demo-position').textContent=(previewFrame+1)+' / '+n+' 帧';
+  $('demo-position').style.setProperty('--frame-pad',(String(n).length-String(previewFrame+1).length)+'ch');
   const step=previewMeta.steps?.[previewFrame],time=!liveScene&&previewMeta.comments?.[previewFrame]?.match(/\btime\s*=\s*([0-9.]+)/i)?.[1];
   $('demo-step').textContent=(step!=null?'MD '+step:'')+(time?'    '+Number(time).toFixed(1)+' fs':'');
   $('demo-first').disabled=$('demo-prev').disabled=previewFrame===0;
@@ -351,6 +358,14 @@ async function previewExample(){
   samplePreview.setBackground(bg,dark,glow);
   sampleMeta=samplePreview.load(exampleCache.xyz,{cell:exampleCache.sample.cell,periodic:exampleCache.sample.periodic,wrap:true});
   const slider=$('demo-frame');
+  const ticks=new ResizeObserver(entries=>{
+    for(const {target,contentRect} of entries){
+      if(target===slider)tickWidth=contentRect.width;
+      else tickUnit=contentRect.width;
+    }
+    drawPreviewTicks();
+  });
+  ticks.observe(slider);ticks.observe($('tick-unit'));
   slider.oninput=()=>{pausePreview();seekPreview(+slider.value);};
   for(const [action,index] of Object.entries({first:()=>0,prev:()=>previewFrame-1,next:()=>previewFrame+1,last:()=>previewMeta.frames-1})){
     on('demo-'+action,()=>{pausePreview();seekPreview(index());});

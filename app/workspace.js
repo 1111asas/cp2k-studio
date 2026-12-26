@@ -592,7 +592,7 @@ function updateManagedFrames(update){
   $('frame-index').title=step!=null?(snap.geometryStatus?'优化步 ':'MD 步 ')+step:'';
   $('traj-src').textContent=name+' · '+trajectory.atoms+' 原子'+(step!=null?(snap.geometryStatus?' · 优化步 ':' · MD 步 ')+step:'');
   $('trajectory-info').textContent='自动载入新帧 · 拖至最后一帧跟随计算';
-  if(liveScene&&previewMeta===trajectory){$('demo-frame').max=frames-1;showPreviewPosition(currentFrame);}
+  if(liveScene&&previewMeta===trajectory){setPreviewLength(frames);showPreviewPosition(currentFrame);}
   if(isNew&&source?.detected){refresh();if(page==='project')paintLibrary();}
   drawCursor();publishContext();
 }

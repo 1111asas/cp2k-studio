@@ -47,6 +47,31 @@ test('forward and reverse A-B playback end, restart and loop at the saved interv
   assert.equal(T.next(5,{...p,loop:true}),2);assert.equal(T.next(2,{...p,reverse:true,loop:true}),5);
   assert.equal(T.next(3,{...p,reverse:true}),2);assert.throws(()=>T.range(3,1,4));
 });
+test('frame ticks keep both ends or disappear when the two labels cannot fit',()=>{
+  assert.deepEqual(T.frameTicks(1500,31,6),[]);
+  assert.deepEqual(T.frameTicks(1500,32,6),[{frame:1,left:0},{frame:1500,left:8}]);
+  assert.deepEqual(T.frameTicks(1,50,6),[{frame:1,left:0}]);
+  assert.deepEqual(T.frameTicks(40,0,6),[]);
+  assert.deepEqual(T.frameTicks(40,50,6).map(t=>t.frame),[1,21,40]);
+  assert.equal(T.frameTicks(1500,500,6).length,9);
+});
+test('frame ticks fit the slider after rounding to real frames at different digit widths',()=>{
+  for(const n of [2,9,10,12,40,1500,1000000])for(const digit of [5.9375,8]){
+    for(let width=0;width<410;width+=1.25){
+      const ticks=T.frameTicks(n,width,digit);
+      const ends=Math.ceil(digit)+Math.ceil(String(n).length*digit)+2;
+      assert.equal(ticks.length===0,width<ends);
+      if(!ticks.length)continue;
+      assert.equal(ticks[0].frame,1);assert.equal(ticks.at(-1).frame,n);
+      let right=0,prev=0;
+      for(const {frame,left} of ticks){
+        assert.ok(Number.isInteger(frame)&&frame>prev&&left>=right);
+        right=left+String(frame).length*digit;prev=frame;
+        assert.ok(right<=width);
+      }
+    }
+  }
+});
 test('diagnostics report outliers as markers and preserve records',()=>{
   const a=[4,5,4,5,4,5,45].map((y,x)=>({x,y})),r={series:{secondsPerStep:a,temperature:a,residual:[{x:1,y:.01,cycle:1},{x:2,y:.5,cycle:1}]}},before=JSON.stringify(r);
   const items=T.diagnose(r,[0,6,8],'SCF run NOT converged');
