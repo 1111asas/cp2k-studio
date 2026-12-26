@@ -7,7 +7,7 @@ function fixture(){
   const windows=[],inputs=[],killed=[],api={},ipcMain=new EventEmitter();
   ipcMain.handle=(method,fn)=>{api[method]=fn;};
   class Contents extends EventEmitter{
-    id=++next;mainFrame={};messages=[];
+    id=++next;mainFrame={};messages=[];ipc=new EventEmitter();
     send(...args){this.messages.push(args);}
     setWindowOpenHandler(){}
     async loadFile(){}
@@ -53,22 +53,27 @@ function fixture(){
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../terminal.cjs'),'utf8'),{
     module,require:stubRequire,process:{env:{SystemRoot:'C:\\Windows'}}
   });
-  module.exports.registerTerminal({handler:ipcMain.handle,getPrefs:()=>({}),getWindow:()=>owner,root:__dirname,suite:false});
+  const app=new EventEmitter(),graphics=require('../graphics.cjs').compositing(app);
+  app.getGPUFeatureStatus=()=>({gpu_compositing:'disabled_software'});
+  module.exports.registerTerminal({handler:ipcMain.handle,graphics,getPrefs:()=>({}),getWindow:()=>owner,root:__dirname,suite:false});
   async function start(shell){
     const id=await api.terminal(shell,''),view=[...owner.contentView.children].find(v=>v.webContents.id===id);
     const event={sender:view.webContents,senderFrame:view.webContents.mainFrame};
+    view.webContents.ipc.emit('studio-compositing',event);
     assert.equal(await api['terminal-start'](event,100,20),shell+'.exe');
     return {id,view,event};
   }
-  return {api,owner,windows,start,inputs,killed,ipcMain,accept:()=>{response=1;}};
+  return {api,app,owner,windows,start,inputs,killed,ipcMain,accept:()=>{response=1;}};
 }
 test('moving a terminal between native parents retains its single PTY and renderer',async()=>{
-  const {api,owner,windows,start,inputs,killed,ipcMain,accept}=fixture();
+  const {api,app,owner,windows,start,inputs,killed,ipcMain,accept}=fixture();
   const {id,view,event}=await start('powershell');
   ipcMain.emit('terminal-input',event,'one');
   assert.ok(api.terminalDock('pop',id));
   const popup=windows[1];
   assert.ok(popup.contentView.children.has(view)&&!owner.contentView.children.has(view));
+  app.emit('gpu-info-update');
+  assert.deepEqual(view.webContents.messages.at(-1),['studio-compositing','software']);
   assert.equal(api.terminalDock('close',id),false);
   popup.close();assert.equal(popup.isDestroyed(),false);
   ipcMain.emit('terminal-return',event);

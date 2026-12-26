@@ -7,6 +7,7 @@ const {registerDocuments}=require('./documents.cjs');
 const Preflight=require('./preflight.cjs');
 const Live=require('./live-trajectory.cjs');
 const Perf=require('./performance.cjs');
+const graphics=require('./graphics.cjs').compositing(app);
 const panels=new Map();
 const owner=()=>BrowserWindow.getFocusedWindow()||win;
 const root=__dirname;
@@ -167,6 +168,7 @@ function handler(name,fn) {
 function trusted(e){return (e.sender===win?.webContents||panels.has(e.sender.id))&&e.senderFrame===e.sender.mainFrame;}
 function protect(w){
   w.setMenu(null);
+  graphics.attach(w.webContents);
   const timing=Perf.attach(w,dialog);
   const reportWindowVisibility=(hidden,event)=>{
     if(!w.isDestroyed()&&!w.webContents.isDestroyed()){
@@ -249,7 +251,7 @@ function register() {
   wirePanels();
   require('./updates.cjs').registerUpdates({handler,dialog,owner,shell,net:require('electron').net,prefs:()=>prefs,save:writePrefs});
       const automation=require('./agents.cjs').registerAgents({app,handler,getWindow:()=>win,dialog,terminal:(...args)=>termAPI(...args)});
-  const termAPI=require('./terminal.cjs').registerTerminal({handler,remote,getPrefs:()=>prefs,getWindow:()=>win,root,resources,suite,packaged:app.isPackaged});
+  const termAPI=require('./terminal.cjs').registerTerminal({handler,remote,graphics,getPrefs:()=>prefs,getWindow:()=>win,root,resources,suite,packaged:app.isPackaged});
   require('./viewers.cjs').registerViewers({handler,getPrefs:()=>prefs,resources,root,bundled:app.isPackaged,choose,types:fileKinds.visual[1],getWindow:()=>win});
   registerDocuments({handler,dialog,owner,allowed,openFile,saveRecent,prefs:()=>prefs,indexes});
   require('./structure-folder.cjs').registerStructureFolder({handler,dialog,owner,allowed});
@@ -379,6 +381,7 @@ function register() {
 }
 app.whenReady().then(async()=>{
   Perf.start(require('electron').powerMonitor);
+  graphics.start(require('electron').powerMonitor);
   configFile=path.join(app.getPath('userData'),'settings.json');
   prefs={...defaults};
   if(fs.existsSync(configFile)) {try{Object.assign(prefs,JSON.parse(fs.readFileSync(configFile,'utf8')));}catch{dialog.showErrorBox('配置读取失败','请检查 '+configFile);}}

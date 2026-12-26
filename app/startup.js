@@ -108,6 +108,7 @@ wrap(async()=>{
     go('project');
   }
   document.body.dataset.ready='yes';
+  StudioAppearance.syncFinish();
   setTimeout(()=>Promise.resolve(mountChatHistory()).catch(e=>console.error(e)),0);
 
   void remoteReady;

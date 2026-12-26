@@ -15,7 +15,7 @@ const StudioAppearance=(()=>{
     for(const [name,value] of Object.entries(c))el.style.setProperty('--'+name,value);
     el.dataset.palette=pale?'frostlight':custom?'custom':s.theme;
     el.dataset.themeId=s.theme;
-    el.dataset.finish=s.finish;
+    applyFinish(s.finish);
     el.classList.toggle('theme-active',s.theme!=='orbit'||!!s.accent);
     el.classList.toggle('user-theme',!!custom);
     el.classList.toggle('tinted-theme',!!custom||pale&&s.theme!=='frostlight');
@@ -65,6 +65,26 @@ const StudioAppearance=(()=>{
       '<div class="theme-dots" aria-hidden="true">'+[c.light,c.strip,c.line,c.accent,c.ink].map(v=>'<i style="background:'+v+'"></i>').join('')+'</div>';
     $('theme-sample').innerHTML=sample(s);
   }
+  let notified=false,requested=state.finish;
+  function applyFinish(finish){
+    requested=finish;
+    const root=document.documentElement;
+    root.dataset.finish=root.dataset.compositing==='software'?'solid':finish;
+  }
+  function syncFinish(){
+    applyFinish(requested);
+    const software=document.documentElement.dataset.compositing==='software';
+    const status=$('finish-status');
+    if(status){
+      status.textContent=software?'软件渲染，使用纯色':'';
+      status.hidden=!software;
+    }
+    if(!notified&&software&&state.finish!=='solid'&&document.body.dataset.ready==='yes'&&!isPanel&&!document.hidden){
+      notified=true;toast('软件渲染，暂用纯色面板。');
+    }
+  }
+  window.addEventListener('studio-compositing',syncFinish);
+  document.addEventListener('visibilitychange',()=>{if(!notified&&!document.hidden)syncFinish();});
   function sync(){
     const root=$('appearance-editor');if(!root)return;
     const {colors:c,pale}=resolve(state);
@@ -74,6 +94,7 @@ const StudioAppearance=(()=>{
       b.setAttribute('aria-pressed',String(state[b.dataset.pref]===b.dataset.value));
       b.onclick=()=>save({[b.dataset.pref]:b.dataset.value});
     }
+    syncFinish();
     for(const b of all('button[data-render]',root))b.setAttribute('aria-pressed',String(b.dataset.render===$('demo-material').value));
     $('scene-picker').value=c.scene;$('scene-hex').value=c.scene.toUpperCase();
     $('scene-hex').setCustomValidity('');
@@ -256,7 +277,7 @@ const StudioAppearance=(()=>{
         <button data-pref="finish" data-value="glass">光谱玻璃</button>
         <button data-pref="finish" data-value="frost">柔雾</button>
         <button data-pref="finish" data-value="solid">纯色</button>
-      </div></div>
+      </div><small id="finish-status" role="status" hidden></small></div>
       <div class="appearance-row"><h3>强调色</h3><div id="theme-accents"></div></div>
       <div class="appearance-row"><h3>三维视图背景</h3><div>${swatches('scene',scenes)}
         <label class="custom-scene" title="自定义颜色"><input type="color" id="scene-picker" aria-label="自定义视图背景">自定义</label>
@@ -302,7 +323,7 @@ const StudioAppearance=(()=>{
   window.addEventListener('storage',e=>{if(e.key===key){state=read();apply();sync();}});
   document.addEventListener('change',e=>{if(e.target.closest('.material-picker'))sync();});
   window.addEventListener('storage',e=>{if(e.key==='cp2k.viewer.material.v1')queueMicrotask(sync);});
-  return {apply,render,openThemes,stageTheme:()=>({...lastStage}),inspect:()=>({...state,themes:Object.fromEntries(names(state).map(p=>[p.id,p.name]))}),update:patch=>{
+  return {apply,render,openThemes,syncFinish,stageTheme:()=>({...lastStage}),inspect:()=>({...state,themes:Object.fromEntries(names(state).map(p=>[p.id,p.name]))}),update:patch=>{
     if(patch.theme&&!Object.hasOwn(presets,patch.theme)&&!state.users.some(u=>u.id===patch.theme))throw Error('未知主题。');
     if([patch.accent,patch.scene].some(c=>c&&!valid(c)))throw Error('颜色格式应为 #RRGGBB。');
     save(patch);

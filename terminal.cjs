@@ -16,7 +16,7 @@ function plan(name,dir,distro){
   if(name==='cmd')return {file:path.join(sys,'cmd.exe'),args:['/D'],cwd:wd};
   return {file:path.join(sys,'WindowsPowerShell','v1.0','powershell.exe'),args:['-NoLogo','-NoProfile'],cwd:dir||wd};
 }
-function registerTerminal({handler,remote,getPrefs,getWindow,root,resources,suite,packaged}){
+function registerTerminal({handler,remote,graphics,getPrefs,getWindow,root,resources,suite,packaged}){
   const sessions=new Map();
   const get=e=>e.senderFrame===e.sender.mainFrame&&sessions.get(e.sender.id);
   const send=(s,type,value)=>{if(sessions.has(s.id)&&!s.wc.isDestroyed())s.wc.send('terminal-event',type,value);};
@@ -90,6 +90,7 @@ function registerTerminal({handler,remote,getPrefs,getWindow,root,resources,suit
     const view=new WebContentsView({webPreferences:{preload:path.join(root,'terminal-preload.cjs'),contextIsolation:true,
       sandbox:true,nodeIntegration:false,backgroundThrottling:!suite}});
     const wc=view.webContents,id=wc.id;
+    graphics.attach(wc);
     const s={id,view,wc,shell,cmd,alive:false,popup:null};sessions.set(id,s);
     view.setVisible(false);view.setBounds({x:0,y:0,width:640,height:210});
     owner.contentView.addChildView(view);

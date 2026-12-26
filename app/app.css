@@ -13,3 +13,9 @@ dialog{border:0;padding:0;border-radius:14px;box-shadow:0 15px 75px #0b174836;wi
 @media(max-height:840px){.page{--g:12px;padding-top:16px;padding-bottom:15px}.metric{padding-top:11px;padding-bottom:10px;gap:4px}.headline{min-height:54px;margin-bottom:0}#log-home{flex-basis:145px}#panels{min-height:305px;flex-basis:305px}.card-head{height:45px}.playbar{height:44px}#log-card .card-head{height:39px}.greeting{margin-top:17px}.suggestions{margin-top:15px}.ai-emblem{margin-bottom:11px}}
 @media(max-height:750px){#log-home{flex-basis:122px}#panels{min-height:290px;flex-basis:290px}.metric{gap:2px}.headline{min-height:49px}.page{--g:10px;padding:12px 14px}#rail{gap:6px;padding-top:12px}.greeting{margin-top:4px}.suggestions button{padding:9px 10px}.meta{margin-top:3px}}
 
+:root[data-compositing=software] *::backdrop,
+:root[data-compositing=software] *,
+:root[data-compositing=software] *::before,
+:root[data-compositing=software] *::after{backdrop-filter:none!important}
+:root[data-compositing=software] #metrics .metric.wb-metric::after{filter:none}
+#finish-status{font-size:12px;color:var(--muted)}
