@@ -1,3 +1,4 @@
+@layer legacy{
 .web-preview [data-page="board"],.web-preview .mb-add-current{display:none!important}
 #main>#board{height:100%;min-height:0;display:flex;flex-direction:column;gap:10px;overflow:hidden}
 #board .headline{flex:none;flex-wrap:wrap;gap:8px;min-height:52px}
@@ -98,3 +99,4 @@ body.watch-window{margin:0;height:100vh;padding:7px;box-sizing:border-box;backgr
 .mb-noresult{text-align:center;padding:32px 12px}
 #dialog:has(.mb-picker){width:min(605px,94vw)}
 @media(max-width:600px){.mb-target{flex-wrap:wrap}.mb-tabs{grid-template-columns:1fr 1fr}}
+}

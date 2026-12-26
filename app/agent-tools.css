@@ -1,3 +1,4 @@
+@layer legacy{
 .agent-config{max-width:960px;margin:0 auto;color:var(--ink)}
 .agent-config .section-title{margin:10px 0}
 .agent-config .section-title:not(:first-child){margin-top:26px}
@@ -16,3 +17,4 @@
 #settings:has([data-settings=agents].active) #save-settings{visibility:hidden}
 .agent-config .flash{overflow-wrap:anywhere}
 @container(max-width:760px){.agent-client>div{flex-basis:100%}.agent-client .btn{height:26px}}
+}

@@ -1,3 +1,4 @@
+@layer legacy{
 /* Calculation editor, keyword inspector and launch sheets use the active palette. */
 #input,
 #dialog :is(#launch-form,#ss-form,#new-sources) {
@@ -219,3 +220,4 @@
 #input.task-readonly #edit-label {color:var(--accent)}
 #input.task-readonly #fields :is(input,textarea,select):disabled {opacity:1;cursor:default}
 #input.task-readonly #raw {cursor:text}
+}

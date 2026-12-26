@@ -1,3 +1,4 @@
+@layer legacy{
 /* Palette overrides preserve status colours and scientific series identities. */
 :root.theme-active{
   --field:var(--bar);--split:color-mix(in srgb,var(--bar) 75%,black);
@@ -46,3 +47,4 @@
 #scene-picker::-webkit-color-swatch{border:1px solid #ffffff4d;border-radius:2px}
 #appearance-editor #scene-hex{width:86px;font:12px var(--mono)}
 #appearance-editor .note{margin:8px 0}
+}

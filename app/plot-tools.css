@@ -1,3 +1,4 @@
+@layer legacy{
 /* Common chart controls for the workbench, detached plots and numeric tables. */
 #graph-card{container-name:curve;container-type:inline-size}
 #plot-strip{display:flex;align-items:center;gap:6px;padding:8px 10px 0 15px;min-height:32px;flex:none}
@@ -64,4 +65,5 @@
   #plot-window .plot-switch button{padding:0 6px}
   #plot-window input{width:42px}
   #graph-card #quantity{max-width:45cqw}
+}
 }

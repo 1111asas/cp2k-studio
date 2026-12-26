@@ -1,3 +1,4 @@
+@layer legacy{
 /* Native desktop commands and analysis panels */
 .web-preview :is(#terminal-btn,[data-action=identify],#find-viewers,.terminal-choices){display:none!important}
 button[aria-busy=true]{cursor:progress}
@@ -30,3 +31,4 @@ button[aria-busy=true]{cursor:progress}
 @media(max-width:1100px){.top-actions .sep{display:none}.top-actions #detect-top span{display:none}.titlebar{gap:5px}}
 @container(max-width:820px){#analysis-tabs .tabs button{padding-inline:9px}#analysis-tabs>.link{font-size:0;gap:0}}
 @container(max-width:690px){#analysis-tabs .tabs button{padding-inline:6px;font-size:12px}#analysis-tabs .tabs{gap:0}}
+}

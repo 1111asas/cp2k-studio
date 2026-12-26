@@ -1,3 +1,4 @@
+@layer legacy{
 /* The press is native :active. The release runs only after an actual click. */
 button:enabled:not([aria-disabled="true"]):active{
   background-color:#544432!important;color:#ffe1b7!important;
@@ -22,4 +23,5 @@ button.primary:enabled:active{background-color:#ce9149!important;color:#201408!i
     content:"";position:absolute;inset:-3px -2%;pointer-events:auto
   }
   button.icon:enabled:active::before,.toolbar button:enabled:active::before{inset:-3px}
+}
 }

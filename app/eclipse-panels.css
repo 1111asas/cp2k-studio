@@ -1,3 +1,4 @@
+@layer legacy{
 /* Eclipse | Calculation controls. Preserve the editor's pane and scroll hosts. */
 #input, #jobs, #dialog:has(:is(#launch-form,#ss-form,#new-sources)) {
   --rail-bg:color-mix(in srgb,var(--light) 55%,var(--dock));
@@ -374,4 +375,5 @@
   #dialog:has(:is(#render-export,#material-lab)) #dialog-actions{padding:0 24px 22px;gap:10px}
   #dialog:has(#material-lab) #material-lab .lab-fields{gap:17px}
   #dialog #material-lab :is(.lab-fields label,.lab-tint),#dialog #render-export .render-field{font-size:14px}
+}
 }

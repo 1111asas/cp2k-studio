@@ -1,3 +1,4 @@
+@layer legacy{
 /* The terminal uses the existing log row where one is visible. Elsewhere it
    takes a row in the workspace while the assistant keeps its full height. */
 #layout.has-terminal{grid-template-rows:minmax(0,1fr) auto}
@@ -28,3 +29,4 @@
 #main #terminal-split{left:-3px;top:0;bottom:0;width:6px;cursor:col-resize}
 #layout>#terminal-dock #terminal-split{left:0;right:0;top:-3px;height:6px;cursor:row-resize}
 #terminal-split:is(:hover,:active){background:color-mix(in srgb,var(--accent),transparent 35%)}
+}

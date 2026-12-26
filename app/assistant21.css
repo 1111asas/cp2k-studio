@@ -1,3 +1,4 @@
+@layer legacy{
 /* Keep controls on a shared baseline even when the chat dock is narrow. */
 #ai #composer .prompt>.row{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:5px}
 #ai #composer .prompt #send{margin-left:auto;flex-shrink:0}
@@ -64,3 +65,4 @@ dialog.chat-preview pre{max-width:82vw;max-height:70vh;overflow:auto;white-space
 }
 :root[data-finish=solid] :is(.chat-steps,.chat-queued,dialog.chat-preview){backdrop-filter:none;box-shadow:none}
 @media(prefers-reduced-motion:reduce){#ai .chat-open{transition:none!important}}
+}

@@ -1,3 +1,4 @@
+@layer legacy{
 #jobs .scan-workers{border-top:1px solid var(--edge);color:var(--ink)}
 #jobs .scan-workers>summary{cursor:pointer;padding:13px 18px;font-weight:530;font-size:13px}
 #jobs .scan-workers>summary span{font-weight:400;color:var(--muted);margin-left:14px}
@@ -118,3 +119,4 @@ body .wb-split:is([data-split=liveJobs],[data-split=jobHistory]){opacity:.32}
 body .wb-split:is([data-split=liveJobs],[data-split=jobHistory]):is(:hover,.dragging){opacity:1}
 #main .wf-kpi.pn-painted :is(.wf-kpi-label,.wf-kpi-sub){color:var(--muted)}
 #main .pn-painted .pn-actions button{color:var(--pn-ink)}
+}

@@ -1,3 +1,4 @@
+@layer legacy{
 /* Conversation history lives in the assistant dock, leaving the calculation in view. */
 #conversation .message>span,#conversation .message>span :is(pre,code,p,li,strong,em,td,th){
   user-select:text;-webkit-user-select:text;overflow-wrap:anywhere;cursor:text
@@ -45,3 +46,4 @@
 #chat-menu button:enabled:hover,#chat-menu button:focus-visible{background:#474b52;color:#fff}
 #chat-menu button small{font-size:11px;color:#b0b8c0}
 #chat-menu hr{height:1px;margin:4px 5px;background:#4a4e55;border:none}
+}

@@ -1,3 +1,4 @@
+@layer legacy{
 /* Theme gallery, DIY appearance editor, and harmonized glass backdrops (2.2.2) */
 
 /* Keep Settings appearance section compact */
@@ -226,4 +227,5 @@ dialog#theme-window{
   #theme-card,dialog#theme-window,:root.user-theme #main :is(.card,.task-section,.editor,#view-card,#graph-card,#log-card,#inspector,.library),:root.user-theme #ai{
     backdrop-filter:none!important;background:var(--dock)!important;
   }
+}
 }

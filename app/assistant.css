@@ -1,3 +1,4 @@
+@layer legacy{
 #conversation .message>span{display:block;white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;min-width:0}
 #conversation .message>span strong{color:#f0f1f4;font-weight:600}
 #conversation .message>span code,#conversation .message>span pre{font:12px/1.55 var(--mono);color:#e7ca9b;background:#202225}
@@ -12,3 +13,4 @@
 #ai .ai-head .narrow .icon:hover{background-color:#393d43}
 #context span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #conversation{overscroll-behavior:contain;scrollbar-gutter:stable}
+}

@@ -1,3 +1,4 @@
+@layer legacy{
 /* CP2K Studio · Orbit. A surface layer over the existing dock/page system.
    Scientific colours, file dispatch and panel routing belong to their own modules. */
 :root {
@@ -524,3 +525,4 @@ select{cursor:pointer}select option{background:var(--dock);color:var(--ink)}
   #canvas-wrap .toolbar button,#canvas-wrap .toolbar .material-picker{min-height:22px;height:22px}
 }
 @media(max-width:755px){.web-preview .titlebar{gap:0 5px}.web-preview #rail{align-self:stretch}}
+}

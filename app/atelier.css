@@ -1,3 +1,4 @@
+@layer legacy{
 /* Desktop workbench. Docks share their boundaries and a common tool height. */
 @font-face{font-family:Roboto;src:url(../assets/roboto-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
 :root{
@@ -535,4 +536,5 @@ dialog::backdrop{background:#0c0d0f8a}
   .scan-log{margin-left:0;flex-wrap:wrap}
   .scan-log code{flex-basis:100%;order:3}
   .scan-log button{margin-left:auto}
+}
 }

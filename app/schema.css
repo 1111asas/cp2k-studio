@@ -1,3 +1,4 @@
+@layer legacy{
 /* CP2K definition inspector. The document and its tree scroll independently. */
 .sx-root,#schema-host .sx-root {
   --sx-bg:#24262a;
@@ -137,3 +138,4 @@
 
 .sx-root .sx-head .sx-actions {flex-shrink:0;white-space:nowrap}
 .sx-root .sx-head button[hidden] {display:none!important}
+}

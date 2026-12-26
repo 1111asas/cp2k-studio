@@ -1,3 +1,4 @@
+@layer legacy{
 #rail .nav{padding-inline:clamp(8px,.77vw,15px);gap:6px;flex-shrink:0}
 #rail{flex-shrink:0}
 @media(max-width:1510px){.titlebar .crumb{display:none}.titlebar .top-actions{margin-left:auto}#rail .nav{padding-inline:9px}}
@@ -180,4 +181,5 @@
   #workflow .wf-grid>.wf-sequence{max-height:370px}
   #workflow .wf-summary .wf-kpi-sub{display:none}
   #workflow .wf-summary .wf-kpi-val{font-size:15px}
+}
 }

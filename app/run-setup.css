@@ -1,3 +1,4 @@
+@layer legacy{
 /* Calculation setup uses the same segmented desktop controls as the editor. */
 #dialog:has(#new-sources){width:510px}
 #new-sources{gap:6px}
@@ -40,3 +41,4 @@
 #change-list p{margin:6px 0;font-size:13px;line-height:1.7;color:#d3d8de}
 #dialog:has(#change-list){width:605px}
 .web-preview :is(#measure-resources,#resume-job,#release-notes){display:none}
+}

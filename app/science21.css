@@ -1,3 +1,4 @@
+@layer legacy{
 #science{min-height:420px;overflow:auto;display:flex;flex-direction:column;gap:12px}
 #science.hide,#science .hide{display:none!important}
 #science #sci-panel-21,#science #science-traj{display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}
@@ -174,3 +175,4 @@
 #science .sci-body:has(.sci-stale) #sci-status{color:var(--accent)}
 #science #sci-plot[hidden]{display:none!important}
 #science #ta-report:has(.ta-summary) .ta-actions{padding-bottom:4px}
+}

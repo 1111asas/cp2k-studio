@@ -1,3 +1,4 @@
+@layer legacy{
 #dialog:has(.flow22-dialog){width:min(580px,92vw)}
 .flow22-dialog{font-size:13px;display:grid;gap:12px;min-width:0}
 .flow22-dialog .note,.flow22-dialog p{margin:0;line-height:1.65}
@@ -113,3 +114,4 @@
   :root[data-finish=glass] :is(#workflow,#modeling,#science) .card,:root[data-finish=glass] #dialog[open]{backdrop-filter:none;background-color:var(--dock)}
 }
 
+}

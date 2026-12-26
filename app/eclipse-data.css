@@ -1,3 +1,4 @@
+@layer legacy{
 /* Instrument strip. Values, status text and minigraphs are all supplied by
    the monitor. Keep the texture separate from data-bearing SVG elements. */
 #overview .headline h1{font-weight:590;letter-spacing:-.025em}
@@ -256,4 +257,5 @@
   :root[data-finish] :is(.frame-card,.wf-kpi){backdrop-filter:none!important;background:var(--dock)!important}
   :root[data-finish=glass] :is(.frame-card,.wf-kpi),:root[data-finish] :is(.frame-card.wb-custom,.wf-kpi.pn-painted){background:var(--card-base)!important}
   :root[data-finish] :is(.frame-card,.wf-kpi):before,:root[data-finish] :is(.frame-card,.wf-kpi):after{display:none}
+}
 }

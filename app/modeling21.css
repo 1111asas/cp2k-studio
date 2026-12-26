@@ -1,3 +1,4 @@
+@layer legacy{
 #modeling{height:100%;min-height:0;display:flex;flex-direction:column;gap:10px;padding:12px 16px;container-type:inline-size}
 #modeling.hide,#modeling [hidden]{display:none!important}
 #modeling .m21-head,#modeling .m21-stagehead,#modeling .m21-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}
@@ -139,4 +140,5 @@
 @container drawstage (max-width:680px){
   #modeling .m23-tools .btn:not([aria-pressed=true]):not(.m222-h-trigger) span{display:none}
   #modeling .m23-tools .m222-h-trigger span{display:inline}
+}
 }
