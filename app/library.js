@@ -8,6 +8,7 @@ function addRecords(items){
   }
   recentTab=false;paintLibrary();
 }
+const emptyProject=$('file-list').innerHTML;
 function paintLibrary(){
   window.StudioChat?.refreshWorkspace?.();
   $('project-name').textContent=project.title;
@@ -29,8 +30,7 @@ function paintLibrary(){
     ${recentTab?'':`<button class="icon" title="在资源管理器中显示" data-reveal="${i}">${icon('folder-open')}</button><button class="icon" title="从列表移除，保留原文件" data-remove="${i}">${icon('x')}</button>`}</div>`;
   }).join(''):recentTab
     ? `<div class="drop-area"><div class="empty-graphic">${icon('history')}</div><h2>暂无最近工程</h2></div>`
-    : `<button class="drop-area" data-action="all" title="选择输入文件、结构、轨迹、计算日志或数值表">
-      ${icon('file-plus-2')}<strong>打开或拖入文件</strong></button>`;
+    : emptyProject;
   for(const b of all('[data-file]'))b.onclick=wrap(async()=>{
     const r=list[+b.dataset.file];
     if(r.missing){
@@ -370,7 +370,7 @@ async function previewExample(){
   on('demo-focus',()=>{
     const expanded=$('project').classList.toggle('focus-view');
     const button=$('demo-focus');button.setAttribute('aria-pressed',String(expanded));
-    button.innerHTML=icon(expanded?'minimize-2':'maximize-2');button.title=expanded?'显示工程栏':'展开视图，保留对话栏';icons();
+    button.innerHTML=icon(expanded?'minimize-2':'maximize-2')+'<span class="t">'+(expanded?'还原':'专注')+'</span>';button.title=expanded?'显示工程栏':'展开视图，保留对话栏';icons();
   });
   if(page==='project')paintLibrary();
 }

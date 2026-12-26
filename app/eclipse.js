@@ -1,29 +1,7 @@
 'use strict';
-// The controls stay attached to the original viewers and event handlers.
 function mountEclipse(){
-  const tools=document.querySelector('.scene-tools'),stage=$('stage');
-  const group=(className,label,children)=>{
-    const el=document.createElement('div');
-    el.className=className;el.setAttribute('role','group');el.setAttribute('aria-label',label);
-    el.append(...children);return el;
-  };
-  const button=(id,label,glyph)=>{
-    const b=document.createElement('button');b.className='icon';b.type='button';b.id=id;b.title=label;
-    b.setAttribute('aria-label',label);b.innerHTML=icon(glyph);return b;
-  };
-  const edit=button('edit-material','编辑材质','sliders-horizontal');
-  edit.onclick=wrap(()=>StudioMaterials.edit());
-  const shot=button('demo-export','导出渲染图 · PNG','camera');
-  const axes=group('view-axes','观察方向',all('.scene-tools [data-preview]'));
-  const ops=group('view-controls','操作结构',[
-    $('demo-actions'),group('view-cell-pair','晶胞',[$('demo-cell'),$('demo-cell-settings')]),$('demo-grid'),
-    document.createElement('hr'),$('demo-fit'),$('demo-plus'),$('demo-minus')
-  ]);
-  const style=group('view-style','渲染',[$('demo-style'),$('demo-material').parentElement,edit]);
-  const output=group('view-output','图像与视图',[shot,$('demo-focus')]);
-  tools.replaceChildren(style,output,ops,axes);
-  const row=document.querySelector('#transport .transport-row');
-  row.prepend(group('play-keys','帧控制',['demo-first','demo-prev','demo-play','demo-next','demo-last','demo-position'].map($)));
+  const stage=$('stage');
+  on('edit-material',()=>StudioMaterials.edit());
   const ruler=document.createElement('div');ruler.id='view-ruler';ruler.setAttribute('aria-hidden','true');
   ruler.innerHTML='<span></span><i></i>';stage.append(ruler);
   const bar=ruler.querySelector('i'),label=ruler.firstElementChild;

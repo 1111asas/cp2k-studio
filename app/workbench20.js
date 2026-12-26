@@ -485,7 +485,7 @@ window.StudioWorkbench=(()=>{
     document.querySelector('#sample-tile .view-title').ondblclick=()=>$('demo-focus').click();
     const rect=id=>$(id).getBoundingClientRect();
     split('left','工程栏宽度','#project .library','right',x=>x-rect('project').left,()=>$('main').clientWidth>680&&!$('project').matches('.focus-view,.has-files'));
-    split('inspector','结构信息高度','#inspector','top',(_,y)=>rect('project').bottom-y,()=>$('main').clientWidth>680);
+    split('inspector','结构信息高度','#inspector','top',(_,y)=>rect('project').bottom-y,()=>$('main').clientWidth>680&&$('main').clientWidth<1060);
     split('strip','帧间曲线卡高度','#frame-cards','top',(_,y)=>rect('sample-tile').bottom-y-14);
     split('panel','模型与曲线','#viewer-home','right',x=>100*(x-rect('panels').left)/rect('panels').width,()=>rect('graph-home').left>rect('viewer-home').left+100);
     for(const [name,id,label] of [['log','log-home','概览日志'],['out','big-log','日志'],['table','table-content','数据表']])

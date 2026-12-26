@@ -69,7 +69,12 @@
     </header>
     <div class="card library"><div class="card-head"><div class="tabs"><button id="file-tab" class="active">工程文件</button><button id="recent-tab">最近工程</button></div><span class="push"></span>
       <button class="icon" data-action="folder" title="导入目录 · Ctrl Shift O"><i data-lucide="folder-plus"></i></button><button class="icon" data-action="all" title="添加文件 · Ctrl O"><i data-lucide="plus"></i></button></div>
-      <div id="file-list" class="is-empty"><button class="drop-area" data-action="all"><i data-lucide="file-plus-2"></i><strong>打开或拖入文件</strong></button></div></div>
+      <div id="file-list" class="is-empty">
+        <button class="drop-area" data-action="all" title="选择输入文件、结构、轨迹、计算日志或数值表"><i data-lucide="file-plus-2"></i><strong>打开或拖入文件</strong><small>输入、日志、轨迹、结构、数值表</small></button>
+        <button class="v3-start" data-action="identify"><i data-lucide="folder-search"></i>识别计算目录</button>
+        <button class="v3-start" data-action="project"><i data-lucide="folder"></i>打开工程文件</button>
+        <button class="v3-start" data-action="sample"><i data-lucide="library"></i>载入 CP2K 示例</button>
+      </div></div>
     <div id="start-tiles">
       <div id="inspector">
         <details open><summary>结构信息</summary>
@@ -84,17 +89,13 @@
       </div>
       <div id="sample-tile">
         <div class="scene-tools" role="toolbar" aria-label="三维视图">
-          <div class="row narrow"><i data-lucide="box"></i><select class="compact" id="demo-style" aria-label="结构显示方式"><option value="ball">球棍模型</option><option value="space">空间填充</option><option value="stick">棍状模型</option></select></div>
-          <i class="sep"></i>
-          <button class="icon" id="demo-grid" aria-pressed="true" title="显示或隐藏 XY 参考网格"><i data-lucide="grid-3x3"></i></button>
-          <button class="icon" id="demo-fit" title="适应窗口"><i data-lucide="scan"></i></button>
-          <button class="icon" id="demo-minus" title="缩小"><i data-lucide="zoom-out"></i></button>
-          <button class="icon" id="demo-plus" title="放大"><i data-lucide="zoom-in"></i></button>
-          <i class="sep"></i>
-          <button class="icon axis" data-preview="x" title="沿 X 轴查看">X</button><button class="icon axis" data-preview="y" title="沿 Y 轴查看">Y</button><button class="icon axis" data-preview="z" title="沿 Z 轴查看">Z</button>
-          <button class="icon" data-preview="iso" title="恢复初始视角"><i data-lucide="rotate-ccw"></i></button>
-          <span class="push"></span>
-          <button class="icon" id="demo-focus" aria-pressed="false" title="展开视图，保留对话栏"><i data-lucide="maximize-2"></i><span class="t">专注</span></button>
+          <div class="view-style" role="group" aria-label="渲染"><select class="compact" id="demo-style" aria-label="结构显示方式"><option value="ball">球棍模型</option><option value="space">空间填充</option><option value="stick">棍状模型</option></select><button type="button" class="icon" id="edit-material" title="编辑材质" aria-label="编辑材质"><i data-lucide="sliders-horizontal"></i></button></div>
+          <div class="view-output" role="group" aria-label="图像与视图"><button type="button" class="icon" id="demo-export" title="导出渲染图 · PNG" aria-label="导出渲染图 · PNG"><i data-lucide="camera"></i><span class="t">截图</span></button><button class="icon" id="demo-focus" aria-pressed="false" title="展开视图，保留对话栏"><i data-lucide="maximize-2"></i><span class="t">专注</span></button></div>
+          <div class="view-controls" role="group" aria-label="操作结构"><button type="button" class="icon" id="demo-actions" title="选择、隐藏、颜色与显示设置" aria-label="选择、隐藏、颜色与显示设置"><i data-lucide="mouse-pointer-2"></i><span class="t">选择与显示</span></button>
+          <div class="view-cell-pair" role="group" aria-label="晶胞"><button type="button" class="icon" id="demo-cell" title="显示或隐藏晶胞" aria-label="显示或隐藏晶胞"><i data-lucide="box-select"></i></button><button type="button" class="icon" id="demo-cell-settings" title="晶胞尺寸、周期与包裹" aria-label="晶胞尺寸、周期与包裹"><i data-lucide="chevron-down"></i></button></div>
+<button class="icon" id="demo-grid" aria-pressed="true" title="显示或隐藏 XY 参考网格"><i data-lucide="grid-3x3"></i></button><hr><button class="icon" id="demo-fit" title="适应窗口"><i data-lucide="scan"></i></button><button class="icon" id="demo-plus" title="放大"><i data-lucide="zoom-in"></i></button><button class="icon" id="demo-minus" title="缩小"><i data-lucide="zoom-out"></i></button></div>
+          <div class="view-axes" role="group" aria-label="观察方向"><button class="icon axis" data-preview="x" title="沿 X 轴查看">X</button><button class="icon axis" data-preview="y" title="沿 Y 轴查看">Y</button><button class="icon axis" data-preview="z" title="沿 Z 轴查看">Z</button>
+          <button class="icon" data-preview="iso" title="恢复初始视角"><i data-lucide="rotate-ccw"></i></button></div>
         </div>
         <div id="stage">
           <div id="mini-view"></div>
@@ -105,12 +106,12 @@
         <div id="transport">
           <div class="scrubber"><div id="tick-labels"></div><input type="range" id="demo-frame" aria-label="工程轨迹帧" min="0" value="0" step="1"></div>
           <div class="transport-row">
-            <button class="icon" id="demo-first" title="第一帧"><i data-lucide="skip-back"></i></button>
+            <div class="play-keys" role="group" aria-label="帧控制"><button class="icon" id="demo-first" title="第一帧"><i data-lucide="skip-back"></i></button>
             <button class="icon" id="demo-prev" title="上一帧"><i data-lucide="chevron-left"></i></button>
             <button class="icon" id="demo-play" title="播放轨迹"><i data-lucide="play"></i></button>
             <button class="icon" id="demo-next" title="下一帧"><i data-lucide="chevron-right"></i></button>
             <button class="icon" id="demo-last" title="最后一帧"><i data-lucide="skip-forward"></i></button>
-            <span id="demo-position"></span><span class="push"></span>
+            <span id="demo-position"></span></div><span class="push"></span>
             <button class="icon hide" id="demo-trends" aria-controls="frame-cards" aria-pressed="true" aria-label="帧间曲线" title="显示或收起帧间曲线"><i data-lucide="chart-spline"></i><span class="t">帧间曲线</span></button>
             <button class="btn open-analysis" id="stage-action" data-action="sample"><i data-lucide="chart-spline"></i><span id="stage-target">打开分析</span><i data-lucide="arrow-up-right"></i></button>
           </div>
