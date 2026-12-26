@@ -68,7 +68,7 @@ const StudioRenderGate=(typeof window!=='undefined'?window:globalThis).StudioRen
     inspect:()=>({hidden,pending:pending.size,resuming,flushes,skipped})};
 })();
 const states={loaded:'已载入',completed:'已完成',running:'计算中',pending:'准备中',failed:'已出错',stopped:'已停止',idle:'等待数据'};
-const on=(selector,fn)=>$(selector).addEventListener('click',wrap(fn));
+const on=(selector,fn,options)=>$(selector).addEventListener('click',wrap(fn,options));
 function displayError(e){return String(e?.message||e).replace(/^Error invoking remote method '[^']+': (?:Error: )?/,'');}
 function toast(text,duration=3500,action){
   const el=$('toast');el.textContent=text;show(el,true);clearTimeout(toastId);
@@ -78,8 +78,8 @@ function toast(text,duration=3500,action){
   }
   toastId=setTimeout(()=>{show(el,false);if(action)el.replaceChildren();},duration);
 }
-function wrap(fn){return async function(...args){
-  const b=this instanceof HTMLButtonElement?this:null;
+function wrap(fn,{busy=true}={}){return async function(...args){
+  const b=busy&&this instanceof HTMLButtonElement?this:null;
   if(b?.ariaBusy==='true')return;
   let pending=false;
   try{

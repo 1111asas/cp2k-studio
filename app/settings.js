@@ -279,7 +279,7 @@ function suggestionButton(answer,reply){
   const btn=document.createElement('button');btn.className='btn';btn.style.cssText='margin-top:9px;display:flex';btn.textContent='预览参数建议';
   btn.onclick=wrap(()=>previewSuggestion(changes));answer.parentElement.append(btn);
 }
-on('send',()=>ask($('question').value));
+on('send',()=>ask($('question').value),{busy:false});
 on('clear-chat',welcome);on('context',()=>setAssistantContext(!attached));
 $('question').onkeydown=wrap(async e=>{
   if(e.key!=='Enter'||e.shiftKey||e.isComposing||e.defaultPrevented)return;

@@ -397,7 +397,7 @@ const CPPlots=(()=>{
     const el=$('plot');
     on('plot-studio',()=>window.StudioGraphs.open());
     on('plot-range',rangeDialog);on('plot-reset',reset);
-    on('plot-all',allSource);on('plot-follow',()=>setMode('follow'));
+    on('plot-all',allSource,{busy:false});on('plot-follow',()=>setMode('follow'));
     const count=$('plot-count');
     count.onchange=()=>{
       const n=Number(count.value);

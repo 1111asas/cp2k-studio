@@ -228,7 +228,9 @@ async function ask(text,queuedFiles){
   const location=StudioChat.target(),reasoning=StudioChat.reasoning();
   window.chatHistory?.beforeSend(location.workspace);
   if(!files.length&&studioPlan(text).length){
-    try{return await routeStudioRequest(text);}finally{await StudioChat.drain(true);}
+    let success=false;
+    try{success=await routeStudioRequest(text);return success;}
+    finally{if(origin===chatSession)await StudioChat.drain(success);}
   }
   const session=chatSession,interactive=!local&&!cli&&attached;
   // Legacy snapshot enrichment is optional. Live tools are enabled for any ordinary request, including a blank project.

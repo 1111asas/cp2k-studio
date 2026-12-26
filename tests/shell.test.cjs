@@ -122,6 +122,34 @@ test('Async button actions mark pending work and reject reentry until they settl
   assert.equal(btn.ariaBusy,'true');await fn.call(btn);assert.equal(count,1);
   done();await task;assert.equal(btn.ariaBusy,null);
 });
+test('Buttons with a second action can stop work while the first click is pending',async()=>{
+  class Button{}
+  const ctx={HTMLButtonElement:Button},btn=new Button(),code=source('workspace');
+  vm.runInNewContext(code.slice(code.indexOf('function wrap('),code.indexOf('function modal(')),ctx);
+  let stop;
+  const toggle=ctx.wrap(()=>stop?stop('cancelled'):new Promise(resolve=>{stop=resolve;}),{busy:false});
+  const pending=toggle.call(btn);
+  await toggle.call(btn);
+  assert.equal(await pending,'cancelled');
+});
+test('Failed workspace commands return the queue to the draft in the original chat only',async()=>{
+  const drains=[],failures=[];
+  const ctx={window:{},waiting:false,chatSession:1,settings:{ai:{}},$:()=>({}),sendState(){},
+    StudioChat:{ready(){},files:()=>[],target:()=>({}),reasoning(){},drain:ok=>drains.push(ok)},
+    studioPlan:()=>[{name:'studio_analysis'}],addMessage:()=>({parentElement:{querySelector:()=>({})}}),
+    displayError:String,docIdentity(){},saveChatTurn:(...args)=>failures.push(args.at(-1)),
+    runStudioAction:async()=>{throw Error('No trajectory');}};
+  const tools=source('agent-tools'),assistant=source('assistant');
+  vm.runInNewContext(tools.slice(tools.indexOf('async function routeStudioRequest'),tools.indexOf('function mountAgentTools'))+
+    assistant.slice(assistant.indexOf('async function ask(')),ctx);
+  assert.equal(await ctx.ask('@analysis'),false);
+  assert.equal(ctx.waiting,false);
+  ctx.runStudioAction=async()=>({message:'ok'});
+  assert.equal(await ctx.ask('@analysis'),true);
+  ctx.runStudioAction=async()=>{ctx.chatSession++;throw Error('Session changed');};
+  await ctx.ask('@analysis');
+  assert.deepEqual(drains,[false,true]);assert.deepEqual(failures,[true,false]);
+});
 test('Card editors submit only fields whose final values differ from the original',()=>{
   const window={};vm.runInNewContext(source('watch-views'),{window});
   const {changedFields}=window.WatchViews;
