@@ -8,7 +8,7 @@ function harness(){
   const c={crypto,structuredClone,CPWorkflow:{...CPWorkflow,execute:(s,f,h)=>CPWorkflow.execute(s,f,{...h,interval:0})},
     page:'overview',project:{title:'Untitled',files:[]},jobId:0,source:null,sheet:null,scanResult:null,
     localStorage:{getItem:()=>null,setItem(){}},document:{createElement:()=>({}),body:stub},$:()=>stub,
-    setTimeout,show(){},icon:()=>'',icons(){},paintTable(){},paintLibrary(){},esc:String,toast(){},displayError:e=>e.message,
+    setTimeout,show(){},icon:()=>'',icons(){},paintTable(){},paintLibrary(){},paintStatus(){},esc:String,toast(){},displayError:e=>e.message,
     draft:{config:{project:'QA',runType:'ENERGY'},dirty:true},settings:{mpi:2,omp:1},
     taskDocument:()=>null,readDraft:()=>({text:'sample',errors:[]}),rememberRaw(){},recentTab:false,
     StudioModeling:{archive(){return {};},transfer(){}},observe(){},api:{},submissions:0,polls:0};

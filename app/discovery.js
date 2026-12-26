@@ -11,6 +11,7 @@ function scanLabel(job){
   return name&&name!==job.title?job.title+' · '+name:job.title;
 }
 function paintDetected(){
+  paintStatus();
   const list=$('detected-list'),warn=$('scan-warning'),status=$('scan-state');
   const {jobs,warnings}=scanResult;
   const {main,workers}=scanCounts(jobs);
@@ -147,7 +148,7 @@ function refreshDetectedFiles(){
 }
 async function detectComputations(){
   if(detecting)return;
-  detecting=true;
+  detecting=true;paintStatus();
   const initial=watchId,previousPage=page,locationRev=StudioRemote.revision();
   const controls=[$('detect-jobs'),$('detect-top')];
   for(const el of controls){el.disabled=true;el.querySelector('span').textContent='检测中…';}
@@ -178,7 +179,7 @@ async function detectComputations(){
     $('scan-warning').textContent=displayError(e)+'  可重新检测或手动打开日志。';
     show($('scan-warning'),true);
   }finally{
-    detecting=false;
+    detecting=false;paintStatus();
     for(const el of controls){el.disabled=false;el.querySelector('span').textContent='检测计算';}
   }
 }

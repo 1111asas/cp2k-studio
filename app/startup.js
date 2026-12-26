@@ -1,5 +1,16 @@
 'use strict';
+function setAssistant(open,save=false){
+  $('layout').classList.toggle('collapsed',!open);
+  $('ai-toggle').classList.toggle('active',open);
+  $('ai-toggle').setAttribute('aria-expanded',String(open));
+  if(save)try{localStorage.setItem('cp2k.assistant.open',open?'1':'0');}catch{}
+}
+function showOpenMenu(open){
+  show($('open-options'),open);
+  $('open-menu').setAttribute('aria-expanded',String(open));
+}
 function setup(){
+  setAssistant(isPanel||StudioBoot.open);
   window.addEventListener('studio-resume',()=>resumeWatch?.());
   $('viewer-home').append($('cards').content);
   mountPlot();
@@ -40,8 +51,11 @@ function setup(){
   on('view-full',()=>go(page==='structure'?'overview':'structure'));
   on('refresh-jobs',loadJobs);on('dismiss',()=>$('dialog').close());
   on('copy-log',async()=>{await navigator.clipboard.writeText(logText.trimEnd().split(/\r?\n/).slice(-280).join('\n'));toast('日志片段已复制。');});
-  on('open-menu',()=>$('open-options').classList.toggle('hide'));
-  on('ai-toggle',()=>{const closed=$('layout').classList.toggle('collapsed');$('ai-toggle').classList.toggle('active',!closed);$('ai-toggle').setAttribute('aria-expanded',String(!closed));});
+  on('open-menu',()=>showOpenMenu($('open-options').classList.contains('hide')));
+  on('ai-toggle',()=>setAssistant($('layout').classList.contains('collapsed'),true));
+  on('open-graphs',()=>StudioGraphs.open());
+  on('open-trajectory-analysis',()=>openTrajectoryAnalysis());
+  on('open-compare',()=>StudioGraphs.compare());
   on('range-btn',()=>{
     const opts=source.opts||{};
     modal('监控范围',`<label class="field"><span>起始基准步 · 首个新步的前一步</span><input id="start-step" type="number" min="0" value="${esc(opts.startStep)}" placeholder="从首个 MD 步自动识别"></label>
@@ -53,14 +67,14 @@ function setup(){
         await observe(source,range,true);go('output');
       },true]]);
   });
-  for(const b of all('[data-page]'))b.onclick=wrap(()=>go(b.dataset.page));
+  for(const b of all('[data-page]'))b.onclick=wrap(()=>go(b.dataset.page==='overview'?lastAnalysis:b.dataset.page));
   for(const b of all('[data-preview]'))b.onclick=()=>{
     const model=sceneViewer();if(!model)return;
     if(b.dataset.preview==='iso')model.reset();
     else model.setView(b.dataset.preview);
   };
   document.addEventListener('click',wrap(async e=>{
-    if(!e.target.closest('#open-menu'))show($('open-options'),false);
+    if(!e.target.closest('#open-menu'))showOpenMenu(false);
     const act=e.target.closest('[data-action]')?.dataset.action;if(!act)return;
     if(act==='identify')return identifyFolder();
     if(act==='project-choice')return projectChoice();
@@ -77,7 +91,7 @@ function setup(){
     if(act?.startsWith('open-'))return importFiles(act==='open-trajectory'?'data':act.slice(5));
   }));
   document.addEventListener('keydown',e=>{
-    if(e.key==='Escape')show($('open-options'),false);
+    if(e.key==='Escape')showOpenMenu(false);
     if(e.ctrlKey&&e.key.toLowerCase()==='s'){e.preventDefault();$(page==='input'?'save-input':'save-project').click();}
     if(e.ctrlKey&&e.key.toLowerCase()==='o'){e.preventDefault();wrap(importFiles)(e.shiftKey?'folder':'all');}
     if(e.ctrlKey&&e.key.toLowerCase()==='n'&&!$('dialog').open){e.preventDefault();newCalculation();}
@@ -88,14 +102,16 @@ function setup(){
       modal('关闭工作台？','当前输入草稿尚未保存。已启动的后台任务会继续运行。',[['取消'],['放弃草稿并关闭',()=>{draft.dirty=false;window.close();},true]]);}
   });
 }
-window.addEventListener('error',e=>toast('界面出错 · '+e.message,7000));
+window.addEventListener('error',e=>{
+  if(!/^ResizeObserver loop/.test(e.message))toast('界面出错 · '+e.message,7000);
+});
 wrap(async()=>{
   // Read the two startup values together. Remote history, chat history and the
   // sample preview are deliberately allowed to continue after the first frame.
   const [initialSettings,initial]=await Promise.all([api.init(),api.getWindow()]);
   settings=initialSettings;isPanel=!!initial;
   $('brand-version').textContent=settings.version;
-  $('brand-version').parentElement.title='CP2K Studio '+settings.version;
+  $('brand').title='CP2K Studio '+settings.version;
   document.title='CP2K Studio '+settings.version;
   setup();
   const remoteReady=Promise.resolve(StudioRemote.mount()).catch(e=>toast(displayError(e),5000));

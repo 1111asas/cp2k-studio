@@ -183,20 +183,20 @@ window.StudioPanes=(()=>{
   function openMenu(k,x,y){
     const p=picked(k),type=panes[k][4],items=[['sliders-horizontal','编辑外观',()=>edit(k)]];
     if(type==='metric'){
-      for(const name of Object.keys(StudioWorkbench.presets))items.push(['palette',name,()=>change(k,{style:preset(name)})]);
+      items.push({swatches:Object.entries(StudioWorkbench.presets),pick:name=>change(k,{style:preset(name)})});
     }
     items.push(['rotate-ccw','默认外观',()=>change(k,{style:null})]);
     if(k==='ta-chart'&&$('ta-focus')){
       items.push(null,['maximize-2',$('ta-focus').title,()=>$('ta-focus').click()]);
-      if(!api.browserPreview)items.push(['panels-top-left','在独立窗口查看',()=>detach(k)]);
+      if(!api.browserPreview)items.push(['external-link','在独立窗口查看',()=>detach(k)]);
     }
     if(type){
       items.push(null,['maximize-2',active===element(k)?'还原大小':'最大化',()=>maximize(k)]);
-      if(detached.includes(k)&&!api.browserPreview)items.push(['panels-top-left','在独立窗口查看',()=>detach(k)]);
+      if(detached.includes(k)&&!api.browserPreview)items.push(['external-link','在独立窗口查看',()=>detach(k)]);
       items.push(['eye-off','隐藏此面板',()=>{exitMax();change(k,{hide:true});}],
-        ['layout-dashboard','管理本页面板',pageMenu],['rotate-ccw','重置面板',()=>reset(k)]);
+        ['layout-panel-left','管理本页面板',pageMenu],['rotate-ccw','重置面板',()=>reset(k)]);
     }
-    StudioWorkbench.menu(x,y,items);
+    StudioWorkbench.menu(x,y,items,{title:panes[k][1],target:element(k)});
   }
   function toggle(k){
     const el=element(k);
@@ -302,9 +302,7 @@ window.StudioPanes=(()=>{
   function mount(){
     if(installed||isPanel)return;
     installed=true;
-    const trigger=button('manage','panels-top-left','本页面板 · 显示、隐藏或恢复布局');
-    trigger.id='pn-manage';trigger.hidden=true;trigger.onclick=pageMenu;
-    $('pop-current').before(trigger);
+    $('pn-manage').onclick=pageMenu;
     // Import the old workflow presets once. The existing card order stays intact.
     if(!Object.keys(config()).length&&!localStorage.getItem('studio.panes.v1')){
       let old={};try{old=JSON.parse(localStorage.getItem('studio.workflow.cards.v1'))||{};}catch{}

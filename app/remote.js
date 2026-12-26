@@ -40,7 +40,7 @@ const StudioRemote=(()=>{
     $('save-input').lastChild.textContent=remote?'保存到本机':'保存 INP';
     $('run').lastChild.textContent=remote?'准备远程运行':'准备运行';
     if(changed&&page==='project')paintLibrary();
-    renderMenu();icons();
+    renderMenu();icons();paintStatus();
   }
   function showMenu(open){
     show($('remote-menu'),open);$('remote-switch').setAttribute('aria-expanded',String(open));
@@ -84,7 +84,7 @@ const StudioRemote=(()=>{
   }
   async function connect(profile){
     const token=++switchId,button=$('remote-switch'),prior=page,doc=source;
-    connecting=true;button.setAttribute('aria-busy','true');
+    connecting=true;paintStatus();button.setAttribute('aria-busy','true');
     button.querySelector('span').textContent='连接中…';
     try{
       const next=await call('connectFast',profile);
@@ -98,14 +98,14 @@ const StudioRemote=(()=>{
       }),0);
     }catch(e){if(token===switchId)throw e;}
     finally{
-      if(token===switchId){connecting=false;button.removeAttribute('aria-busy');button.querySelector('span').textContent=name(active());}
+      if(token===switchId){connecting=false;paintStatus();button.removeAttribute('aria-busy');button.querySelector('span').textContent=name(active());}
     }
   }
   async function choose(e){
     const b=e.target.closest('button');if(!b)return;showMenu(false);
     if(b.id==='remote-local'){
       if(active()||connecting){
-        const token=++switchId;connecting=false;$('remote-switch').removeAttribute('aria-busy');
+        const token=++switchId;connecting=false;paintStatus();$('remote-switch').removeAttribute('aria-busy');
         const next=await call('disconnect');if(token!==switchId)return;
         setState(next);toast('已切回本机，远程任务继续运行。');
       }
@@ -188,7 +188,7 @@ const StudioRemote=(()=>{
         if(!connecting)return;
         events.abort();
         const token=++switchId;
-        connecting=false;$('remote-switch').removeAttribute('aria-busy');
+        connecting=false;paintStatus();$('remote-switch').removeAttribute('aria-busy');
         $('remote-switch').querySelector('span').textContent=name(active());
         call('cancelConnect',{id:profileData.id}).then(next=>{if(token===switchId)setState(next);}).catch(e=>toast(displayError(e)));
       };
@@ -567,6 +567,6 @@ const StudioRemote=(()=>{
     document.addEventListener('keydown',e=>{if(e.key==='Escape')showMenu(false);});
     const token=switchId;return call('summary').then(data=>{if(token===switchId)setState(data);}).catch(e=>toast(displayError(e),5000));
   }
-  return {mount,mirror,readProject,saveProjectFile,visual,configure,setState,active,launchDir,browse,pick,file,structures,getStructure,scan,saveInput,follow,stop,validFile,
+  return {connecting:()=>connecting,mount,mirror,readProject,saveProjectFile,visual,configure,setState,active,launchDir,browse,pick,file,structures,getStructure,scan,saveInput,follow,stop,validFile,
     scheduler,root,revision:()=>revision,name:()=>name(active()),terminal:()=>TerminalDock.create('ssh',source?.remoteId===active()?.id&&source?.remoteDir||lastPath||root())};
 })();

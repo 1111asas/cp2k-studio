@@ -61,12 +61,12 @@ test('the same root marker works through all preloads without a theme or storage
 });
 test('software compositing temporarily masks the saved finish and gives a single notice',()=>{
   const window=new EventTarget(),document=new EventTarget(),dataset={},status={},notices=[];
-  document.documentElement={dataset};document.body={dataset:{ready:'yes'}};
+  document.documentElement={dataset,style:{setProperty(){}},classList:{toggle(){}}};document.body={dataset:{ready:'yes'}};
   const localStorage={getItem:()=>'{"finish":"frost"}',setItem:()=>assert.fail('rewrote appearance')};
   const script=require('node:fs').readFileSync(require.resolve('../app/appearance.js'),'utf8');
-  const context={window,document,localStorage,StudioThemeData:require('../domain/appearance222.js'),
+  const context={window,document,localStorage,innerWidth:1440,StudioThemeData:require('../domain/appearance222.js'),
     $:id=>id==='finish-status'?status:null,isPanel:false,toast:text=>notices.push(text)};
-  require('node:vm').runInNewContext(script,context);
+  require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../app/boot.js'),'utf8')+script,context);
   for(const mode of ['software','hardware','software','hardware']){
     dataset.compositing=mode;window.dispatchEvent(new Event('studio-compositing'));
     assert.equal(dataset.finish,mode==='software'?'solid':'frost');

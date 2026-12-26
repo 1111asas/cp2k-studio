@@ -95,7 +95,7 @@ function mountPanels(initial){
     if(data.type==='window-visibility'){window.StudioRenderGate?.setNativeHidden(!!data.hidden);window.StudioBoard?.hidden(!!data.hidden);return;}
     if(data.type==='job-started'&&!isPanel){const job=await api.recent(data.job.file,'log');return observe(job,{startStep:job.startStep,totalSteps:job.totalSteps});}
     if(data.type==='closed'){if(data.route==='inspection')return;peerCount=Math.max(0,peerCount-1);return;}
-    if(data.type==='dock'){if(data.route==='ai'){$('layout').classList.remove('collapsed');$('ai-toggle').classList.add('active');return;}
+    if(data.type==='dock'){if(data.route==='ai'){setAssistant(true,true);return;}
       return go(data.route==='log'?'output':data.route);}
     if(data.type==='openAI') {settingsTab='ai';go('settings');return;}
     if(data.type==='draft'){applyDraft(data);if(!isPanel)api.broadcast(data);return;}

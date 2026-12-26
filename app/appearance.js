@@ -5,22 +5,11 @@ const StudioAppearance=(()=>{
   const accents=['#9ee7ff','#b2b7ff','#d2f99c','#edb46c','#88c0d0','#cba6f7','#83d5ae','#9cc8ff','#ef9d9f'];
   const lightAccents=['#2563eb','#36589a','#6e42b0','#995120','#346481','#a03979','#08735e','#396440','#a12c3f'];
   const scenes=['#15171a','#303338','#414955','#d9dfe5','#ffffff'];
-  function read(){
-    try{return T.normalize(JSON.parse(localStorage.getItem(key)));}catch{return T.normalize();}
-  }
-  let state=read(),lastBar,lastStage=null,editor=null;
+  let state=StudioBoot.initial,lastBar,lastStage=null,editor=null;
   // A preview only changes the renderer. Windows receive the final selection in one storage event.
   function apply(s=state,preview=false){
-    const el=document.documentElement,{colors:c,custom,pale}=resolve(s);
-    for(const [name,value] of Object.entries(c))el.style.setProperty('--'+name,value);
-    el.dataset.palette=pale?'frostlight':custom?'custom':s.theme;
-    el.dataset.themeId=s.theme;
-    applyFinish(s.finish);
-    el.classList.toggle('theme-active',s.theme!=='orbit'||!!s.accent);
-    el.classList.toggle('user-theme',!!custom);
-    el.classList.toggle('tinted-theme',!!custom||pale&&s.theme!=='frostlight');
-    const onAccent=T.contrast(c.accent,'#ffffff')>T.contrast(c.accent,'#111724')?'#ffffff':'#111724';
-    el.style.setProperty('--on-accent',onAccent);
+    const el=document.documentElement,{colors:c,custom,pale}=StudioBoot.paint(s);
+    requested=s.finish;
     for(const [k,suffix] of [['alpha','%'],['blur','px'],['power','%']]){
       if(custom)el.style.setProperty('--studio-glass-'+k,custom[k]+suffix);
       else el.style.removeProperty('--studio-glass-'+k);
@@ -322,7 +311,7 @@ const StudioAppearance=(()=>{
     sync();icons();
   }
 
-  window.addEventListener('storage',e=>{if(e.key===key){state=read();apply();sync();}});
+  window.addEventListener('storage',e=>{if(e.key===key){state=StudioBoot.read();apply();sync();}});
   document.addEventListener('change',e=>{if(e.target.closest('.material-picker'))sync();});
   window.addEventListener('storage',e=>{if(e.key==='cp2k.viewer.material.v1')queueMicrotask(sync);});
   return {apply,render,openThemes,syncFinish,stageTheme:()=>({...lastStage}),inspect:()=>({...state,themes:Object.fromEntries(names(state).map(p=>[p.id,p.name]))}),update:patch=>{

@@ -84,8 +84,10 @@ function modal(title,markup,actions){
     b.onclick=wrap(async()=>{b.disabled=true;try{if(callback && await callback()===false)return;if(b.isConnected)dlg.close();}finally{b.disabled=false;}});$('dialog-actions').append(b);
   }
   icons();if(!dlg.open)dlg.showModal();
+  const first=all('input:not([type=hidden]),select,textarea',$('dialog-body')).find(e=>!e.disabled&&e.checkVisibility());
+  (first||$('dialog-title')).focus({preventScroll:true});
 }
-let pendingPagePaint,resetPageScroll=false;
+let pendingPagePaint,resetPageScroll=false,lastAnalysis='overview';
 function go(next){
   window.StudioWorkbench?.exitMax();
   window.StudioPanes?.exitMax();
@@ -94,11 +96,17 @@ function go(next){
   if(next!=='structure'&&next!=='overview')pause();
   const moved=page&&page!==next;page=next;
   const analysis=['overview','structure','output','tables','science'].includes(page);
+  if(analysis)lastAnalysis=page;
+  document.querySelector('.crumb').classList.toggle('off',page==='board');
+  $('pop-current').querySelector('.t').textContent=page==='project'?'新工程窗口':'独立窗口';
   all('.page').forEach(el=>show(el,el.id===page));all('.nav').forEach(el=>el.classList.toggle('active',el.dataset.page===(analysis?'overview':page)));
   window.StudioBoard?.page(page==='board'&&!isPanel);
   all('[data-analysis]').forEach(el=>el.classList.toggle('active',el.dataset.analysis===page));
   show($('analysis-tabs'),analysis&&!isPanel);$('main').classList.toggle('analysis',analysis&&!isPanel);
-  if(page==='project'){paintLibrary();requestAnimationFrame(()=>{if(page==='project')ensurePreview();});}
+  if(page==='project'){
+    paintLibrary();
+    if(!sampleMeta)requestAnimationFrame(()=>setTimeout(()=>{if(page==='project')ensurePreview();},0));
+  }
   if(page==='modeling')window.StudioModeling?.mount();
   if(page==='workflow')window.StudioTasks?.mount(page);
   if(page==='science')window.StudioScience21?.mount();
@@ -190,6 +198,7 @@ function sampleMetrics(record,ref){
 let analysisDirty=false;
 function refresh(){
   if(StudioRenderGate.defer('workspace-refresh',refresh))return;
+  if(snap.status!==lastStatus)paintStatus();
   if(page==='project')updateFrameCards();
   if(page!=='overview'&&page!=='output'){
     analysisDirty=true;

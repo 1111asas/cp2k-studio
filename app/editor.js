@@ -87,6 +87,7 @@ function fieldMarkup(f,c,prefix='param-'){
   return `<label class="field ${f.wide?'wide':''}"><span>${label}</span>${body}${h}</label>`;
 }
 function editorHint(){
+  paintStatus();
   const job=taskDocument();
   if(job){
     $('edit-label').textContent=[job.name,job.config.runType,'当前任务 · 只读'].filter(Boolean).join('   ·   ');

@@ -28,7 +28,7 @@ async function executeStudioCommand(req){
     overviewCards:['概览指标',()=>StudioWorkbench.metricEditor()],timeline:['时间轴',()=>StudioTimeline.open()],movie:['轨迹导出',()=>StudioTimeline.movie()],
     diagnostics:['诊断',()=>StudioTimeline.diagnostics()],groups:['原子分组',()=>StudioScience.editGroups()],
     graphs:['科研绘图',()=>StudioGraphs.open()],compare:['对比',()=>StudioGraphs.compare()],
-    render:['渲染',()=>StudioRender.open()],layout:['布局',()=>StudioWorkbench.layout()],cards:['玻璃卡',()=>StudioWorkbench.cards()],
+    render:['渲染',()=>StudioRender.open()],layout:['布局',()=>StudioWorkbench.layout()],cards:['帧间曲线卡',()=>StudioWorkbench.cards()],
     analysis:['轨迹分析',()=>openTrajectoryAnalysis(req.mode)]
   };
   if(['available','availableGroups','availableMetrics'].includes(op)){
@@ -122,7 +122,7 @@ async function executeStudioCommand(req){
     await StudioRender.paper({background,width});
     return {message:'已生成'+({white:'白底',transparent:'透明背景',current:'当前背景'})[background]+width+' px 宽的结构图预览。点击保存 PNG 选择文件位置。',background,width};
   }
-  if(op==='palette'){StudioWorkbench.palette(req.palette);return {message:'已应用「'+req.palette+'」玻璃配色。'};}
+  if(op==='palette'){StudioWorkbench.palette(req.palette);return {message:'已应用「'+req.palette+'」配色。'};}
   if(op==='showCards'||op==='hideCards'){
     StudioWorkbench.showCards(op==='showCards');return {message:op==='showCards'?'已启用工程帧间曲线。':'已隐藏工程帧间曲线。'};
   }

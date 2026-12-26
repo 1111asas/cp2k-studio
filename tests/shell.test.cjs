@@ -1,0 +1,44 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const vm=require('node:vm'),fs=require('node:fs');
+const T=require('../domain/appearance222.js'),commands=require('../domain/commands20.js');
+const source=name=>fs.readFileSync(require.resolve('../app/'+name+'.js'),'utf8');
+function boot(innerWidth,preferences){
+  const root={dataset:{},style:{setProperty(k,v){this[k]=v;}},classList:{toggle(){}}};
+  vm.runInNewContext(source('boot'),{innerWidth,document:{documentElement:root},StudioThemeData:T,
+    localStorage:{getItem:key=>preferences[key]??null}});
+  return root;
+}
+test('First paint uses the saved palette and assistant preference before applying the width default',()=>{
+  assert.equal(boot(1439,{}).dataset.ai,'closed');
+  assert.equal(boot(1440,{}).dataset.ai,'open');
+  assert.equal(boot(1040,{'cp2k.assistant.open':'1'}).dataset.ai,'open');
+  const root=boot(2560,{'cp2k.assistant.open':'0','cp2k.appearance.v1':'{"theme":"cream","accent":"#36589a"}'});
+  assert.equal(root.dataset.ai,'closed');
+  assert.equal(root.dataset.palette,'frostlight');
+  assert.equal(root.style['--bar'],T.presets.cream[1]);
+  assert.equal(root.style['--accent'],'#36589a');
+  assert.equal(boot(1440,{'cp2k.appearance.v1':'{' }).dataset.themeId,'night');
+});
+test('Frame commands retain existing aliases without advertising old names',()=>{
+  for(const prefix of ['','显示','隐藏']){
+    const cmd=commands.parse('@'+prefix+'帧间曲线卡');
+    assert.ok(cmd?.op);
+    assert.deepEqual(cmd,commands.parse('@'+prefix+'玻璃卡'));
+  }
+  assert.ok(!JSON.stringify(commands.examples).includes('玻璃'));
+});
+test('Footer distinguishes current monitoring, detection and the last scan per location',()=>{
+  const elements={},context={isPanel:false,on(){},show:(e,v)=>e.visible=v,draft:{},detecting:false,scanResult:null,
+    $:id=>elements[id]??={dataset:{},querySelector(){return this;}},snap:{status:'running'},scanCounts:()=>({main:2,workers:1}),
+    StudioRemote:{active:()=>true,name:()=>'节点 A',connecting:()=>false}};
+  vm.runInNewContext(source('statusbar'),context);
+  context.paintStatus();
+  const scan=elements['v3-scan'];
+  assert.match(scan.textContent,/正在监控/);
+  assert.equal(elements['v3-link'].textContent,'节点 A · 已连接');
+  context.detecting=true;context.paintStatus();assert.match(scan.textContent,/正在检测/);
+  context.detecting=false;context.draft.dirty=true;context.scanResult={jobs:[],time:'09:21'};
+  context.paintStatus();assert.match(scan.textContent,/运行中 2 项，辅助 1 项 · 09:21/);
+  assert.equal(elements['v3-draft'].visible,true);
+});
