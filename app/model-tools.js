@@ -11,14 +11,8 @@ function mountModelTools(){
     if(!viewer?.getScene()){toast('请先载入结构或轨迹。');return null;}
     return viewer;
   };
-  const insert=(ref,id,title,glyph)=>{
-    const b=document.createElement('button');
-    b.type='button';b.id=id;b.title=title;b.className='icon';
-    b.setAttribute('aria-label',title);b.innerHTML=icon(glyph);ref.before(b);return b;
-  };
   const toggle=$('demo-cell'),boxEditor=$('demo-cell-settings'),actions=$('demo-actions');
-  const analysisToggle=insert($('view-grid'),'view-cell','显示或隐藏晶胞 · 右击设置尺寸与周期','box-select');
-  const analysisActions=insert($('zoom-in'),'view-actions','选择、隐藏、颜色与晶胞设置','mouse-pointer-2');
+  const analysisToggle=$('view-cell'),analysisActions=$('view-actions');
   actions.setAttribute('aria-haspopup','menu');analysisActions.setAttribute('aria-haspopup','menu');
   // Geometry and surface appearance are independent. Both viewers (including
   // the sample, which is created asynchronously) use one window preference.

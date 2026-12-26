@@ -29,7 +29,7 @@ test('Frame commands retain existing aliases without advertising old names',()=>
   assert.ok(!JSON.stringify(commands.examples).includes('玻璃'));
 });
 test('Footer distinguishes current monitoring, detection and the last scan per location',()=>{
-  const elements={},context={isPanel:false,on(){},show:(e,v)=>e.visible=v,draft:{},detecting:false,scanResult:null,
+  const elements={},context={isPanel:false,source:null,on(){},show:(e,v)=>e.visible=v,draft:{},detecting:false,scanResult:null,
     $:id=>elements[id]??={dataset:{},querySelector(){return this;}},snap:{status:'running'},scanCounts:()=>({main:2,workers:1}),
     StudioRemote:{active:()=>true,name:()=>'节点 A',connecting:()=>false}};
   vm.runInNewContext(source('statusbar'),context);
@@ -37,6 +37,9 @@ test('Footer distinguishes current monitoring, detection and the last scan per l
   const scan=elements['v3-scan'];
   assert.match(scan.textContent,/正在监控/);
   assert.equal(elements['v3-link'].textContent,'节点 A · 已连接');
+  context.source={disconnected:true};context.paintStatus();
+  assert.equal(scan.dataset.live,'false');
+  assert.match(scan.textContent,/尚未检测/);
   context.detecting=true;context.paintStatus();assert.match(scan.textContent,/正在检测/);
   context.detecting=false;context.draft.dirty=true;context.scanResult={jobs:[],time:'09:21'};
   context.paintStatus();assert.match(scan.textContent,/运行中 2 项，辅助 1 项 · 09:21/);
@@ -55,4 +58,32 @@ test('Off-thread input preview uses the same renderer, diagnostics and original 
   ctx.onmessage({data:{id:7,base,config}});
   assert.equal(ctx.result.id,7);
   assert.deepEqual(ctx.result.out,CPInputs.render(config,base));
+});
+
+test('Docking a monitor with a different card maximized resumes the full board subscription',async()=>{
+  const nodes={},requests=[],window={};
+  function element(){
+    const fields={};
+    return {children:[],dataset:{},style:{},classList:{toggle(){}},lastChild:{},setAttribute(){},
+      replaceChildren(){this.children=[];},append(n){if(typeof n==='object'){this.children.push(n);n.parent=this;}},
+      remove(){const a=this.parent.children;a.splice(a.indexOf(this),1);},
+      querySelector(s){return fields[s]??=element();}};
+  }
+  const $=key=>nodes[key]??=element(),card=id=>({id,kind:'log',key:id,title:id,w:6,h:6});
+  const state={items:[card('A'),card('B')],sources:[],layout:'dual',detached:['B']};
+  let send;
+  const api={onBoard:fn=>send=fn,board:async(op,args)=>{
+    if(op==='visible')requests.push(args.focused);
+    if(op==='init')return state;
+  }};
+  vm.runInNewContext(source('watch-board'),{window,api,$,document:{createElement:element,addEventListener(){}},
+    WatchViews:{kinds:{log:'日志'},release(){},tint(){}},esc:s=>s,icon:()=>'',icons(){},wrap:f=>f,show(){},
+    go:page=>window.StudioBoard.page(page==='board'),requestAnimationFrame:()=>1});
+  const tick=()=>new Promise(resolve=>setImmediate(resolve));
+  window.StudioBoard.page(true);await tick();
+  const grid=$('board-grid');
+  grid.children[0].querySelector('.watch-max').onclick();await tick();
+  send({type:'dock',id:'B'});send({type:'layout',value:{...state,detached:[]}});await tick();
+  assert.deepEqual(requests,['','A','']);
+  assert.deepEqual(grid.children.map(el=>el.dataset.id),['A','B']);
 });

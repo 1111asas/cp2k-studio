@@ -95,7 +95,7 @@ function showAdvice(out){
   }
 }
 function editorHint(){
-  paintStatus();
+  show($('v3-draft'),!!draft.dirty);
   const job=taskDocument();
   if(job){
     $('edit-label').textContent=[job.name,job.config.runType,'当前任务 · 只读'].filter(Boolean).join('   ·   ');

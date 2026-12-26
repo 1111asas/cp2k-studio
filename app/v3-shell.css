@@ -99,7 +99,12 @@ body.v3{margin:0;height:100vh;overflow:hidden;display:grid;grid-template:var(--b
 /* ===== 浮层 ===== */
 .v3 :is(.dropdown,.wb-menu,#model-menu,#chat-menu){background:var(--pop-bg);border:1px solid var(--l2);border-radius:var(--r-pop);box-shadow:var(--sh-pop);padding:5px;color:var(--ink);box-sizing:border-box}
 .v3 .dropdown{position:absolute;top:calc(100% + 6px);right:0;z-index:60;min-width:238px}
-.v3 #remote-menu{left:0;right:auto}
+.v3 #remote-menu{left:0;right:auto;width:min(283px,90vw);max-height:75vh;overflow:auto}
+.v3 .remote-profiles{max-height:35vh;overflow:auto}
+.v3 #remote-menu .remote-choice{min-width:0;flex:1}
+.v3 #remote-menu .remote-choice>span{min-width:0;flex:1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v3 #v3-link{min-width:0;max-width:30vw}
+.v3 #v3-link .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .v3 .wb-menu{position:fixed;z-index:1200;min-width:216px;overflow:auto}
 .v3 :is(.dropdown,.wb-menu) button:not(.icon){display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;height:31px;padding:0 10px;border:0;background:none;border-radius:6px;font:400 13px/1 var(--sans);color:var(--ink);cursor:pointer;white-space:nowrap}
 .v3 :is(.dropdown,.wb-menu) button:not(.icon):is(:hover,:focus-visible){background:var(--hover);color:var(--ink);outline:0}
@@ -177,7 +182,7 @@ body.v3.dragging:after{content:"松开以导入数据"}
 :root[data-ai=closed] body.v3:not([data-ready]) #ai{display:none}
 
 body.v3.detached{display:flex;flex-direction:column}
-.v3.detached :is(#v3-rail,#v3-foot,#v3-view){display:none!important}
+.v3.detached :is(.titlebar,#v3-rail,#v3-foot,#v3-view){display:none!important}
 .v3.detached #panel-bar{display:flex;align-items:center;gap:8px;height:42px;flex:none;box-sizing:border-box;padding:0 10px 0 16px;background:var(--chrome);border:0}
 .v3.detached #panel-title{font:400 13px/1.4 var(--sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .v3.detached #layout{flex:1;height:auto;padding:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);border-width:1px 0 0;border-radius:0}

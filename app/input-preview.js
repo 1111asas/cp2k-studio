@@ -33,7 +33,10 @@ function mountInputPreview(){
   },{root:pre,rootMargin:'400px'});
   function paint(text,doc){
     const all=text.split(/\r?\n/),next=all.slice(0,limit),fresh=owner!==doc;
-    const note=all.length+' 行'+(all.length>limit?'，其余 '+(all.length-limit)+' 行请在输入文本中查看':'');
+    const note=all.length+' 行';
+    const more=host.querySelector('footer');
+    more.hidden=all.length<=limit;
+    if(!more.hidden)more.textContent='其余 '+(all.length-limit)+' 行请在输入文本中查看';
     const label=host.querySelector('small');
     if(label.textContent!==note)label.textContent=note;
     const diff=previewRange(lines,next);
@@ -78,6 +81,8 @@ function mountInputPreview(){
     const id=++generation,doc=job||draft;
     clearTimeout(timer);
     if(page!=='input'||group===rawGroup||group===treeGroup)return;
+    const edit=$('v3-inp-edit'),title=job?'查看文本':'编辑文本';
+    if(edit.textContent!==title)edit.textContent=title;
     const current=()=>id===generation&&page==='input'&&displayedInput()===doc;
     const display=text=>{
       if(current()&&!editor.classList.contains('inp-folded'))paint(text,doc);

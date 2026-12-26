@@ -97,7 +97,7 @@ const TerminalDock=(()=>{
     dock=document.createElement('section');dock.id='terminal-dock';dock.className='hide';dock.setAttribute('aria-label','终端');
     dock.innerHTML='<div id="terminal-split" role="separator" aria-label="调整终端大小" title="拖动调整大小，双击恢复"></div>'+
       '<div id="terminal-head" title="拖出终端到独立窗口">'+icon('grip-vertical')+'<div id="terminal-tabs" role="tablist"></div><span class="push"></span>'+
-      [['new','plus','新建 PowerShell、CMD 或 WSL 终端'],['pop','panels-top-left','在独立窗口打开'],['hide','minus','隐藏终端并保留会话'],['close','x','关闭当前终端']].map(([id,glyph,label])=>
+      [['new','plus','新建 PowerShell、CMD 或 WSL 终端'],['pop','external-link','在独立窗口打开'],['hide','minus','隐藏终端并保留会话'],['close','x','关闭当前终端']].map(([id,glyph,label])=>
         '<button id="terminal-'+id+'" class="icon" title="'+label+'" aria-label="'+label+'">'+icon(glyph)+'</button>').join('')+
       '</div><div id="terminal-slot"><span>松开后在独立窗口中打开</span></div>';
     $('layout').append(dock);slot=$('terminal-slot');

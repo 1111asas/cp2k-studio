@@ -133,12 +133,54 @@
       <div id="project-meta" class="meta"></div>
     </div>
     <div class="row"><button class="btn hide" data-detach title="只断开日志跟踪，后台计算继续运行"><i data-lucide="unplug"></i>断开监控</button><button class="btn hide" id="detected-files" title="查看本次计算的输入、轨迹和能量文件"><i data-lucide="files"></i><span>关联文件</span></button><button class="btn hide" id="attach-structure" data-action="open-trajectory"><i data-lucide="box"></i>关联结构</button><button class="btn" id="overview-log" data-action="open-log"><i data-lucide="file-up"></i>载入日志</button>
+    <button class="btn mb-add-current hide" id="board-current" title="加入监控台" aria-label="加入监控台"><i data-lucide="layout-dashboard"></i><span class="t">加入监控台</span></button>
     <button class="btn" title="导出监控表格 CSV" data-action="csv"><i data-lucide="download"></i><span class="t">CSV</span></button></div></div>
     <div id="metrics"></div>
-    <div id="panels">
-      <div id="viewer-home"></div><div id="graph-home"></div>
+    <div id="cards">
+      <div id="panels">
+        <div id="viewer-home">
+          <article id="view-card" class="card">
+            <div class="card-head"><h2>分子结构</h2><div class="row narrow"><button class="icon pop" data-pop="structure" title="在新窗口看轨迹"><i data-lucide="external-link"></i></button>
+              <select id="style" class="compact" aria-label="绘制方式"><option value="ball">球棍模型</option><option value="space">空间填充</option><option value="stick">棍状模型</option></select>
+              <button type="button" class="icon" id="view-cell" title="显示或隐藏晶胞 · 右击设置尺寸与周期" aria-label="显示或隐藏晶胞 · 右击设置尺寸与周期"><i data-lucide="box-select"></i></button>
+              <button class="icon" id="view-grid" title="显示或隐藏 XY 参考网格" aria-pressed="false"><i data-lucide="grid-3x3"></i></button>
+              <button class="icon" id="save-image" title="保存结构图"><i data-lucide="camera"></i></button>
+              <button class="icon" id="view-full" title="展开或收起"><i data-lucide="maximize-2"></i></button></div></div>
+            <div id="canvas-wrap"><div id="canvas"></div><div id="legend"></div>
+            <div class="toolbar"><button type="button" class="icon" id="view-actions" title="选择、隐藏、颜色与晶胞设置" aria-label="选择、隐藏、颜色与晶胞设置"><i data-lucide="mouse-pointer-2"></i></button><button title="放大" id="zoom-in"><i data-lucide="plus"></i></button><button title="缩小" id="zoom-out"><i data-lucide="minus"></i></button>
+            <button title="复位" id="reset-view"><i data-lucide="rotate-ccw"></i></button></div>
+            <div id="measure" class="hide"></div><button class="btn hide" id="add-xyz" data-action="open-trajectory">打开 XYZ 轨迹</button></div>
+            <div class="playbar"><button id="back-frame" class="icon" title="上一帧"><i data-lucide="skip-back"></i></button>
+            <button id="play" title="播放轨迹"><i data-lucide="play"></i></button><button class="icon" id="next-frame" title="下一帧"><i data-lucide="skip-forward"></i></button>
+            <input type="range" min="0" value="0" id="frame" aria-label="轨迹帧"><span id="frame-index"></span></div>
+          </article>
+        </div>
+        <div id="graph-home">
+          <article id="graph-card" class="card">
+            <div class="card-head"><h2>计算曲线</h2><div class="row narrow"><select id="quantity" class="compact" aria-label="选择物理量"></select><button class="icon pop" data-pop="output" title="在新窗口看曲线"><i data-lucide="external-link"></i></button><button class="icon" id="graph-full" title="展开或收起"><i data-lucide="maximize-2"></i></button></div></div>
+            <div id="plot-strip"><div id="graph-info"></div>
+              <div class="plot-buttons">
+                <button type="button" class="icon" id="plot-studio" title="科研绘图与算例对比" aria-label="科研绘图"><i data-lucide="chart-no-axes-combined"></i></button>
+                <button type="button" class="icon" id="plot-range" title="设置坐标轴范围，可直接拖动刻度缩放" aria-label="坐标轴范围"><i data-lucide="scaling"></i></button>
+                <button type="button" class="icon" id="plot-reset" title="恢复全图 · 双击图表" aria-label="恢复全图"><i data-lucide="rotate-ccw"></i></button>
+                <button class="icon" id="plot-xlsx" title="导出 Excel 工作簿" aria-label="导出 Excel"><i data-lucide="sheet"></i><span>Excel</span></button>
+              </div>
+            </div>
+            <div id="plot-window"><span id="plot-axis"></span>
+              <div class="plot-switch"><button id="plot-all" type="button" title="从原始文件读取全程曲线，长序列保留各区间的极值">全程</button><button id="plot-follow" type="button" title="随新记录自动调整横轴与纵轴。SCF 只跟随当前循环。">跟随</button></div>
+              <label for="plot-count">最近 <input id="plot-count" type="number" min="2" max="100000" step="1" aria-label="跟随最近的记录数" title="输入记录数并回车，范围 2 至 100000"> 点</label>
+            </div>
+            <div id="graph"><div id="plot"></div><div id="tooltip" class="hide"></div></div>
+          </article>
+        </div>
+      </div>
+      <div id="log-home">
+        <article id="log-card" class="card">
+          <div class="card-head"><div class="row"><h2 id="log-title">计算日志</h2><span class="file-label" id="log-label"></span></div><div class="row narrow"><button class="icon pop" data-pop="log" title="在新窗口看日志"><i data-lucide="external-link"></i></button><button class="icon" id="copy-log" title="复制当前日志片段"><i data-lucide="copy"></i></button><button class="link" id="log-full">查看详情 <i data-lucide="arrow-up-right"></i></button></div></div>
+          <pre id="log"></pre>
+        </article>
+      </div>
     </div>
-    <div id="log-home"></div>
   </section>
   <section id="structure" class="page fullpage hide">
     <div class="headline"><div><h1>结构与轨迹</h1><div id="traj-src" class="meta"></div></div>
@@ -171,7 +213,7 @@
       <div id="schema-host" class="hide"></div>
       <div id="form-wrap"><div id="fields" class="show-help"></div><div id="advice"></div></div>
       <div id="raw-wrap" class="hide"><div class="code-tools"><span>CP2K · UTF-8</span><button id="read-config" class="link">从文本更新表单</button></div><textarea spellcheck="false" id="raw" aria-label="CP2K 输入文本"></textarea></div>
-      <aside id="v3-inp" aria-label="输入文件预览"><header><b>输入文件预览</b><small></small><button class="link" id="v3-inp-edit" type="button">编辑文本</button><button class="icon" id="v3-inp-fold" type="button" title="收起预览" aria-expanded="true"><i data-lucide="panel-right-close"></i></button></header><pre></pre></aside>
+      <aside id="v3-inp" aria-label="输入文件预览"><header><b>输入文件预览</b><small></small><button class="link" id="v3-inp-edit" type="button">编辑文本</button><button class="icon" id="v3-inp-fold" type="button" title="收起预览" aria-expanded="true"><i data-lucide="panel-right-close"></i></button></header><pre></pre><footer hidden></footer></aside>
     </div>
   </section>
   <section id="board" class="page fullpage hide">
@@ -227,30 +269,6 @@
   <button id="terminal-btn" title="新建终端 · Ctrl + `" aria-label="终端"><svg class="lucide lucide-square-terminal" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 11 2-2-2-2"/><path d="M11 13h4"/><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/></svg><span class="t">终端</span></button>
   <span id="brand-version"></span>
 </footer>
-<template id="cards">
-  <article id="view-card" class="card">
-    <div class="card-head"><h2>分子结构</h2><div class="row narrow"><button class="icon pop" data-pop="structure" title="在新窗口看轨迹"><i data-lucide="external-link"></i></button>
-      <select id="style" class="compact" aria-label="绘制方式"><option value="ball">球棍模型</option><option value="space">空间填充</option><option value="stick">棍状模型</option></select>
-      <button class="icon" id="view-grid" title="显示或隐藏 XY 参考网格" aria-pressed="false"><i data-lucide="grid-3x3"></i></button>
-      <button class="icon" id="save-image" title="保存结构图"><i data-lucide="camera"></i></button>
-      <button class="icon" id="view-full" title="展开或收起"><i data-lucide="maximize-2"></i></button></div></div>
-    <div id="canvas-wrap"><div id="canvas"></div><div id="legend"></div>
-    <div class="toolbar"><button title="放大" id="zoom-in"><i data-lucide="plus"></i></button><button title="缩小" id="zoom-out"><i data-lucide="minus"></i></button>
-    <button title="复位" id="reset-view"><i data-lucide="rotate-ccw"></i></button></div>
-    <div id="measure" class="hide"></div><button class="btn hide" id="add-xyz" data-action="open-trajectory">打开 XYZ 轨迹</button></div>
-    <div class="playbar"><button id="back-frame" class="icon" title="上一帧"><i data-lucide="skip-back"></i></button>
-    <button id="play" title="播放轨迹"><i data-lucide="play"></i></button><button class="icon" id="next-frame" title="下一帧"><i data-lucide="skip-forward"></i></button>
-    <input type="range" min="0" value="0" id="frame" aria-label="轨迹帧"><span id="frame-index"></span></div>
-  </article>
-  <article id="graph-card" class="card">
-    <div class="card-head"><h2>计算曲线</h2><div class="row narrow"><select id="quantity" class="compact" aria-label="选择物理量"></select><button class="icon pop" data-pop="output" title="在新窗口看曲线"><i data-lucide="external-link"></i></button><button class="icon" id="graph-full" title="展开或收起"><i data-lucide="maximize-2"></i></button></div></div>
-    <div id="graph-info"></div><div id="graph"><div id="plot"></div><div id="tooltip" class="hide"></div></div>
-  </article>
-  <article id="log-card" class="card">
-    <div class="card-head"><div class="row"><h2 id="log-title">计算日志</h2><span class="file-label" id="log-label"></span></div><div class="row narrow"><button class="icon pop" data-pop="log" title="在新窗口看日志"><i data-lucide="external-link"></i></button><button class="icon" id="copy-log" title="复制当前日志片段"><i data-lucide="copy"></i></button><button class="link" id="log-full">查看详情 <i data-lucide="arrow-up-right"></i></button></div></div>
-    <pre id="log"></pre>
-  </article>
-</template>
 <dialog id="dialog"><div class="dialog-head"><h2 id="dialog-title" tabindex="-1"></h2><button class="icon" id="dismiss" aria-label="关闭"><i data-lucide="x"></i></button></div><div id="dialog-body"></div><div id="dialog-actions"></div></dialog>
 <div id="toast" class="hide" role="status"></div>
 <script src="press.js"></script><script src="browser.js"></script><script src="performance.js"></script><script src="graphics.js"></script>

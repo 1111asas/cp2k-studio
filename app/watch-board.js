@@ -131,7 +131,11 @@ window.StudioBoard=(()=>{
     const el=hosts.get(c.id)?.el;if(!el)return;
     el.style.gridColumn='span '+c.w;el.style.gridRow='span '+c.h;
   }
+  function clearFocus(){
+    if(focus){focus='';updateVisibility();}
+  }
   async function restoreAll(){
+    clearFocus();
     const detached=ui.detached.slice();
     if(ui.items.some(c=>c.hidden))await save(ui.items.map(c=>({...c,hidden:false})));
     for(const id of detached)await call('dock',{id});
@@ -154,7 +158,11 @@ window.StudioBoard=(()=>{
       b.title=(out?'停靠回监控台':'恢复显示')+' · '+meta(c).location;
       b.innerHTML=icon(out?'external-link':'eye');
       b.append(label(c)+' · '+kinds[c.kind]+(out?'（独立窗口）':''));
-      b.onclick=wrap(()=>out?call('dock',{id:c.id}):patch(c,{hidden:false}));host.append(b);
+      b.onclick=wrap(()=>{
+        clearFocus();
+        return out?call('dock',{id:c.id}):patch(c,{hidden:false});
+      });
+      host.append(b);
     }
     const all=document.createElement('button');all.className='all';all.textContent='全部恢复';
     all.onclick=wrap(restoreAll);host.append(all);
@@ -435,11 +443,11 @@ window.StudioBoard=(()=>{
     $('board-layout').onchange=wrap(e=>save(ui.items,e.target.value));
     for(const b of $('board-layouts').children)b.onclick=wrap(()=>save(ui.items,b.dataset.v));
     $('v3-back').onclick=wrap(restoreAll);
-    document.addEventListener('keydown',e=>{if(active&&e.key==='Escape'&&!document.querySelector('.wb-menu')&&focus&&!$('dialog').open){focus='';updateVisibility();}});
+    document.addEventListener('keydown',e=>{if(active&&e.key==='Escape'&&!document.querySelector('.wb-menu')&&!$('dialog').open)clearFocus();});
     document.addEventListener('visibilitychange',updateVisibility);
     api.onBoard(d=>{
       if(d.type==='layout')apply(d.value);
-      if(d.type==='dock'){focus='';go('board');}
+      if(d.type==='dock'){clearFocus();go('board');}
       if(d.type==='feed'){feeds.set(d.key,d.value);for(const [id,h] of hosts)if(h.c.key===d.key)queue(id);}
     });
     return call('init').then(apply);

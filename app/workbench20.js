@@ -335,7 +335,8 @@ window.StudioWorkbench=(()=>{
       }
     }
     popup.onkeydown=e=>navigate(e,popup,closeMenu);
-    const bottom=$('layout').classList.contains('has-terminal')?Math.max(110,$('main').getBoundingClientRect().bottom):innerHeight;
+    const slot=$('terminal-slot')?.getBoundingClientRect();
+    const bottom=slot?.height?Math.max(110,slot.top):innerHeight;
     popup.style.maxHeight=(bottom-16)+'px';
     document.body.append(popup);icons();
     const {width,height}=popup.getBoundingClientRect();

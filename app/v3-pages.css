@@ -91,7 +91,8 @@
 .v3 #view-ruler{position:absolute;left:96px;bottom:18px;display:grid;justify-items:center;gap:3px;font-size:11px;color:var(--muted);pointer-events:none}
 .v3 #view-ruler[hidden]{display:none}
 .v3 #view-ruler i{height:5px;border:solid var(--muted);border-width:0 1px 1px}
-.v3 .scene-bright :is(.view-title,.view-index){color:#1b222c}
+.v3 :is(#stage,#legend){--ink:#eeeff7;--muted:#b9bcd0;color:var(--ink)}
+:root.scene-bright .v3 :is(#stage,#legend){--ink:#1b222c;--muted:#414958}
 /* 播放条 */
 .v3 #transport{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:6px 12px;height:52px;flex:none;padding:0 12px 0 8px;background:var(--panel);border-top:1px solid var(--l1)}
 .v3 .transport-row{display:contents!important}
@@ -110,8 +111,8 @@
 .v3 #stage-action>.lucide:first-child{display:none}
 .v3 .transport-row .push{display:none}
 
-.v3 #frame-cards:not(.hide){display:flex;flex:none;height:var(--wb-strip,84px);background:var(--panel);border-top:1px solid var(--l1);container-type:size}
-.v3 #project .frame-card{position:relative;flex:1;min-width:0;display:grid;grid-template:auto 1fr/minmax(118px,auto) minmax(0,1fr);justify-content:stretch;align-items:start;gap:2px 20px;padding:11px 18px 11px 16px;text-align:left;--c:var(--d-geo)}
+.v3 #frame-cards:not(.hide){display:flex;flex:none;overflow:auto;height:var(--wb-strip,84px);background:var(--panel);border-top:1px solid var(--l1);container-type:size}
+.v3 #project .frame-card{position:relative;flex:1 0 225px;min-width:225px;display:grid;grid-template:auto 1fr/minmax(118px,auto) minmax(0,1fr);justify-content:stretch;align-items:start;gap:2px 20px;padding:11px 18px 11px 16px;text-align:left;--c:var(--d-geo)}
 .v3 #project .frame-card[data-curve*=nergy]{--c:var(--d-energy)}
 .v3 #project .frame-card[data-curve=temperature],.v3 #project .frame-card[data-curve=secondsPerStep]{--c:var(--d-temp)}
 .v3 #project .frame-card+.frame-card{border-left:1px solid var(--l1)}
@@ -216,6 +217,7 @@
 .v3 #metrics .metric.wb-metric{color:var(--ink)}
 @container main (max-width:820px){.v3 .metric-bottom svg.mini{margin-left:auto;display:none}}
 
+.v3 #overview #cards{display:contents}
 .v3 #overview #panels{flex:1;min-height:0;display:grid;grid-template-columns:clamp(280px,var(--wb-panel,44%),calc(100% - 280px)) minmax(280px,1fr)}
 .v3 #overview #panels>*{min-width:0;min-height:0;display:flex}
 .v3 #graph-home{border-left:1px solid var(--l1)}
@@ -336,8 +338,9 @@
 /* 右侧：即将写入的 INP，跟着表单走 */
 .v3 #v3-inp{grid-area:1/3;min-width:0;min-height:0;display:flex;flex-direction:column;border-left:1px solid var(--l1);background:var(--panel)}
 .v3 #input .editor:has(>:is(#schema-host,#raw-wrap):not(.hide)) #v3-inp{display:none}
-.v3 #v3-inp header{display:flex;align-items:center;gap:8px;height:40px;flex:none;padding:0 8px 0 16px;border-bottom:1px solid var(--l1)}
+.v3 #v3-inp header{display:flex;align-items:center;gap:8px;min-height:40px;flex:none;padding:0 8px 0 16px;border-bottom:1px solid var(--l1)}
 .v3 #v3-inp header b{font:600 13px/1 var(--sans)}.v3 #v3-inp header small{flex:1;min-width:0;line-height:1.15;font-size:12px;color:var(--muted)}
+.v3 #v3-inp footer:not([hidden]){padding:6px 12px;font-size:12px;line-height:1.5;color:var(--muted);border-top:1px solid var(--l1)}
 .v3 #v3-inp .link{height:26px;padding:0 9px}
 .v3 #v3-inp pre{flex:1;min-height:0;overflow:auto;margin:0;padding:8px 0 20px;font:400 12px/1.65 var(--mono);color:var(--copy);counter-reset:l;user-select:text}
 .v3 #v3-inp pre div{counter-increment:l;white-space:pre;padding-right:16px;min-height:1.65em;width:max-content;min-width:100%;box-sizing:border-box}
@@ -430,7 +433,7 @@
 /* 预览收起后留一条竖边，点它展开 */
 .v3 #v3-inp-fold{width:28px;height:28px}
 .v3 #input .editor.inp-folded{grid-template-columns:184px minmax(0,1fr) 40px}
-.v3 .inp-folded #v3-inp :is(b,small,#v3-inp-edit,pre){display:none}
+.v3 .inp-folded #v3-inp :is(b,small,#v3-inp-edit,pre,footer){display:none}
 .v3 .inp-folded #v3-inp header{padding:0;justify-content:center;border-bottom:0}
 .v3 #v3-inp pre section{content-visibility:auto;min-height:calc(var(--rows)*1.65em);contain-intrinsic-height:auto calc(var(--rows)*1.65em);counter-reset:l var(--from)}
 @container main (max-width:1080px){.v3 #input .editor.inp-folded{grid-template-columns:150px minmax(0,1fr) 40px}}

@@ -394,20 +394,9 @@ const CPPlots=(()=>{
     return saveWorkbook('cp2k-monitor',books);
   }
   function mount(){
-    const el=$('plot'),info=$('graph-info');
-    const strip=document.createElement('div');strip.id='plot-strip';
-    info.before(strip);strip.append(info);
-    strip.insertAdjacentHTML('beforeend','<div class="plot-buttons">'+
-      '<button class="icon" id="plot-range" title="设置坐标轴范围，可直接拖动刻度缩放" aria-label="坐标轴范围">'+icon('scaling')+'</button>'+
-      '<button class="icon" id="plot-reset" title="恢复全图 · 双击图表" aria-label="恢复全图">'+icon('rotate-ccw')+'</button>'+
-      '<button class="icon" id="plot-xlsx" title="导出 Excel 工作簿" aria-label="导出 Excel">'+icon('sheet')+'<span>Excel</span></button></div>');
-    $('plot-range').insertAdjacentHTML('beforebegin','<button class="icon" id="plot-studio" title="科研绘图与算例对比" aria-label="科研绘图">'+icon('chart-no-axes-combined')+'</button>');
+    const el=$('plot');
     on('plot-studio',()=>window.StudioGraphs.open());
     on('plot-range',rangeDialog);on('plot-reset',reset);
-    strip.insertAdjacentHTML('afterend','<div id="plot-window"><span id="plot-axis"></span>'+
-      '<div class="plot-switch"><button id="plot-all" type="button" title="从原始文件读取全程曲线，长序列保留各区间的极值">全程</button>'+
-      '<button id="plot-follow" type="button" title="随新记录自动调整横轴与纵轴。SCF 只跟随当前循环。">跟随</button></div>'+
-      '<label for="plot-count">最近 <input id="plot-count" type="number" min="2" max="100000" step="1" aria-label="跟随最近的记录数" title="输入记录数并回车，范围 2 至 100000"> 点</label></div>');
     on('plot-all',allSource);on('plot-follow',()=>setMode('follow'));
     const count=$('plot-count');
     count.onchange=()=>{

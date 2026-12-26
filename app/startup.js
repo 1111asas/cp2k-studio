@@ -12,7 +12,6 @@ function showOpenMenu(open){
 function setup(){
   setAssistant(isPanel||StudioBoot.open);
   window.addEventListener('studio-resume',()=>resumeWatch?.());
-  $('viewer-home').append($('cards').content);
   mountPlot();
   for(const b of all('[data-analysis]'))b.onclick=()=>go(b.dataset.analysis);
   queueInput=mountInputPreview();
@@ -109,18 +108,20 @@ window.addEventListener('error',e=>{
 wrap(async()=>{
   // Read the two startup values together. Remote history, chat history and the
   // sample preview are deliberately allowed to continue after the first frame.
+  const shell=new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
   const [initialSettings,initial]=await Promise.all([api.init(),api.getWindow()]);
   settings=initialSettings;isPanel=!!initial;
   $('brand-version').textContent=settings.version;
   $('brand').title='CP2K Studio '+settings.version;
   document.title='CP2K Studio '+settings.version;
+  if(!isPanel)await shell;
   setup();
   const remoteReady=Promise.resolve(StudioRemote.mount()).catch(e=>toast(displayError(e),5000));
   StudioAppearance.apply();welcome();updateModel();clearContext();mountPanels(initial);
   if(!isPanel){
     if(api.board){
-      const add=document.createElement('button');add.className='btn mb-add-current';add.title='加入监控台';add.setAttribute('aria-label',add.title);add.innerHTML=icon('layout-dashboard')+'<span class="t">加入监控台</span>';
-      add.onclick=wrap(()=>StudioBoard.current());$('overview-log').after(add);
+      show($('board-current'),true);
+      on('board-current',()=>StudioBoard.current());
     }
     go('project');
   }

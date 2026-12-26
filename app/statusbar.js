@@ -1,13 +1,14 @@
 'use strict';
-let lastStatus;
+let lastMonitoring;
+function monitoring(){return snap.status==='running'&&!source?.disconnected;}
 function paintStatus(){
   if(isPanel)return;
   const busy=StudioRemote.connecting(),remote=StudioRemote.active(),link=$('v3-link');
   link.dataset.state=busy?'busy':remote?'on':'local';
   link.querySelector('.t').textContent=busy?'连接中…':remote?StudioRemote.name()+' · 已连接':'本机';
   const scan=$('v3-scan'),label=scan.querySelector('.t');
-  lastStatus=snap.status;
-  const live=lastStatus==='running';
+  const live=monitoring();
+  lastMonitoring=live;
   const counts=scanResult&&scanCounts(scanResult.jobs);
   scan.dataset.live=String(!!counts?.main||live);
   if(detecting)label.textContent='正在检测计算…';

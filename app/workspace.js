@@ -198,7 +198,7 @@ function sampleMetrics(record,ref){
 let analysisDirty=false;
 function refresh(){
   if(StudioRenderGate.defer('workspace-refresh',refresh))return;
-  if(snap.status!==lastStatus)paintStatus();
+  if(monitoring()!==lastMonitoring)paintStatus();
   if(page==='project')updateFrameCards();
   if(page!=='overview'&&page!=='output'){
     analysisDirty=true;
