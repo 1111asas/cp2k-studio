@@ -27,7 +27,12 @@ module.exports=async(win,app)=>{
         console.log('PASS '+selected);app.exit(0);return;
       }
   assert.equal(await run("settings.version"),require('../package.json').version+require('../package.json').versionSuffix);
+  if(await run("StudioBoot.automatic")){
+    assert.ok(await run("($('ai').offsetWidth>0)===matchMedia('(min-width: 1440px)').matches"));
+  }
+  if(!await run("$('ai').offsetWidth>0"))await click('#ai-toggle');
   assert.ok(await run("document.title.includes('CP2K Studio') && getComputedStyle($('ai')).display!=='none'"));
+  await ready("!!sampleMeta && !!$('mini-view').querySelector('canvas')");
   assert.ok(await run("sampleMeta.frames===12 && sampleMeta.atoms===15 && $('mini-view').querySelector('canvas').width>0"));
   await run('pausePreview(); seekPreview(0)');await capture('official-home');
   await click('#stage-action');await ready("trajectory?.frames===12 && page==='overview'");

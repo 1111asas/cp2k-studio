@@ -9,6 +9,8 @@ body.v3{margin:0;height:100vh;overflow:hidden;display:grid;grid-template:var(--b
 .v3 .titlebar{grid-area:1/1/2/3;display:flex;align-items:center;gap:6px;height:var(--bar-h);min-width:0;
   padding:0 150px 0 0;background:var(--chrome);-webkit-app-region:drag;position:relative;z-index:20}
 .v3 .titlebar :is(button,select,.dropdown){-webkit-app-region:no-drag}
+.web-preview .v3 .titlebar{padding-right:12px}
+.web-preview .v3 :is(#remote-location,#detect-top,#detect-jobs,#live-jobs,#v3-link,#v3-scan,.pop,#pop-current){display:none!important}
 .v3 .brand-mark{width:26px;height:26px;margin:0 0 0 23px;flex:none}
 .v3 .brand{font:400 14px/1 var(--sans);margin:0 14px 0 17px;white-space:nowrap}
 .v3 .brand span{font-weight:400;color:var(--muted)}
