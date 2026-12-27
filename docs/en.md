@@ -47,7 +47,7 @@
 
 </div>
 
-**CP2K Studio brings 3D modeling, CP2K input authoring, local and SSH/Slurm job management, multi-step workflows, trajectory analysis, and AI assistance together in a unified glassmorphic desktop workspace.** Parameter panels stay synchronized with the `.inp` source file, while existing calculation directories and running cluster jobs open directly for real-time inspection and MCP control.
+**CP2K Studio brings 3D modeling, CP2K input authoring, local and SSH/Slurm job management, multi-step workflows, trajectory analysis, and AI assistance together in a single desktop workspace.** Parameter panels stay synchronized with the `.inp` source file, while existing calculation directories and running cluster jobs open directly for real-time inspection and MCP control.
 
 The desktop UI is in Chinese; menu labels in the documentation below mirror the Windows application.
 
@@ -84,7 +84,7 @@ The desktop UI is in Chinese; menu labels in the documentation below mirror the 
 
 1. Open **Monitor** (监控台) and choose **Add view** (添加视图). The first tab lists jobs already detected in this session, grouped by machine. Select several jobs to add them together.
 2. Use **Detect calculations** (检测计算) to scan this computer or a saved SSH server without changing the main workspace’s active machine. You can also choose a saved job or open a file or directory.
-3. Pick a log, metric, status, 3D structure or summary. Drag the title to reorder a card or its bottom-right corner to resize it. Pop a view out and pin it while you work on another page.
+3. Use the card header to switch content or select a metric. Drag the title to reorder a card or its bottom-right corner to resize it. Restore hidden or detached views from the tray at the bottom.
 
 The layout is saved locally. After a restart, reconnect remote hosts and scan again to refresh the list of detected jobs. Closing a view leaves the calculation running.
 
@@ -115,8 +115,8 @@ The layout is saved locally. After a restart, reconnect remote hosts and scan ag
       <p>Powered by Pi Agent Core and Pi Coding Agent tools with selectable project folders, reasoning effort control, image vision, screenshot attachments, and local script integration. External Codex, Claude Code, and Antigravity clients connect via 30 core MCP tools plus dynamic API discovery under 3-tier permissions.</p>
     </td>
     <td width="50%" valign="top">
-      <h4>🎨 Glassmorphic Themes &amp; Layout</h4>
-      <p>Choose from 10 dark and 5 light presets in the theme gallery or tune colors, glass opacity, blur, and glow in the DIY customizer. Supports per-card color overrides, resizable splitters, collapsible panes, detachable windows, and full project relocation bundles.</p>
+      <h4>🎨 Themes &amp; Layout</h4>
+      <p>Choose from 11 dark and 6 light themes or create your own palette under 设置 → 外观 → 自定义配色. Supports per-card color overrides, resizable splitters, collapsible panes, detachable windows, and full project relocation bundles.</p>
     </td>
   </tr>
 </table>
@@ -172,17 +172,17 @@ The layout is saved locally. After a restart, reconnect remote hosts and scan ag
   <tr>
     <td width="50%" align="center" valign="top">
       <a href="showcase-themes.png">
-        <img src="showcase-themes.png" width="100%" alt="Theme gallery with 10 dark and 5 light presets">
+        <img src="showcase-themes.png" width="100%" alt="Theme gallery with dark and light presets">
       </a>
       <br/>
-      <sub><strong>Theme Gallery</strong> · 15 dark/light presets &amp; per-card accents</sub>
+      <sub><strong>Theme Gallery</strong> · 17 dark/light presets &amp; per-card accents</sub>
     </td>
     <td width="50%" align="center" valign="top">
       <a href="showcase-diy.png">
         <img src="showcase-diy.png" width="100%" alt="Visual DIY customizer for colors and glassmorphism">
       </a>
       <br/>
-      <sub><strong>DIY Customizer</strong> · Tune palette, glass opacity, blur &amp; glow</sub>
+      <sub><strong>DIY Customizer</strong> · Adjust colors, transparency and menu effects</sub>
     </td>
   </tr>
 </table>
@@ -301,7 +301,7 @@ The layout is saved locally. After a restart, reconnect remote hosts and scan ag
   2. Open **设置 → 计算引擎** (gear icon) and confirm the bundled CP2K 2026.2 SSMP engine is selected. Leave **WSL 发行版** blank to use the default distro, or specify one such as `Ubuntu`.
   3. Click **检测运行环境**. Seeing `已找到内核 · x86_64 · N CPUs` confirms local compute is ready. Skip this step if you only edit inputs, model structures, or run remotely.
   4. For optional pre-optimization or space-group tools, open **建模 → 预优化** or **晶体学**, select local Python or WSL, and click **检测组件**.
-  5. Switch themes or glassmorphism under **设置 → 外观 → 浏览主题** (10 dark and 5 light presets).
+  5. Open **设置 → 外观 → 更多主题** to browse the 17 presets. Choose **自定义配色** to save a personal theme.
 </details>
 
 <details>

@@ -1,3 +1,4 @@
+@layer legacy{
 /* Keep controls on a shared baseline even when the chat dock is narrow. */
 #ai #composer .prompt>.row{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:5px}
 #ai #composer .prompt #send{margin-left:auto;flex-shrink:0}
@@ -22,7 +23,7 @@
 #ai .chat-remove{display:grid;place-items:center;position:absolute;top:-3px;right:-3px;width:18px;height:18px;min-height:0;border-radius:50%;border:1px solid var(--line);font:16px/1 system-ui;color:var(--ink);background:var(--field);padding:0}
 #ai .chat-remove:hover{color:var(--accent)}
 dialog.chat-preview{padding:14px;max-width:92vw;max-height:90vh;width:fit-content;background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:16px}
-dialog.chat-preview::backdrop{background:#06091499;backdrop-filter:blur(7px)}
+dialog.chat-preview::backdrop{background:#06091499;}
 dialog.chat-preview header{display:flex;position:static;justify-content:space-between;align-items:center;gap:16px;padding:0 0 10px;height:auto;background:transparent}
 dialog.chat-preview strong{font-size:13px;font-weight:500;overflow-wrap:anywhere}
 dialog.chat-preview img{display:block;max-width:87vw;max-height:76vh;object-fit:contain;border-radius:10px}
@@ -52,15 +53,16 @@ dialog.chat-preview pre{max-width:82vw;max-height:70vh;overflow:auto;white-space
 .chat-code-number{color:#eec288}
 :root[data-finish=glass] dialog.chat-preview{
   background:radial-gradient(ellipse 55% 56% at 99% -8%,color-mix(in srgb,var(--accent) 22%,transparent),transparent 89%),linear-gradient(144deg,color-mix(in srgb,var(--dock) 94%,transparent),color-mix(in srgb,var(--bar) 96%,transparent));
-  border-color:color-mix(in srgb,var(--glass-stroke,var(--line)) 90%,transparent);backdrop-filter:blur(36px) saturate(135%);
+  border-color:color-mix(in srgb,var(--glass-stroke,var(--line)) 90%,transparent);
   box-shadow:0 24px 80px #03081166,inset 0 1px #ffffff1f;
 }
 :root[data-finish=glass] :is(.chat-steps,.chat-queued){
   background:radial-gradient(ellipse 65% 90% at 100% 0%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 85%),color-mix(in srgb,var(--dock) 80%,transparent);
-  border-color:color-mix(in srgb,var(--glass-stroke,var(--line)) 75%,transparent);backdrop-filter:blur(18px);box-shadow:inset 0 1px #ffffff18;
+  border-color:color-mix(in srgb,var(--glass-stroke,var(--line)) 75%,transparent);box-shadow:inset 0 1px #ffffff18;
 }
 :root[data-finish=glass] #ai .chat-open{
   background:color-mix(in srgb,var(--dock) 86%,transparent);border-color:color-mix(in srgb,var(--glass-stroke,var(--line)) 80%,transparent);box-shadow:inset 0 1px #ffffff18;
 }
-:root[data-finish=solid] :is(.chat-steps,.chat-queued,dialog.chat-preview){backdrop-filter:none;box-shadow:none}
+:root[data-finish=solid] :is(.chat-steps,.chat-queued,dialog.chat-preview){box-shadow:none}
 @media(prefers-reduced-motion:reduce){#ai .chat-open{transition:none!important}}
+}

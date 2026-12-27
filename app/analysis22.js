@@ -137,7 +137,7 @@ window.StudioAnalysis22=(()=>{
         status.textContent=[r.totalCount+' 条记录','最小 '+fmt(lo.y)+'（'+lo.x+'）','最大 '+fmt(hi.y)+'（'+hi.x+'）','平均 '+fmt(mean)].join('　·　');
       }catch(e){status.textContent=displayError(e);}
       finally{controller=null;run.textContent='统计';scope.disabled=$('as-save').disabled=$('as-log').disabled=false;}
-    });
+    },{busy:false});
     $('as-save').onclick=wrap(async()=>{
       if(source!==job)throw Error('日志已切换，请重新打开统计。');
       const o=options();

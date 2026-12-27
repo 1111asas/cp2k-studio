@@ -1,3 +1,4 @@
+@layer legacy{
 /* The new-structure sheet stays independent of the result and live-task panels. */
 #dialog:has(#ss-form){width:590px}
 #dialog:has(#ss-form) #dialog-body{max-height:calc(100vh - 145px);padding:13px 17px 9px}
@@ -27,3 +28,4 @@
 .ss-note{color:#e4bf8e}
 .ss-foot{padding-top:9px;border-top:1px solid #42464b}
 #ss-form .hide{display:none}
+}

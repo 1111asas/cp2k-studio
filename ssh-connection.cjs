@@ -41,7 +41,7 @@ function openArgs(p,terminal){
   args.push('--',p.host);
   return args;
 }
-async function direct(p,secret,verify){
+async function direct(p,secret,verify,signal){
   const Client=fs.existsSync(path.join(__dirname,'ssh-runtime.cjs'))?require('./ssh-runtime.cjs'):require('./agent-sdk/node_modules/ssh2/lib/client.js');
   if(!p.user)throw Error('请填写远程用户名。');
   if(p.auth==='password'&&!secret)throw Error('请输入本次连接使用的密码。');
@@ -56,7 +56,9 @@ async function direct(p,secret,verify){
     if(!stat.isFile()||stat.size>1024*1024)throw Error('请选择有效的 SSH 私钥文件。');
     config.privateKey=await f.readFile(p.key);if(secret)config.passphrase=secret;
   }else{config.password=secret;config.tryKeyboard=true;}
-  const client=new Client();
+  signal?.throwIfAborted();
+  const client=new Client(),abort=()=>client.destroy();
+  signal?.addEventListener('abort',abort,{once:true});
   try{
     await new Promise((resolve,reject)=>{
       client.on('keyboard-interactive',(_name,_instructions,_lang,prompts,respond)=>{
@@ -66,6 +68,7 @@ async function direct(p,secret,verify){
     });
     return client;
   }catch(e){client.destroy();throw verificationError||e;}
+  finally{signal?.removeEventListener('abort',abort);}
 }
 // A private, non-interactive bash loop amortizes authentication and works with
 // site ProxyCommand/ProxyJump settings. A request runs in its own child shell.
@@ -147,21 +150,27 @@ function session(stream,writer,diagnostics,close,onEnd){
   }
   return {ready,run,close:()=>abort(Error('SSH 已断开。')),get alive(){return !failed;}};
 }
-async function connect(profile,secret,verify){
+async function connect(profile,secret,verify,signal){
+  signal?.throwIfAborted();
   const p=normalize(profile);
   let wire,client;
-  if(p.auth==='auto'){
-    if(process.platform==='win32'&&!fs.existsSync(sshPath()))throw Error('系统未安装 OpenSSH 客户端，请选择私钥或密码连接。');
-    const proc=spawn(sshPath(),[...openArgs(p,false),command],{windowsHide:true,stdio:['pipe','pipe','pipe'],cwd:os.homedir()});
-    wire=session(proc.stdout,proc.stdin,proc.stderr,()=>proc.kill(),fn=>{proc.on('error',fn);proc.on('close',()=>fn());});
-  }else{
-    client=await direct(p,secret,verify);
-    try{
-      const stream=await new Promise((ok,no)=>client.exec(command,(err,s)=>err?no(err):ok(s)));
-      wire=session(stream,stream,stream.stderr,()=>client.end(),fn=>{stream.once('close',()=>fn());client.on('close',()=>fn());client.on('error',fn);});
-    }catch(err){client.destroy();throw err;}
-  }
-  await wire.ready;
+  const abort=()=>{wire?.close();client?.destroy();};
+  signal?.addEventListener('abort',abort,{once:true});
+  try{
+    if(p.auth==='auto'){
+      if(process.platform==='win32'&&!fs.existsSync(sshPath()))throw Error('系统未安装 OpenSSH 客户端，请选择私钥或密码连接。');
+      const proc=spawn(sshPath(),[...openArgs(p,false),command],{windowsHide:true,stdio:['pipe','pipe','pipe'],cwd:os.homedir()});
+      wire=session(proc.stdout,proc.stdin,proc.stderr,()=>proc.kill(),fn=>{proc.on('error',fn);proc.on('close',()=>fn());});
+    }else{
+      client=await direct(p,secret,verify,signal);
+      try{
+        signal?.throwIfAborted();
+        const stream=await new Promise((ok,no)=>client.exec(command,(err,s)=>err?no(err):ok(s)));
+        wire=session(stream,stream,stream.stderr,()=>client.end(),fn=>{stream.once('close',()=>fn());client.on('close',()=>fn());client.on('error',fn);});
+      }catch(err){client.destroy();throw err;}
+    }
+    await wire.ready;
+  }finally{signal?.removeEventListener('abort',abort);}
   const exec=async (s,opts)=>(await wire.run(s,opts)).toString('utf8');
   const terminal=dir=>{
     const cmd='cd -- '+q(dir)+' && exec "$SHELL" -l';

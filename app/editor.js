@@ -67,15 +67,10 @@ function options(arr,value){
 }
 // Keep constraints beside their fields. The full help text comes from CPInputs
 // and can be expanded for the whole section without repainting the form.
-const parameterLimits={
-  multiplicity:'0 为自动',dispersion:'需提供 dftd3.dat',addedMos:'−1 为全部轨道',
-  basis:'更改将覆盖所有 KIND',potential:'更改将覆盖所有 KIND',
-};
 function fieldMarkup(f,c,prefix='param-'){
   const v=c[f.key],id=prefix+f.key,parameter=prefix==='param-'&&f.hint;
-  const limit=parameter&&parameterLimits[f.key];
+  const hint=f.hint;
   const label=esc(f.label);
-  const hint=[limit,f.hint].filter(Boolean).join('。');
   const h=parameter?`<small class="field-help" id="${id}-help">${esc(hint)}</small>`:f.hint?`<small>${esc(f.hint)}</small>`:'';
   const attrs=parameter?`title="${esc(hint)}" aria-label="${esc(f.label)}" aria-describedby="${id}-help"`:'';
   if(f.type==='checkbox')return `<label class="switch-row"><div>${label}${h}</div><input type="checkbox" class="switch" id="${id}" ${attrs} ${v?'checked':''}></label>`;
@@ -86,23 +81,28 @@ function fieldMarkup(f,c,prefix='param-'){
   if(f.browse)body=`<div class="row">${body}<button class="btn" type="button" data-browse="${f.browse}" data-for="${id}">浏览</button></div>`;
   return `<label class="field ${f.wide?'wide':''}"><span>${label}</span>${body}${h}</label>`;
 }
+let queueInput;
+function showAdvice(out){
+  $('advice').innerHTML=[...out.errors.map(x=>`<div class="flash error">${esc(x)}</div>`),...out.warnings.map(x=>`<div class="flash warn">${esc(x)}</div>`)].join('');
+  if(draft.guided && group==='任务'){
+    $('advice').innerHTML+='<div class="run-source">'+esc('结构草稿 · 原始文件保留')+'　'+esc(draft.name)+'</div>';
+    for(const msg of draft.setupWarnings||[])$('advice').innerHTML+='<div class="flash warn">'+esc(msg)+'</div>';
+  }
+}
 function editorHint(){
+  show($('v3-draft'),!!draft.dirty);
   const job=taskDocument();
   if(job){
     $('edit-label').textContent=[job.name,job.config.runType,'当前任务 · 只读'].filter(Boolean).join('   ·   ');
-    $('advice').replaceChildren();return;
+    $('advice').replaceChildren();queueInput(job);return;
   }
   draftSignal();
   const c=draft.config;
   $('edit-label').textContent=[draft.name||'官方示例 · H₂O',c.runType,source?.detected?(taskBinding()?'编辑草稿':(source.detected.inputError||'未匹配任务输入')+' · 编辑草稿'):'CP2K',draft.dirty?'未保存':''].filter(Boolean).join('   ·   ');
-  if(group!==rawGroup){
-    const out=readDraft();
-    $('advice').innerHTML=[...out.errors.map(x=>`<div class="flash error">${esc(x)}</div>`),...out.warnings.map(x=>`<div class="flash warn">${esc(x)}</div>`)].join('');
-    if(draft.guided && group==='任务'){
-      $('advice').innerHTML+='<div class="run-source">'+esc('结构草稿 · 原始文件保留')+'　'+esc(draft.name)+'</div>';
-      for(const msg of draft.setupWarnings||[])$('advice').innerHTML+='<div class="flash warn">'+esc(msg)+'</div>';
-    }
-  }
+  const large=group!==treeGroup&&draft.base.length>128000;
+  const out=group!==rawGroup&&!large?readDraft():null;
+  if(out)showAdvice(out);
+  queueInput(null,out);
 }
 function paintEditor(){
   const job=taskDocument(),c=displayedInput().config;

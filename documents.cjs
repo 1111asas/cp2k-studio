@@ -1,5 +1,6 @@
 'use strict';
 const fs=require('node:fs'),f=fs.promises,path=require('node:path'),zlib=require('node:zlib');
+const gunzip=require('node:util').promisify(zlib.gunzip);
 const isFile=async file=>{try{return (await f.stat(file)).isFile();}catch{return false;}};
 function kindOf(name) {
   if(/^q_native\.txt$/i.test(name))return 'log';
@@ -71,7 +72,8 @@ function registerDocuments({handler,dialog,owner,allowed,openFile,saveRecent,pre
     }
     if(which && allowed.has(which))return {data:await f.readFile(which,'utf8'),filename:which};
     const buf=await f.readFile(path.join(__dirname,'domain','bundled.xml.gz'));
-    return {data:zlib.gunzipSync(buf).toString(),filename:''};
+    const xml=await gunzip(buf,{chunkSize:1024*1024});
+    return {data:xml.toString(),filename:''};
   });
   handler('exportPNG',async (file,data,overwrite)=>{
         if(!path.isAbsolute(file)||!file.toLowerCase().endsWith('.png')||!/^data:image\/png;base64,/.test(data))throw Error('需要 PNG 绝对路径及图片数据。');

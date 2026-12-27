@@ -8,7 +8,9 @@ function addRecords(items){
   }
   recentTab=false;paintLibrary();
 }
+const emptyProject=$('file-list').innerHTML;
 function paintLibrary(){
+  show($('v3-draft'),!!draft.dirty);
   window.StudioChat?.refreshWorkspace?.();
   $('project-name').textContent=project.title;
   show($('start-tiles'),true);
@@ -29,8 +31,7 @@ function paintLibrary(){
     ${recentTab?'':`<button class="icon" title="在资源管理器中显示" data-reveal="${i}">${icon('folder-open')}</button><button class="icon" title="从列表移除，保留原文件" data-remove="${i}">${icon('x')}</button>`}</div>`;
   }).join(''):recentTab
     ? `<div class="drop-area"><div class="empty-graphic">${icon('history')}</div><h2>暂无最近工程</h2></div>`
-    : `<button class="drop-area" data-action="all" title="选择输入文件、结构、轨迹、计算日志或数值表">
-      ${icon('file-plus-2')}<strong>打开或拖入文件</strong></button>`;
+    : emptyProject;
   for(const b of all('[data-file]'))b.onclick=wrap(async()=>{
     const r=list[+b.dataset.file];
     if(r.missing){
@@ -240,6 +241,21 @@ function releaseScene(){
   if(!liveScene)return;
   $('canvas-wrap').prepend($('canvas'));liveScene=false;
 }
+let tickWidth=0,tickUnit=0;
+function drawPreviewTicks(){
+  const ticks=CPTimeline.frameTicks(previewMeta?.frames,tickWidth,tickUnit);
+  $('tick-labels').replaceChildren(...ticks.map(({frame,left})=>{
+    const label=document.createElement('span');
+    label.style.left=left+'px';label.textContent=frame;return label;
+  }));
+}
+function setPreviewLength(frames){
+  const slider=$('demo-frame');
+  if(slider.max===String(frames-1))return;
+  slider.max=frames-1;
+  slider.disabled=$('demo-play').disabled=frames<2;
+  drawPreviewTicks();
+}
 function mountScene(live){
   if(!sampleMeta)return;
   if(live!==liveScene)pausePreview();
@@ -276,16 +292,7 @@ function mountScene(live){
     row.style.setProperty('--share',fraction+'%');
     row.insertCell().textContent=fraction.toFixed(1)+'%';
   }
-  const slider=$('demo-frame');slider.max=frames-1;
-  slider.disabled=$('demo-play').disabled=frames<2;
-  const ticks=$('tick-labels');ticks.replaceChildren();
-  ticks.style.setProperty('--ticks',Math.min(120,Math.max(1,frames-1)));
-  const count=Math.min(9,frames);
-  for(let j=0;j<count;j++){
-    const i=Math.round((frames-1)*j/Math.max(1,count-1));
-    const t=document.createElement('span');t.style.left=(100*i/Math.max(1,frames-1))+'%';
-    t.textContent=i+1;ticks.append(t);
-  }
+  setPreviewLength(frames);
   showPreviewPosition(liveScene?currentFrame:sampleIndex);
   sceneViewer().resize();
 }
@@ -306,6 +313,7 @@ function showPreviewPosition(index){
   $('demo-frame').value=previewFrame;
   $('transport').style.setProperty('--progress',(n>1?100*previewFrame/(n-1):0)+'%');
   $('demo-position').textContent=(previewFrame+1)+' / '+n+' 帧';
+  $('demo-position').style.setProperty('--frame-pad',(String(n).length-String(previewFrame+1).length)+'ch');
   const step=previewMeta.steps?.[previewFrame],time=!liveScene&&previewMeta.comments?.[previewFrame]?.match(/\btime\s*=\s*([0-9.]+)/i)?.[1];
   $('demo-step').textContent=(step!=null?'MD '+step:'')+(time?'    '+Number(time).toFixed(1)+' fs':'');
   $('demo-first').disabled=$('demo-prev').disabled=previewFrame===0;
@@ -343,12 +351,21 @@ function ensurePreview(){
 async function previewExample(){
   exampleCache=exampleCache||await api.loadSample();
   if(page!=='project'){previewLoading=null;return;}
-  samplePreview=MoleculeViewer.create($('mini-view'),{dark:true,grid:true,background:'transparent',
+  const {bg,dark,glow}=StudioAppearance.stageTheme();
+  samplePreview=MoleculeViewer.create($('mini-view'),{dark,grid:true,background:bg,
     onPick:selection=>{if(!liveScene)inspectSelection(selection);},onOrientation:name=>{sampleAxis=name;if(!liveScene)markAxis(name);}
   });
-  StudioAppearance.apply();
+  samplePreview.setBackground(bg,dark,glow);
   sampleMeta=samplePreview.load(exampleCache.xyz,{cell:exampleCache.sample.cell,periodic:exampleCache.sample.periodic,wrap:true});
   const slider=$('demo-frame');
+  const ticks=new ResizeObserver(entries=>{
+    for(const {target,contentRect} of entries){
+      if(target===slider)tickWidth=contentRect.width;
+      else tickUnit=contentRect.width;
+    }
+    drawPreviewTicks();
+  });
+  ticks.observe(slider);ticks.observe($('tick-unit'));
   slider.oninput=()=>{pausePreview();seekPreview(+slider.value);};
   for(const [action,index] of Object.entries({first:()=>0,prev:()=>previewFrame-1,next:()=>previewFrame+1,last:()=>previewMeta.frames-1})){
     on('demo-'+action,()=>{pausePreview();seekPreview(index());});
@@ -369,7 +386,7 @@ async function previewExample(){
   on('demo-focus',()=>{
     const expanded=$('project').classList.toggle('focus-view');
     const button=$('demo-focus');button.setAttribute('aria-pressed',String(expanded));
-    button.innerHTML=icon(expanded?'minimize-2':'maximize-2');button.title=expanded?'显示工程栏':'展开视图，保留对话栏';icons();
+    button.innerHTML=icon(expanded?'minimize-2':'maximize-2')+'<span class="t">'+(expanded?'还原':'放大')+'</span>';button.title=expanded?'还原':'放大';icons();
   });
   if(page==='project')paintLibrary();
 }

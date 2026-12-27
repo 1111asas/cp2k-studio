@@ -11,7 +11,7 @@ module.exports=async({run,ready,click,wait,assert,capture,win})=>{
   await capture('qa22-recovery');
   const size=win.getContentSize();win.setContentSize(1150,740);
   await run("StudioAppearance.update({theme:'frostlight',finish:'glass'})");await wait(240);
-  assert.ok(await run("(()=>{const d=$('dialog'),r=d.getBoundingClientRect();return r.y>=0&&r.bottom<=innerHeight&&d.scrollWidth<=d.clientWidth+2&&getComputedStyle(d).backdropFilter.includes('blur')})()"));
+  assert.ok(await run("(()=>{const d=$('dialog'),r=d.getBoundingClientRect();return d.open&&r.width>0&&r.height>0&&r.left>=0&&r.right<=innerWidth&&r.y>=0&&r.bottom<=innerHeight&&d.scrollWidth<=d.clientWidth+2&&getComputedStyle(d).backdropFilter==='none'})()"));
   await capture('qa22-recovery-light');
   await run("StudioAppearance.update({finish:'solid'})");
   assert.equal(await run("getComputedStyle($('dialog')).backdropFilter"),'none');

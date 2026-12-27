@@ -64,15 +64,17 @@ window.StudioPanes=(()=>{
   }
   function paint(el,style){
     el.classList.toggle('pn-painted',!!style);
+    if(style)el.style.setProperty('--pn-blur-px',style.blur+'px');
+    else el.style.removeProperty('--pn-blur-px');
     for(const c in colors)if(style)el.style.setProperty('--pn-'+c,style[c]);else el.style.removeProperty('--pn-'+c);
-    for(const c in scales)if(style)el.style.setProperty('--pn-'+c,style[c]+(c==='blur'?'px':'%'));else el.style.removeProperty('--pn-'+c);
+    for(const c in scales)if(style)el.style.setProperty('--pn-'+c,style[c]+'%');else el.style.removeProperty('--pn-'+c);
   }
   function edit(k){
     const presets=StudioWorkbench.presets;
     const metric=panes[k][4]==='metric',source=element(k),current=picked(k).style;
     const v={...preset(document.documentElement.dataset.palette==='frostlight'?'极地':'极光'),
       ...(current||(metric?StudioWorkbench.cardDefaults(source):{}))};
-    let customized=!!current||!metric;
+    let customized=!!current;
     modal('面板外观 · '+panes[k][1],`<div id="pn-edit" class="wb-tools">
       <div id="pn-preview"><small>效果预览</small><b>${panes[k][1]}</b></div>
       <div class="wb-palettes">${Object.entries(presets).map(([n,c])=>`<button data-pn-swatch="${n}" style="--a:${c[0]};--b:${c[1]};--c:${c[2]}">${n}</button>`).join('')}</div>
@@ -135,7 +137,7 @@ window.StudioPanes=(()=>{
     if(trajectoryPage&&$('ta-toggle')){
       items.push([$('ta-toggle').getAttribute('aria-expanded')==='true'?'check':'eye-off','分析参数',()=>$('ta-toggle').click()]);
       if($('ta-report'))items.push([$('ta-report').open?'check':'eye-off','结果摘要',()=>{$('ta-report').open=!$('ta-report').open;}]);
-      if($('ta-focus'))items.push(['maximize-2',$('ta-focus').title,()=>$('ta-focus').click()]);
+      if($('ta-focus'))items.push([$('ta-focus').title==='还原'?'minimize-2':'maximize-2',$('ta-focus').title,()=>$('ta-focus').click()]);
     }
     if(items.length)items.push(null);
     StudioWorkbench.menu(r.left,r.bottom+5,items.concat([
@@ -183,20 +185,20 @@ window.StudioPanes=(()=>{
   function openMenu(k,x,y){
     const p=picked(k),type=panes[k][4],items=[['sliders-horizontal','编辑外观',()=>edit(k)]];
     if(type==='metric'){
-      for(const name of Object.keys(StudioWorkbench.presets))items.push(['palette',name,()=>change(k,{style:preset(name)})]);
+      items.push({swatches:Object.entries(StudioWorkbench.presets),pick:name=>change(k,{style:preset(name)})});
     }
     items.push(['rotate-ccw','默认外观',()=>change(k,{style:null})]);
     if(k==='ta-chart'&&$('ta-focus')){
-      items.push(null,['maximize-2',$('ta-focus').title,()=>$('ta-focus').click()]);
-      if(!api.browserPreview)items.push(['panels-top-left','在独立窗口查看',()=>detach(k)]);
+      items.push(null,[$('ta-focus').title==='还原'?'minimize-2':'maximize-2',$('ta-focus').title,()=>$('ta-focus').click()]);
+      if(!api.browserPreview)items.push(['external-link','在独立窗口查看',()=>detach(k)]);
     }
     if(type){
-      items.push(null,['maximize-2',active===element(k)?'还原大小':'最大化',()=>maximize(k)]);
-      if(detached.includes(k)&&!api.browserPreview)items.push(['panels-top-left','在独立窗口查看',()=>detach(k)]);
+      items.push(null,[active===element(k)?'minimize-2':'maximize-2',active===element(k)?'还原':'放大',()=>maximize(k)]);
+      if(detached.includes(k)&&!api.browserPreview)items.push(['external-link','在独立窗口查看',()=>detach(k)]);
       items.push(['eye-off','隐藏此面板',()=>{exitMax();change(k,{hide:true});}],
-        ['layout-dashboard','管理本页面板',pageMenu],['rotate-ccw','重置面板',()=>reset(k)]);
+        ['layout-panel-left','管理本页面板',pageMenu],['rotate-ccw','重置面板',()=>reset(k)]);
     }
-    StudioWorkbench.menu(x,y,items);
+    StudioWorkbench.menu(x,y,items,{title:panes[k][1],target:element(k)});
   }
   function toggle(k){
     const el=element(k);
@@ -218,7 +220,7 @@ window.StudioPanes=(()=>{
     head.classList.add('pn-heading');
     const bar=document.createElement('span');bar.className='pn-actions';
     if(type!=='metric'&&type!=='details')bar.append(button('fold','chevron-up','折叠'));
-    bar.append(button('max','maximize-2','最大化'));
+    bar.append(button('max','maximize-2','放大'));
     bar.append(button('more','ellipsis','更多操作 · '+title));
     head.append(bar);
     head.addEventListener('dblclick',e=>{
@@ -292,7 +294,8 @@ window.StudioPanes=(()=>{
       if(head){
         for(const b of head.querySelectorAll(':scope > .pn-actions > .pn-action')){
           const op=b.dataset.pnAction;if(op==='more')continue;
-          const text=op==='fold'?(v.fold?'展开':'折叠'):(max?'还原大小':'最大化');
+          const text=op==='fold'?(v.fold?'展开':'折叠'):(max?'还原':'放大');
+          if(op==='max'&&b.title!==text){b.innerHTML=icon(max?'minimize-2':'maximize-2');lucide.createIcons({root:b});}
           b.setAttribute('aria-label',text);b.title=text;
           if(op==='fold')b.setAttribute('aria-expanded',String(!v.fold));
         }
@@ -302,9 +305,7 @@ window.StudioPanes=(()=>{
   function mount(){
     if(installed||isPanel)return;
     installed=true;
-    const trigger=button('manage','panels-top-left','本页面板 · 显示、隐藏或恢复布局');
-    trigger.id='pn-manage';trigger.hidden=true;trigger.onclick=pageMenu;
-    $('pop-current').before(trigger);
+    $('pn-manage').onclick=pageMenu;
     // Import the old workflow presets once. The existing card order stays intact.
     if(!Object.keys(config()).length&&!localStorage.getItem('studio.panes.v1')){
       let old={};try{old=JSON.parse(localStorage.getItem('studio.workflow.cards.v1'))||{};}catch{}

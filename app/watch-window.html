@@ -1,4 +1,14 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self';style-src 'self' 'unsafe-inline';img-src 'self' data:;object-src 'none';connect-src 'none';base-uri 'none'"><title>监控视图</title><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="watch-board.css"></head>
-<body class="watch-window"><article class="watch-card"><header class="watch-card-head"><strong id="watch-title">监控视图</strong><span class="push"></span><select id="watch-metric" aria-label="曲线指标"></select><button class="btn" id="watch-pin">置顶</button><button class="btn" id="watch-dock">停靠</button></header>
-<div class="watch-source" id="watch-source"></div><div id="watch-body" class="watch-card-body"></div><footer class="watch-card-foot" id="watch-foot"></footer></article>
-<script src="../domain/appearance222.js"></script><script src="../viewer/viewer.js"></script><script src="watch-views.js"></script><script src="watch-window.js"></script></body></html>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self';style-src 'self' 'unsafe-inline';img-src 'self' data:;object-src 'none';connect-src 'none';base-uri 'none'"><title>监控视图</title>
+<script src="../domain/appearance222.js"></script><script src="boot.js"></script>
+<link rel="stylesheet" href="v3-layers.css">
+<link rel="stylesheet" href="v3-tokens.css">
+<link rel="stylesheet" href="v3-base.css">
+<link rel="stylesheet" href="v3-pages.css">
+<link rel="stylesheet" href="v3-shell.css">
+<link rel="stylesheet" href="v3-watch.css">
+<link rel="stylesheet" href="v3-windows.css">
+<link rel="stylesheet" href="v3-card-glass.css"></head>
+<body class="v3 watch-window"><article class="watch-card"><header class="watch-card-head"><strong id="watch-title">监控视图</strong><span class="watch-source" id="watch-source"></span>
+<span class="push"></span><button class="v3-kind" id="watch-kind" aria-haspopup="menu" aria-expanded="false" title="切换显示内容"></button><select id="watch-metric" aria-label="曲线指标"></select><button class="btn" id="watch-pin">置顶</button><button class="btn" id="watch-dock">停靠</button></header>
+<div id="watch-body" class="watch-card-body"></div><footer class="watch-card-foot" id="watch-foot"></footer></article>
+<script src="../viewer/viewer.js"></script><script src="watch-views.js"></script><script src="performance.js"></script><script src="graphics.js"></script><script src="watch-window.js"></script></body></html>

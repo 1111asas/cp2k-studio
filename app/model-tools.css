@@ -1,3 +1,4 @@
+@layer legacy{
 /* Model controls share the existing viewport strip, inspector and menu colors. */
 #demo-cell-settings{width:14px;margin-left:-4px}
 #demo-cell-settings .lucide{width:12px}
@@ -88,3 +89,4 @@
   #demo-cell-settings{width:12px}
 }
 
+}

@@ -15,7 +15,7 @@ const duration=seconds=>{
   const t=Math.round(seconds),m=Math.floor(t/60),h=Math.floor(m/60);
   return h>0?h+' 小时 '+m%60+' 分':m>0?m+' 分 '+t%60+' 秒':t+' 秒';
 };
-let settings, page='overview', snap={}, trajectory=null, source=null, view, player=null, currentFrame=0, watchId=0, chartKey='energy', logText='', toastId, queryData, jobId;
+let settings, page='', snap={}, trajectory=null, source=null, view, player=null, currentFrame=0, watchId=0, chartKey='energy', logText='', toastId, queryData, jobId;
 // Hold only the latest work for each view. No replay of intermediate hidden frames.
 const StudioRenderGate=(typeof window!=='undefined'?window:globalThis).StudioRenderGate=(typeof window!=='undefined'?window:globalThis).StudioRenderGate||(()=>{
   let hidden=false,resuming=false,flushes=0,skipped=0,ticket=0,allow='';
@@ -41,21 +41,26 @@ const StudioRenderGate=(typeof window!=='undefined'?window:globalThis).StudioRen
       if(typeof window!=='undefined'&&typeof Event==='function')window.dispatchEvent(new Event('resize'));
     }
     if(typeof window!=='undefined'&&window.requestAnimationFrame){
-      window.requestAnimationFrame(()=>{if(id===ticket)setTimeout(wake,0);});
-      setTimeout(wake,40);
+      window.requestAnimationFrame(()=>{
+        if(id===ticket)window.requestAnimationFrame(()=>{if(id===ticket)setTimeout(wake,0);});
+      });
+      setTimeout(wake,60);
     }else setTimeout(wake,0);
   }
   function performanceNow(){return typeof performance!=='undefined'?performance.now():Date.now();}
+  let nativeHidden=false;
   function setHidden(value){
     if(value){++ticket;hidden=true;resuming=false;return;}
     if(!hidden)return;
     hidden=false;
+    if(typeof window!=='undefined'&&typeof Event==='function')window.dispatchEvent(new Event('studio-resume'));
     if(!pending.size)return;
     resuming=true;flushes++;schedule();
   }
+  const update=()=>setHidden(nativeHidden||document.hidden);
   if(typeof document!=='undefined'&&document?.addEventListener)
-    document.addEventListener('visibilitychange',()=>setHidden(document.visibilityState==='hidden'||document.hidden));
-  return {get blocked(){return hidden||resuming;},setHidden,
+    document.addEventListener('visibilitychange',update);
+  return {get blocked(){return hidden||resuming;},setHidden,setNativeHidden(value){nativeHidden=value;update();},
     defer(key,job){
       if(!hidden&&!resuming||key===allow)return false;
       pending.set(key,job);skipped++;return true;
@@ -63,38 +68,74 @@ const StudioRenderGate=(typeof window!=='undefined'?window:globalThis).StudioRen
     inspect:()=>({hidden,pending:pending.size,resuming,flushes,skipped})};
 })();
 const states={loaded:'已载入',completed:'已完成',running:'计算中',pending:'准备中',failed:'已出错',stopped:'已停止',idle:'等待数据'};
-const on=(selector,fn)=>$(selector).addEventListener('click',wrap(fn));
+const on=(selector,fn,options)=>$(selector).addEventListener('click',wrap(fn,options));
 function displayError(e){return String(e?.message||e).replace(/^Error invoking remote method '[^']+': (?:Error: )?/,'');}
-function toast(text,duration=3500){
+function toast(text,duration=3500,action){
   const el=$('toast');el.textContent=text;show(el,true);clearTimeout(toastId);
-  toastId=setTimeout(()=>show(el,false),duration);
+  if(action){
+    const b=document.createElement('button');b.type='button';b.textContent=action.label;
+    b.onclick=wrap(()=>{clearTimeout(toastId);show(el,false);el.replaceChildren();return action.run();});el.append(b);
+  }
+  toastId=setTimeout(()=>{show(el,false);if(action)el.replaceChildren();},duration);
 }
-function wrap(fn){return async function(...args){try{return await fn.apply(this,args);}catch(e){console.error(e);if($('dialog').open){
-  let error=$('dialog-error');if(!error){error=document.createElement('div');error.className='flash error';error.id='dialog-error';$('dialog-body').append(error);}error.textContent=displayError(e);
-}else toast(displayError(e),6000);}};}
+function wrap(fn,{busy=true}={}){return async function(...args){
+  const b=busy&&this instanceof HTMLButtonElement?this:null;
+  if(b?.ariaBusy==='true')return;
+  let pending=false;
+  try{
+    const result=fn.apply(this,args);
+    if(b&&result?.then){pending=true;b.setAttribute('aria-busy','true');}
+    return await result;
+  }catch(e){
+    console.error(e);
+    if(!$('dialog').open)return toast(displayError(e),6000);
+    let error=$('dialog-error');
+    if(!error){
+      error=document.createElement('div');error.className='flash error';error.id='dialog-error';error.role='alert';$('dialog-body').append(error);
+    }
+    error.textContent=displayError(e);error.scrollIntoView({block:'nearest'});
+  }finally{if(pending)b.removeAttribute('aria-busy');}
+};}
 function modal(title,markup,actions){
   const dlg=$('dialog');$('dialog-title').textContent=title;$('dialog-body').innerHTML=markup;$('dialog-actions').replaceChildren();
   for(const [label,callback,primary] of actions){
-    const b=document.createElement('button');b.className='btn'+(primary?' primary':'');b.textContent=label;
+    const b=document.createElement('button');b.className='btn'+(primary==='danger'?' danger':primary?' primary':'');b.textContent=label;
     b.onclick=wrap(async()=>{b.disabled=true;try{if(callback && await callback()===false)return;if(b.isConnected)dlg.close();}finally{b.disabled=false;}});$('dialog-actions').append(b);
   }
   icons();if(!dlg.open)dlg.showModal();
+  const first=all('input:not([type=hidden]),select,textarea',$('dialog-body')).find(e=>!e.disabled&&e.checkVisibility());
+  (first||$('dialog-title')).focus({preventScroll:true});
 }
-let pendingPagePaint,resetPageScroll=false;
+function expandButton(b,expanded){
+  const label=expanded?'还原':'放大';
+  if(b.title===label)return;
+  b.title=label;b.setAttribute('aria-label',label);
+  b.innerHTML=icon(expanded?'minimize-2':'maximize-2');
+}
+let pendingPagePaint,resetPageScroll=false,lastAnalysis='overview';
 function go(next){
   window.StudioWorkbench?.exitMax();
   window.StudioPanes?.exitMax();
   if(next!=='project'){pausePreview();releaseScene();}
   if(page==='input' && next!=='input') rememberRaw();
   if(next!=='structure'&&next!=='overview')pause();
-  const moved=page!==next;page=next;
+  const moved=page&&page!==next;page=next;
   const analysis=['overview','structure','output','tables','science'].includes(page);
-  all('.page').forEach(el=>show(el,el.id===page));all('.nav').forEach(el=>el.classList.toggle('active',el.dataset.page===(analysis?'overview':page)));
+  if(analysis)lastAnalysis=page;
+  document.querySelector('.crumb').classList.toggle('off',page==='board');
+  const pop=$('pop-current'),label=page==='project'?'新工程窗口':'独立窗口';
+  if(pop.querySelector('.t').textContent!==label)pop.querySelector('.t').textContent=label;
+  // Build the model editor while hidden so its canvas doesn't measure a partial layout.
+  if(page==='modeling')window.StudioModeling?.mount();
+  all('.page').forEach(el=>show(el,el.id===page));
+  all('.nav').forEach(el=>el.classList.toggle('active',el.dataset.page===(analysis?'overview':page)));
   window.StudioBoard?.page(page==='board'&&!isPanel);
   all('[data-analysis]').forEach(el=>el.classList.toggle('active',el.dataset.analysis===page));
   show($('analysis-tabs'),analysis&&!isPanel);$('main').classList.toggle('analysis',analysis&&!isPanel);
-  if(page==='project'){paintLibrary();requestAnimationFrame(()=>{if(page==='project')ensurePreview();});}
-  if(page==='modeling')window.StudioModeling?.mount();
+  if(page==='project'){
+    paintLibrary();
+    if(!sampleMeta)requestAnimationFrame(()=>setTimeout(()=>{if(page==='project')ensurePreview();},0));
+  }
   if(page==='workflow')window.StudioTasks?.mount(page);
   if(page==='science')window.StudioScience21?.mount();
   $('pop-current').title=page==='project'?'新建独立工程窗口':'在独立窗口打开';
@@ -102,89 +143,92 @@ function go(next){
   for(const [id,home,full,route] of [['view-card','viewer-home','big-view','structure'],['graph-card','graph-home','big-graph','output'],['log-card','log-home','big-log','output']]){
     const dest=$(page==='tables'&&id==='graph-card'?'table-graph':page===route?full:home);if($(id).parentElement!==dest)dest.append($(id));
   }
+  expandButton($('view-full'),page==='structure');
+  expandButton($('graph-full'),page==='output');
   const logLabel=page==='output'?'返回概览':'查看详情';
   if($('log-full').textContent!==logLabel)$('log-full').innerHTML=logLabel+icon('arrow-up-right');
   if(page==='jobs'){wrap(loadJobs)();if(scanResult&&!detecting)paintDetected();}if(page==='settings')renderSettings();
   if(page==='input')paintEditor();
   if(moved)resetPageScroll=true;
   $('crumb').textContent=page==='project'?project.title:page==='board'?'监控台':page==='tables'?sheet?.file.name||'数据表':page==='input'?(displayedInput().config.project || '输入编辑器'):source?.project || trajectory?.name || project.title;
-  updateAssistantDoc();window.StudioChat?.refreshWorkspace?.();icons();
+  updateAssistantDoc();icons();
   if(pendingPagePaint)cancelAnimationFrame(pendingPagePaint);
   pendingPagePaint=requestAnimationFrame(()=>{
     pendingPagePaint=null;
-    // Writing scrollTop forces layout. Finish the DOM changes first, then
-    // share this frame's layout with the canvas and chart measurements.
+    // Attach pane actions and update readouts before measuring the canvas.
+    document.dispatchEvent(new Event('wb-refresh'));
+    const plots=page==='overview'||page==='output';
+    if(analysisDirty&&plots)refresh();
+    else if(plots||page==='tables')plot();
     if(resetPageScroll){resetPageScroll=false;$('main').scrollTop=0;}
     if(['structure','overview'].includes(page)||page==='project'&&liveScene)view?.resize();
-    if(analysisDirty&&['output','overview'].includes(page))refresh();
-    else if(['output','overview','tables'].includes(page))plot();
-    if(['output','overview'].includes(page))$('log').scrollTop=$('log').scrollHeight;
-    document.dispatchEvent(new Event('wb-refresh'));
+    if(plots)$('log').scrollTop=$('log').scrollHeight;
   });
 }
-function spark(data,color){
+function spark(data){
   const a=data?.slice(-36).map(v=>v.y)||[];if(a.length<3)return '';
   const min=Math.min(...a),h=Math.max(...a)-min||1;
   const d=a.map((n,i)=>(i?'L':'M')+(i*84/(a.length-1)).toFixed(1)+' '+(21-18*(n-min)/h).toFixed(1)).join('');
-  return `<svg class="mini" viewBox="0 0 84 24" preserveAspectRatio="none"><path d="${d}L84 24H0Z" fill="${color}" opacity=".075"/><path d="${d}" stroke="${color}" stroke-width="1.5" fill="none" stroke-linejoin="round"/></svg>`;
+  return `<svg class="mini" viewBox="0 0 84 24" preserveAspectRatio="none"><path d="${d}L84 24H0Z" style="fill:var(--accent)" opacity=".075"/><path d="${d}" style="stroke:var(--accent)" stroke-width="1.5" fill="none" stroke-linejoin="round"/></svg>`;
 }
 const quantities={
-  optEnergy:['优化能量','Ha','#eeb570'],optSeconds:['优化用时','s','#7cc2b0'],
-  maxForce:['最大力分量','Ha/bohr','#81c3d8'],rmsForce:['均方根力','Ha/bohr','#c1a6e7'],
-  maxDisplacement:['最大位移','bohr','#7cc2b0'],rmsDisplacement:['均方根位移','bohr','#eeb570'],
-  maxForceLimit:['最大力阈值','Ha/bohr','#81c3d8'],rmsForceLimit:['均方根力阈值','Ha/bohr','#c1a6e7'],
-  maxDisplacementLimit:['最大位移阈值','bohr','#7cc2b0'],rmsDisplacementLimit:['均方根位移阈值','bohr','#eeb570'],
-  energy:['势能','Ha','#eeb570'],temperature:['温度','K','#81c3d8'],residual:['残差','','#c1a6e7'],scf:['SCF 收敛指标','','#c1a6e7'],
-  kineticEnergy:['动能','Ha','#81c3d8'],totalEnergy:['总能量（动能 + 势能）','Ha','#eeb570'],conservedEnergy:['守恒量','Ha','#95c98c'],
-  timeFs:['模拟时间','fs','#b9bbca'],energyDrift:['每原子能量漂移','K','#eeb570'],pressure:['压力','bar','#81c3d8'],cellVolume:['晶胞体积','Å³','#7cc2b0'],
-  scfEnergy:['SCF 迭代能量','Ha','#eeb570'],scfDelta:['SCF 能量变化','Ha','#c1a6e7'],scfSeconds:['SCF 迭代用时','s','#7cc2b0'],
-  secondsPerStep:['单步用时','s','#7cc2b0'],distance:['原子间距','Å','#7cc2b0']
+  optEnergy:['优化能量','Ha','energy'],optSeconds:['优化用时','s','temp'],
+  maxForce:['最大力分量','Ha/bohr','geo'],rmsForce:['均方根力','Ha/bohr','res'],
+  maxDisplacement:['最大位移','bohr','geo'],rmsDisplacement:['均方根位移','bohr','res'],
+  maxForceLimit:['最大力阈值','Ha/bohr','geo'],rmsForceLimit:['均方根力阈值','Ha/bohr','res'],
+  maxDisplacementLimit:['最大位移阈值','bohr','geo'],rmsDisplacementLimit:['均方根位移阈值','bohr','res'],
+  energy:['势能','Ha','energy'],temperature:['温度','K','temp'],residual:['残差','','res'],scf:['SCF 收敛指标','','res'],
+  kineticEnergy:['动能','Ha','energy'],totalEnergy:['总能量（动能 + 势能）','Ha','energy'],conservedEnergy:['守恒量','Ha','energy'],
+  timeFs:['模拟时间','fs','temp'],energyDrift:['每原子能量漂移','K','energy'],pressure:['压力','bar','geo'],cellVolume:['晶胞体积','Å³','geo'],
+  scfEnergy:['SCF 迭代能量','Ha','energy'],scfDelta:['SCF 能量变化','Ha','energy'],scfSeconds:['SCF 迭代用时','s','temp'],
+  secondsPerStep:['单步用时','s','temp'],distance:['原子间距','Å','geo']
 };
 function label(key){
   if(key==='distance'&&snap.distanceLabel)return snap.distanceLabel;
   if(key==='energy'&&['ENERGY','ENERGY_FORCE'].includes(snap.runType||source?.detected?.runType))return 'FORCE_EVAL 总能量';
   return (key==='residual'?snap.residualLabel:key==='energy'?snap.energyLabel:null)||quantities[key]?.[0]||key;
 }
-function metric(title,glyph,color,value,unit,footer){
-  return `<div class="metric" style="--metric:${color}"><div class="metric-top">${icon(glyph)}${esc(title)}</div><div class="value">${esc(value)}<small>${esc(unit)}</small></div><div class="metric-bottom">${footer}</div></div>`;
+function metric(title,glyph,value,unit,footer){
+  return `<div class="metric"><div class="metric-top">${icon(glyph)}${esc(title)}</div><div class="value">${esc(value)}<small>${esc(unit)}</small></div><div class="metric-bottom">${footer}</div></div>`;
 }
 function sampleMetrics(record,ref){
   const data=record.series||{},time=data.timeFs||[],steps=ref?.steps||[];
   const cards=[];
   if(ref?.frames){
     const span=record.runType==='REFTRAJ'?'参考构型':Number.isFinite(steps[0])&&Number.isFinite(steps.at(-1))?'MD '+steps[0]+' – '+steps.at(-1):'已载入';
-    cards.push(metric('结构轨迹','layers','#eeb570',ref.frames,'帧',span));
+    cards.push(metric('结构轨迹','layers',ref.frames,'帧',span));
   }
   if(data.distance?.length){
     const values=data.distance.map(p=>p.y).filter(Number.isFinite);
     if(values.length){
       const unit=record.distanceUnit||'Å';
-      cards.push(metric(record.distanceLabel||'原子间距','ruler','#7cc2b0',val(values.at(-1),3),unit,'末构型'+spark(data.distance,'#7cc2b0')));
-      cards.push(metric('最小间距','move-horizontal','#c1a6e7',val(Math.min(...values),3),unit,'共 '+values.length+' 个构型'));
+      cards.push(metric(record.distanceLabel||'原子间距','ruler',val(values.at(-1),3),unit,'末构型'+spark(data.distance)));
+      cards.push(metric('最小间距','move-horizontal',val(Math.min(...values),3),unit,'共 '+values.length+' 个构型'));
     }
   }
   for(const key of ['energy','temperature','kineticEnergy','conservedEnergy','pressure','cellVolume']){
     const curve=data[key],last=curve?.at(-1);
     if(cards.length>=3)break;
     if(!Number.isFinite(last?.y))continue;
-    const [title,unit,color]=quantities[key];
-    cards.push(metric(key==='energy'?record.energyLabel||title:title,'chart-no-axes-combined',color,val(last.y,unit==='Ha'?5:2),key==='energy'?record.energyUnit||unit:unit,
-      esc((record.runType==='MD'?'MD 步 ':'记录 ')+last.x)+spark(curve,color)));
+    const [title,unit]=quantities[key];
+    cards.push(metric(key==='energy'?record.energyLabel||title:title,'chart-no-axes-combined',val(last.y,unit==='Ha'?5:2),key==='energy'?record.energyUnit||unit:unit,
+      esc((record.runType==='MD'?'MD 步 ':'记录 ')+last.x)+spark(curve)));
     if(cards.length>=3)break;
   }
   if(cards.length<4&&time.length>1&&Number.isFinite(time[0].y)&&Number.isFinite(time.at(-1).y)){
-    cards.push(metric('模拟时长','clock-3','#abc0ca',val(time.at(-1).y-time[0].y,2),'fs',val(time[0].y,2)+' – '+val(time.at(-1).y,2)+' fs'));
+    cards.push(metric('模拟时长','clock-3',val(time.at(-1).y-time[0].y,2),'fs',val(time[0].y,2)+' – '+val(time.at(-1).y,2)+' fs'));
   }
   if(ref?.atoms&&cards.length<4){
     const cell=record.cell;
     const box=Array.isArray(cell)&&cell.length===3&&cell.every(Number.isFinite)?cell.map(n=>String(+n.toFixed(4))).join(' × ')+' Å':'';
-    cards.push(metric('原子数','box','#81c3d8',ref.atoms,'',esc(box)));
+    cards.push(metric('原子数','box',ref.atoms,'',esc(box)));
   }
   return cards.join('');
 }
 let analysisDirty=false;
 function refresh(){
   if(StudioRenderGate.defer('workspace-refresh',refresh))return;
+  if(monitoring()!==lastMonitoring)paintStatus();
   if(page==='project')updateFrameCards();
   if(page!=='overview'&&page!=='output'){
     analysisDirty=true;
@@ -216,10 +260,10 @@ function refresh(){
   const timing=singlePoint?'单点计算无 MD 步数':s.secondsPerStep==null?'等待单步耗时':val(s.secondsPerStep,1)+' s / 步';
   const geometry={converged:'已收敛',max_steps:'达到步数上限',stopped:'已停止',failed:'异常退出',unknown:'缺少收敛记录',running:'优化中'}[s.geometryStatus];
   const axisWord=geometry?'优化步数':s.step==null && s.scfIteration!=null?'SCF 迭代':'MD 步数';
-  $('metrics').innerHTML=(example&&sampleMetrics(s,trajectory))||metric(axisWord,'activity','#eeb570',axisWord==='SCF 迭代'?s.scfIteration:(step==null?'—':s.completed),axisWord==='SCF 迭代'?'次':s.total==null?'':'/ '+s.total,axisWord==='SCF 迭代'?(s.scfConverged?'已收敛':'当前 SCF 循环'):progress)+
-    metric(s.residualLabel||'收敛指标','chart-no-axes-combined','#c1a6e7',sci(s.residual),'',s.residual==null?'等待记录':'最近一次记录'+spark(series.residual,'#c1a6e7'))+
-    (geometry?metric('最大力分量','move-diagonal-2','#81c3d8',sci(s.maxForce),'Ha/bohr','阈值 '+sci(s.maxForceLimit)+spark(series.maxForce,'#81c3d8')):metric('离子温度','thermometer','#81c3d8',val(s.temperature,2),'K',s.temperature==null?CPPlots.temperatureNote():'MD 步 '+step+spark(series.temperature,'#81c3d8')))+
-    (geometry?metric('几何优化','scan-line','#abc0ca',geometry,'',s.scfConverged==null?'等待 SCF 记录':s.scfConverged?'SCF 已收敛':'SCF 未收敛'):metric('预计剩余时间','clock-3','#abc0ca',finished?'00:00:00':s.etaSeconds==null?'—':Math.floor(s.etaSeconds/3600).toString().padStart(2,'0')+':'+new Date(Math.max(0,s.etaSeconds)*1000).toISOString().slice(14,19) ,'',timing));
+  $('metrics').innerHTML=(example&&sampleMetrics(s,trajectory))||metric(axisWord,'activity',axisWord==='SCF 迭代'?s.scfIteration:(step==null?'—':s.completed),axisWord==='SCF 迭代'?'次':s.total==null?'':'/ '+s.total,axisWord==='SCF 迭代'?(s.scfConverged?'已收敛':'当前 SCF 循环'):progress)+
+    metric(s.residualLabel||'收敛指标','chart-no-axes-combined',sci(s.residual),'',s.residual==null?'等待记录':'最近一次记录'+spark(series.residual))+
+    (geometry?metric('最大力分量','move-diagonal-2',sci(s.maxForce),'Ha/bohr','阈值 '+sci(s.maxForceLimit)+spark(series.maxForce)):metric('离子温度','thermometer',val(s.temperature,2),'K',s.temperature==null?CPPlots.temperatureNote():'MD 步 '+step+spark(series.temperature)))+
+    (geometry?metric('几何优化','scan-line',geometry,'',s.scfConverged==null?'等待 SCF 记录':s.scfConverged?'SCF 已收敛':'SCF 未收敛'):metric('预计剩余时间','clock-3',finished?'00:00:00':s.etaSeconds==null?'—':Math.floor(s.etaSeconds/3600).toString().padStart(2,'0')+':'+new Date(Math.max(0,s.etaSeconds)*1000).toISOString().slice(14,19) ,'',timing));
   if(page==='overview'||page==='output')window.StudioWorkbench?.metrics();
   $('monitor-src').textContent=example?s.source||source.name||'CP2K 示例':source?.remotePath||source?.file||'打开 CP2K 输出或 .ener 文件后自动跟踪';
   $('monitor-src').title=$('monitor-src').textContent;
@@ -254,9 +298,12 @@ function showLog(){
   const color=line=>/abort|failed|error\s*:|exception/i.test(line)?'error':/PROGRAM ENDED|CONVERGED IN/i.test(line)?'ok':/MD\||^\s*#/.test(line)?'mark':'';
   // Keep existing nodes, selection and scroll position for unchanged lines.
   if(rows.length===previousLogRows.length&&el.childElementCount===2*rows.length){
+    const nodes=Array.from(el.children);
     for(let i=0;i<rows.length;i++){
       if(rows[i]===previousLogRows[i])continue;
-      const row=el.children[2*i+1];row.className=color(rows[i]);row.textContent=rows[i];
+      const row=nodes[2*i+1],style=color(rows[i]);
+      if(row.className!==style)row.className=style;
+      if(row.firstChild)row.firstChild.data=rows[i];else row.textContent=rows[i];
     }
   }else el.innerHTML=rows.map((line,i)=>{
     return `<span class="num">${i+1}</span><span class="${color(line)}">${esc(line)}</span>`;
@@ -322,81 +369,86 @@ async function loadSample(initialFrame=0){
   const ex=exampleCache||await api.loadSample();++watchId;source={project:ex.sample.project,example:true,name:ex.sample.source};snap=ex.sample;chartKey=Object.keys(quantities).find(key=>snap.series?.[key]?.length)||'energy';logText=snap.log||'';activeStructure=null;
   loadXYZ(ex.xyz,ex.sample.trajectory,'sample',true,{cell:ex.sample.cell,periodic:ex.sample.periodic,wrap:!!ex.sample.periodic&&ex.sample.periodic!=='NONE'});if(samplePreview?.getVisualState)view.restoreVisualState(samplePreview.getVisualState());setFrame(initialFrame,true);refresh();go('overview');publishContext();
 }
-// Bound parsing work per animation turn while the initial log catches up.
-async function feedMonitor(parser,chunk,key){
-  let last=performance.now();
-  for(let i=0;i<chunk.length;i+=16384){
-    if(key!==watchId)return false;
-    parser.feed(chunk.slice(i,i+16384));
-    if(performance.now()-last>10){await new Promise(resolve=>setTimeout(resolve,0));last=performance.now();}
+function monitorReader(options){
+  if(api.browserPreview){
+    const parse=CPMonitor.stream(options);
+    return {read:async data=>parse(data),close(){}};
   }
-  return key===watchId;
+  let worker;
+  function read(data){
+    if(!worker){
+      worker=new Worker('monitor.worker.js');
+      data.options=options;
+    }
+    return new Promise((resolve,reject)=>{
+      worker.onmessage=({data})=>data.error?reject(Error(data.error)):resolve(data);
+      worker.onerror=e=>reject(Error(e.message));
+      const buffers=[data.block.chunk,data.extra?.chunk].filter(b=>b?.byteLength).map(b=>b.buffer);
+      worker.postMessage(data,buffers);
+    });
+  }
+  return {read,close:()=>worker?.terminate()};
 }
+let resumeWatch;
 async function observe(file,opts={},keep=false){
   const key=++watchId;
   source={...file,project:file.project||file.name,observed:!file.state,opts};
   if(!keep)clearXYZ();
-  chartKey='energy';logText='';let parser,position,oldState,skipPartial;
-  const format=/\.ener$/i.test(file.file)?'ener':'out';
-  const reset=()=>{position={offset:0};parser=CPMonitor.create({...opts,format,runType:file.runType||file.detected?.runType});logText='';skipPartial=false;source.recentOnly=false;};
-  reset();snap=parser.snapshot();refresh();go('overview');publishContext();
-  let liveVersion='',trajectoryWarning=false;
-  let energyPosition={offset:0},energyParser;
+  const options={...opts,format:/\.ener$/i.test(file.file)?'ener':'out',runType:file.runType||file.detected?.runType};
+  let reader=monitorReader(options);
+  let position={offset:0},energyPosition={offset:0},oldState;
+  chartKey='energy';logText='';source.recentOnly=false;
+  snap=CPMonitor.create(options).snapshot();refresh();go('overview');publishContext();
+  let liveVersion='',trajectoryWarning=false,timer,again=false,check;
   const autoFrames=()=>!trajectory||trajectory.managed||trajectory.awaitingPositions;
-  const poll=async()=>{
+  const later=ms=>{timer=setTimeout(poll,ms);};
+  const resume=()=>{
     if(key!==watchId)return;
+    check??=Promise.withResolvers();
+    window.StudioPerf?.track(check.promise);
+    if(!timer){again=true;return;}
+    clearTimeout(timer);later(0);
+  };
+  resumeWatch=resume;
+  async function poll(){
+    timer=null;
+    if(key!==watchId){reader.close();check?.resolve(false);return;}
     try{
       const energy=file.detected?.energy;
-      const [p,status,extra]=await Promise.all([api.watch(file.file,position),file.state?api.progress(file.file):null,
-        energy?api.watch(energy,energyPosition).catch(()=>null):null]);
+      const [p,status,extra]=await Promise.all([api.watch(file.file,{...position,bytes:true}),file.state?api.progress(file.file):null,
+        energy?api.watch(energy,{...energyPosition,bytes:true}).catch(()=>null):null]);
       if(key!==watchId)return;
-      source.taskStatus=status?.state;
-      if(extra&&!extra.missing){
-        if(!energyParser||extra.reset)energyParser=CPMonitor.create({...opts,format:'ener'});
-        energyPosition={offset:extra.offset,id:extra.id};
-        if(extra.chunk&&!await feedMonitor(energyParser,extra.chunk,key))return;
-      }
-      if(p.reset)reset();
-      const changed=source.unavailable!==!!p.missing;
-      source.unavailable=!!p.missing;
-      if(!p.missing){
-        position={offset:p.offset,id:p.id};
-        if(p.chunk){
-          // Start at a complete line and retain the original MD restart baseline.
-          if(skipPartial){
-            const i=p.chunk.indexOf('\n');
-            if(i>=0)skipPartial=false;
-            p.chunk=i<0?'':p.chunk.slice(i+1);
-          }
-          if(!await feedMonitor(parser,p.chunk,key))return;
-          logText=(logText+p.chunk).slice(-75000);
-          if(file.detected&&!source.recentOnly&&p.size>32*1024**2&&p.size-p.offset>5*1024**2){
-            const header=parser.snapshot();
-            if(header.startStep!=null){
-              source.recentOnly=true;skipPartial=true;logText='';
-              parser=CPMonitor.create({...opts,format,startStep:header.startStep,totalSteps:header.total});
-              position.offset=p.size-4*1024**2;
-            }
-          }
+      const more=!p.missing&&p.offset<p.size,extraMore=extra&&!extra.missing&&extra.offset<extra.size;
+      const done=!more&&!extraMore&&['completed','failed','stopped'].includes(status?.state);
+      const state=status?.state||'watching';
+      const changed=source.unavailable!==!!p.missing||source.catchingUp!==more||oldState!==state;
+      const publish=!(more&&source.catchingUp&&!p.reset)&&(changed||p.reset||extra?.reset||!!p.chunk?.length||!!extra?.chunk?.length);
+      if(publish||p.chunk?.length||extra?.chunk?.length||extra?.reset){
+        const result=await reader.read({block:p,extra,done:done&&status.state,publish,detected:!!file.detected}).catch(error=>{
+          reader.close();reader=monitorReader(options);
+          position={offset:0};energyPosition={offset:0};oldState=null;
+          throw error;
+        });
+        if(key!==watchId)return;
+        if(!p.missing)position={offset:result.seek??p.offset,id:p.id};
+        if(extra&&!extra.missing)energyPosition={offset:extra.offset,id:extra.id};
+        if(publish){
+          source.taskStatus=status?.state;source.unavailable=!!p.missing;
+          source.catchingUp=more;source.recentOnly=result.recent;
+          snap=CPMonitor.unpack(result.snap);logText=result.tail;
+          if(result.energy)supplementEnergy(snap,CPMonitor.unpack(result.energy));
+          if(done&&status.state==='failed')logText+='\n'+[status.error,status.details,'进程退出码 '+(status.code??'—')].filter(Boolean).join('\n');
+          else if(snap.status==='idle'&&status)snap.status=status.state;
+          oldState=state;refresh();publishContext(true);
         }
       }
-      const more=!p.missing&&p.offset<p.size,done=status&&['completed','failed','stopped'].includes(status.state);
-      const previousRead=source.catchingUp;
-      source.catchingUp=!!more;
-      if(source.catchingUp&&previousRead&&!p.reset){setTimeout(poll,10);return;}
-      if(changed || p.reset || previousRead!==source.catchingUp || p.chunk || extra?.chunk || oldState!==(status?.state||'watching') || !oldState){
-        snap=!more&&done?parser.end(status.state):parser.snapshot();
-        if(energyParser)supplementEnergy(snap,energyParser.snapshot());
-        if(!more && done && status.state==='failed')logText+='\n'+[status.error,status.details,'进程退出码 '+(status.code??'—')].filter(Boolean).join('\n');
-        else if(snap.status==='idle' && status)snap.status=status.state;
-        oldState=status?.state || 'watching';refresh();publishContext(true);
-      }
       const live=source.live;
+      let frameRead=true;
       if(live&&autoFrames()&&!more){
         try{
           const update=await api.watchTrajectory(file.file,liveVersion,file.detected?live:null);
           if(key!==watchId)return;
-          if(live!==source.live){setTimeout(poll,0);return;}
+          if(live!==source.live){later(0);return;}
           if(update?.energy){noteDetectedFile(update.energy);refreshDetectedFiles();
             if(source.remoteId&&project.dir===source.dir&&!project.files.some(r=>r.file===update.energy.file))addRecords([update.energy]);
           }
@@ -404,13 +456,29 @@ async function observe(file,opts={},keep=false){
             updateManagedFrames(update);liveVersion=update.version;
           }
         }catch(e){
+          frameRead=false;
           if(key===watchId&&!trajectoryWarning){trajectoryWarning=true;toast('位置轨迹 · '+displayError(e),5000);}
         }
       }
-      if(!more && done)return;
-      setTimeout(poll,more||extra&&extra.offset<extra.size?10:1900);
-    }catch(e){if(key===watchId){if(!source.unavailable){source.unavailable=true;refresh();toast(displayError(e),5000);}setTimeout(poll,5000);}}
-  };
+      if(!more&&!extraMore&&(!again||done)){
+        check?.resolve(frameRead&&!p.missing&&(!energy||!!extra&&!extra.missing));check=null;
+      }
+      if(!done)later(again?0:more||extraMore?10:1900);
+    }catch(e){
+      if(key===watchId){
+        check?.resolve(false);check=null;
+        if(!source.unavailable){source.unavailable=true;refresh();toast(displayError(e),5000);}
+        later(5000);
+      }
+    }finally{
+      again=false;
+      if(!timer||key!==watchId){
+        check?.resolve(false);
+        reader.close();
+        if(resumeWatch===resume)resumeWatch=null;
+      }
+    }
+  }
   await poll();
 }
 async function csv(){
@@ -420,6 +488,7 @@ async function csv(){
   if(rows.length===1)return toast('当前没有可导出的数据。');
   const file=await api.save('cp2k-monitor.csv','\uFEFF'+rows.join('\r\n'));if(file)toast('已保存 '+file);
 }
+let jobSelection=0;
 async function loadJobs(limit=30){
   const key=++jobId||1;jobId=key;
   const requested=Math.max(30,Math.min(256,Number.isSafeInteger(limit)?limit:30));
@@ -453,16 +522,22 @@ async function loadJobs(limit=30){
     if(j.status.state!=='running'&&!(j.remoteId&&j.status.state==='pending'))continue;
     const stop=document.createElement('button');stop.className='link';
     stop.disabled=!!j.stopRequested;stop.textContent=j.stopRequested?'已请求停止':'请求停止';
-    stop.onclick=()=>modal('请求停止 '+j.project+'？',j.runType==='MD'?'将写入项目的 .EXIT_MD 文件，等待内核在核步边界响应。':'将写入项目的 .EXIT 文件，等待内核响应。',[['取消'],['请求停止',async()=>{const flag=await api.stop(j.file);toast('已写入 '+flag);await loadJobs();},true]]);
+    stop.onclick=()=>modal('请求停止 '+j.project+'？',j.runType==='MD'?'将写入项目的 .EXIT_MD 文件，等待内核在核步边界响应。':'将写入项目的 .EXIT 文件，等待内核响应。',[['取消'],['请求停止',async()=>{const flag=await api.stop(j.file);toast('已写入 '+flag);await loadJobs();},'danger']]);
     if(j.remoteId){stop.textContent=j.stopRequested?'已请求停止':'停止计算';stop.onclick=wrap(()=>StudioRemote.stop(j));}
     el.lastElementChild.append(stop);
   }
   for(const b of all('[data-job]'))b.onclick=wrap(async()=>{
     const j=records[+b.dataset.job],k=b.dataset.op;
     if(k==='folder')return j.remoteId?StudioRemote.browse({path:j.remoteDir}):api.showFolder(j.dir);
-    if(k==='input')return offerInput(await api.recent(j.file,k));
-    if(j.remoteId)return StudioRemote.follow(j);
-    await observe(await api.recent(j.file,k),{startStep:j.startStep,totalSteps:j.totalSteps});
+    const selected=++jobSelection;
+    const valid=()=>selected===jobSelection&&key===jobId&&page==='jobs';
+    try{
+      if(j.remoteId&&k==='log')return await StudioRemote.follow(j,null,null,valid);
+      const file=await api.recent(j.file,k);
+      if(!valid())return;
+      if(k==='input')return offerInput(file);
+      return observe(file,{startStep:j.startStep,totalSteps:j.totalSteps});
+    }catch(e){if(valid())throw e;}
   });
   icons();
 }
@@ -517,7 +592,7 @@ function updateManagedFrames(update){
   $('frame-index').title=step!=null?(snap.geometryStatus?'优化步 ':'MD 步 ')+step:'';
   $('traj-src').textContent=name+' · '+trajectory.atoms+' 原子'+(step!=null?(snap.geometryStatus?' · 优化步 ':' · MD 步 ')+step:'');
   $('trajectory-info').textContent='自动载入新帧 · 拖至最后一帧跟随计算';
-  if(liveScene&&previewMeta===trajectory){$('demo-frame').max=frames-1;showPreviewPosition(currentFrame);}
+  if(liveScene&&previewMeta===trajectory){setPreviewLength(frames);showPreviewPosition(currentFrame);}
   if(isNew&&source?.detected){refresh();if(page==='project')paintLibrary();}
   drawCursor();publishContext();
 }

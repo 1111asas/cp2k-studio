@@ -1,3 +1,4 @@
+@layer legacy{
 #composer .prompt{position:relative}
 #mention-menu{
   position:absolute;bottom:calc(100% + 6px);left:-1px;right:-1px;z-index:6;
@@ -13,3 +14,4 @@
 #mention-menu [aria-selected=true],#mention-menu [role=option]:hover{background:#3a3e44;color:#e3e6eb}
 #mention-menu strong{max-width:68%;overflow:hidden;text-overflow:ellipsis;font-weight:500;color:#efbb7b;font-size:13px}
 #mention-menu span{overflow:hidden;text-overflow:ellipsis}
+}

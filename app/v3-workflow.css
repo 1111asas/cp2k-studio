@@ -1,0 +1,73 @@
+.v3 #main>#workflow:not(.hide){display:flex;flex-direction:column;gap:0;height:100%;padding:0;overflow:hidden}
+.v3 #workflow .headline{flex-wrap:nowrap}
+.v3 #workflow #wf-hosted{display:contents}
+
+.v3 #main .wf-summary{gap:0;flex:none;border-bottom:1px solid var(--l1);background:var(--panel);max-height:none}
+.v3 #main .wf-summary>.wf-kpi{min-height:var(--wb-wfCards,58px);justify-content:center;gap:1px;padding:8px 40px 8px 18px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--ink);--ink:inherit;--copy:inherit;--muted:inherit;--card-ink:inherit}
+.v3 #main .wf-summary>.wf-kpi+.wf-kpi{border-left:1px solid var(--l1)}
+.v3 #main .wf-kpi:is(::before,::after){content:none}
+.v3 #workflow .wf-kpi-label,.v3 #workflow .wf-kpi-sub{font:400 12px/1.5 var(--sans);color:var(--muted)}
+.v3 #workflow .wf-kpi-val{font:400 16px/1.4 var(--sans);letter-spacing:0;color:var(--ink)}
+.v3 #workflow .wf-dot{width:7px;height:7px;box-shadow:none;background:var(--muted)}
+.v3 #workflow [data-phase=running] .wf-dot{background:var(--accent)}
+.v3 #workflow [data-phase=done] .wf-dot{background:var(--ok)}.v3 #workflow [data-phase=failed] .wf-dot{background:var(--bad)}.v3 #workflow [data-phase=paused] .wf-dot{background:var(--warn)}
+.v3 #workflow .wf-meter{height:4px;margin:5px 0 3px;background:var(--hover)}
+.v3 #workflow .wf-meter div{background:var(--accent)!important}
+.v3 #main #workflow .wf-kpi .pn-actions{top:50%;right:8px;transform:translateY(-50%);opacity:1}
+.v3 #main #workflow .wf-kpi .pn-actions button.pn-action{color:var(--muted)}
+.v3 #main #workflow .wf-kpi.pn-painted :is(.wf-kpi-label,.wf-kpi-sub,.wf-kpi-val){color:var(--pn-ink)}
+.v3 #workflow :is(#wf-resources,#wf-notice){margin:0;padding:7px 18px;border:0;border-bottom:1px solid var(--l1);border-radius:0;background:var(--sheet);font-size:12px}
+.v3 #workflow #wf-notice{background:color-mix(in srgb,var(--warn) 12%,var(--sheet));color:var(--ink)}
+.v3 #workflow .wf-err{color:var(--ink);background:color-mix(in srgb,var(--bad) 14%,transparent);border:0;border-radius:var(--r-ctl);font-size:13px}
+.v3 #main #workflow .wf-grid{flex:1;min-height:0;gap:0;grid-template-columns:clamp(236px,var(--wb-wfLeft,320px),max(236px,100% - 340px)) minmax(0,1fr)}
+.v3 #workflow .wf-grid>.card{padding:0;gap:0;border:0;border-radius:0;background:var(--panel);box-shadow:none;overflow:auto}
+.v3 #workflow .wf-grid>.wf-sequence{border-right:1px solid var(--l1);overflow:hidden}
+.v3 #workflow .wf-grid>.wf-pane{background:var(--sheet)}
+.v3 #workflow .wf-grid .wf-section-head{height:44px;min-height:44px;padding:0 8px 0 18px;flex-wrap:nowrap;box-sizing:border-box}
+.v3 #workflow .wf-section-head h2{font:600 13px/1.4 var(--sans)}
+.v3 #workflow .wf-pane>.wf-section-head h2{font:400 var(--f-section)/1.4 var(--sans)}
+.v3 #workflow .wf-section-head .btn{height:28px;border-color:transparent;background:none;padding:0 9px}
+.v3 #workflow :is(.wf-section-head,.wf-actions) .btn:hover{background-color:var(--hover)}
+.v3 #workflow .wf-templates{padding:0 14px 10px 18px}
+.v3 #workflow label{font-size:13px;color:var(--muted)}
+.v3 #workflow :is(input:not([type=checkbox]),select){height:var(--ctl);min-height:0;padding:0 9px;background:var(--field);border:1px solid var(--l2);border-radius:var(--r-ctl);box-shadow:none;font:400 13px/1.4 var(--sans)}
+.v3 #workflow :is(textarea,pre){background:var(--field);border:1px solid var(--l2);border-radius:var(--r-ctl);box-shadow:none;font:400 12px/1.6 var(--mono)}
+
+.v3 #workflow #wf-list{padding:2px 10px 10px;border-top:1px solid var(--l1);padding-top:8px}
+.v3 #workflow .wf-row{gap:10px;margin:0 0 2px;padding:8px 10px;border:1px solid transparent;border-radius:8px;background:none;box-shadow:none}
+.v3 #workflow .wf-row b{font-weight:400}.v3 #workflow .wf-row b strong{font-weight:400;font-size:13px;color:var(--ink)}
+.v3 #workflow .wf-row b small{font-size:12px;margin-top:1px}
+.v3 #workflow .wf-row span{min-width:24px;height:24px;border-radius:50%;background:var(--hover);color:var(--copy);font-size:12px}
+.v3 #workflow .wf-row:hover{background:var(--hover)}
+.v3 #workflow .wf-row.current{background:var(--sel);border-color:transparent;box-shadow:none}
+.v3 #workflow .wf-row.current span{background:var(--accent);color:var(--on-accent);box-shadow:none;font-weight:400}
+.v3 #workflow #wf-list .wf-row.wf-drag-over{box-shadow:0 -3px var(--accent)}
+.v3 #workflow #wf-list .wf-row.wf-drop-after{box-shadow:0 3px var(--accent)}
+.v3 #workflow .wf-graph .wf-row{margin:0 0 14px;border-color:var(--l2);background:var(--ctl-bg)}
+.v3 #workflow .wf-graph .wf-row.current{background:var(--sel);border-color:var(--sel-line)}
+.v3 #workflow .wf-graph .wf-row:not(:last-child)::after{bottom:-15px;left:22px;height:14px;background:var(--l3)}
+.v3 #workflow .wf-graph .wf-row:not(:last-child)::before{bottom:-13px;left:19px;border-color:var(--l3)}
+.v3 #workflow .wf-badge{border-radius:10px;background:var(--hover);color:var(--copy);font-size:12px;height:20px;line-height:20px;padding:0 8px}
+.v3 #workflow .wf-badge.state-done{color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent)}
+.v3 #workflow .wf-badge:is(.state-running,.state-waiting){color:var(--on-sel);background:var(--sel)}
+.v3 #workflow .wf-badge.state-failed{color:var(--bad);background:color-mix(in srgb,var(--bad) 15%,transparent)}
+.v3 #workflow .wf-grid .wf-actions{margin:0;padding:8px 12px;border-top:1px solid var(--l1);gap:2px;flex-wrap:nowrap}
+.v3 #workflow .wf-actions .btn{height:28px;padding:0 9px;border-color:transparent;background:none}
+.v3 #workflow .wf-actions #wf-add{color:var(--on-sel);background:var(--sel)}
+.v3 #workflow .wf-actions #wf-remove{margin-left:auto;color:var(--bad)}
+
+.v3 #workflow .wf-pane>:not(.wf-section-head){margin:0 18px 14px;max-width:760px}
+.v3 #workflow .wf-pane>.wf-section-head{position:sticky;top:0;z-index:2;background:var(--sheet)}
+.v3 #workflow #wf-doc{margin-bottom:12px}
+.v3 #workflow .wf-form-empty{border:0;padding:0;color:var(--muted);font-size:13px}
+.v3 #workflow .wf-field-head{color:var(--ink);font-size:13px}
+.v3 #workflow .wf-req{background:none;color:var(--on-sel);font-size:12px;padding:0}
+.v3 #workflow .wf-json-box,.v3 #workflow #wf-advanced{border:solid var(--l1);border-width:1px 0;border-radius:0;background:none;padding:10px 0}
+.v3 #workflow .wf-pane>.wf-output{max-width:none;padding:0;border-top:1px solid var(--l1);margin:auto 0 0;gap:0}
+.v3 #workflow .wf-output .wf-section-head{height:40px;min-height:40px}
+.v3 #workflow .wf-output .wf-section-head h2{font:600 13px/1.4 var(--sans)}
+.v3 #workflow #wf-response{height:var(--wb-wfOut,120px);margin:0 18px 14px;border:1px solid var(--l1);border-radius:8px;background:var(--panel)}
+.v3 #workflow #wf-response[data-state=done]{border-color:color-mix(in srgb,var(--ok) 45%,var(--l2))}
+.v3 #workflow .wf-output>details{margin:0 18px 14px}
+@container main (max-width:820px){.v3 #workflow .wf-kpi-sub{display:none}.v3 #workflow .headline .btn .lucide{display:none}}
+@container main (max-width:700px){.v3 #workflow .wf-actions .btn{padding:0 6px}}

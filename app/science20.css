@@ -1,3 +1,4 @@
+@layer legacy{
 /* Analysis shares the desktop surface and current accent. */
 #dialog:has(:is(#ta-form,#sg-form,#ta-heat,#ta-result)){width:min(594px,96vw);max-height:94vh}
 #dialog :is(#sg-form,#ta-form){display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
@@ -28,3 +29,4 @@
 #tables:has(#science-detail:not(.hide)) #table-tools select{min-width:60px;max-width:min(27%,260px)}
 @media(max-height:800px){#dialog :is(#sg-form,#ta-form){gap:10px}#dialog:has(#ta-form) #dialog-body{padding-block:14px}}
 
+}

@@ -1,7 +1,18 @@
 'use strict';
 const api=window.consoleSession,statusLine=document.getElementById('state');
+const lightAnsi={
+  black:'#202331',red:'#a31d35',green:'#086034',yellow:'#784800',blue:'#1746a2',magenta:'#752a8c',cyan:'#005664',white:'#454a57',
+  brightBlack:'#575b69',brightRed:'#b12b1b',brightGreen:'#096939',brightYellow:'#835400',brightBlue:'#2954bb',brightMagenta:'#93328b',brightCyan:'#006874',brightWhite:'#555a68'
+};
+function terminalTheme(s){
+  const {colors:c,pale}=StudioBoot.paint(s);
+  return {background:c.light,foreground:c.ink,cursor:c.accent,selectionBackground:c.line,...pale&&lightAnsi};
+}
 const term=new Terminal({cursorBlink:true,fontSize:14,fontFamily:'Cascadia Mono, Consolas, Microsoft YaHei UI, monospace',
-  scrollback:8000,theme:{background:'#0e1520',foreground:'#f0f0f6',cursor:'#9ee7ff',selectionBackground:'#51516b'}});
+  scrollback:8000,theme:terminalTheme(StudioBoot.initial)});
+window.addEventListener('storage',e=>{
+  if(e.key==='cp2k.appearance.v1')term.options.theme=terminalTheme(StudioBoot.read());
+});
 const fit=new FitAddon.FitAddon();
 term.loadAddon(fit);term.open(document.getElementById('terminal'));fit.fit();term.focus();
 term.onData(text=>api.write(text));

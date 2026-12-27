@@ -1,20 +1,49 @@
 'use strict';
-module.exports=async({run,click,ready,wait,assert,capture})=>{
+module.exports=async({run,click,ready,wait,assert,capture,checkFinish})=>{
   const state=()=>run("({frame:currentFrame,atoms:trajectory?.atoms,step:snap.step,selected:view.getScene()?.indices})");
   const before=await state();
   const prefix='cp2k';
   assert.ok(await run("$('brand-version').textContent===settings.version && document.title.includes(settings.version)"));
+  await click('[data-page=workflow]');await ready("!!$('wf-sum-card')");
   await click('[data-page=settings]');await click('[data-settings=appearance]');
   await ready("!!$('appearance-editor')&&!!$('theme-card')");
   const select=(key,value)=>click('#appearance-editor [data-pref="'+key+'"][data-value="'+value+'"]');
   try{
-    assert.ok(await run("document.documentElement.dataset.palette==='orbit' && document.documentElement.dataset.finish==='glass'"));
+    assert.ok(await run("document.documentElement.dataset.palette==='night'"));
+    await checkFinish('glass');
     assert.equal(await run("document.querySelectorAll('#appearance-editor [data-pref=theme]').length"),0);
     await capture('qa222-appearance-settings');
 
+    // Exercise real CSS in Electron, including the fallback even on GPU-less CI.
+    const glass=()=>run("StudioBoot.read().cardGlass && $('card-glass').checked");
+    const blur=()=>run("getComputedStyle($('wf-sum-card')).backdropFilter");
+    const mode=await run("document.documentElement.dataset.compositing");
+    const reduced=await run("matchMedia('(prefers-reduced-transparency: reduce)').matches");
+    assert.equal(await glass(),false);
+    assert.equal(await blur(),'none');
+    await click('#card-glass');
+    assert.equal(await glass(),true);
+    const composite=m=>run("document.documentElement.dataset.compositing="+JSON.stringify(m)+";window.dispatchEvent(new Event('studio-compositing'));true");
+    try{
+      await composite('hardware');
+      if(reduced)assert.equal(await blur(),'none');
+      else assert.match(await blur(),/blur\(14px\)/);
+      await select('finish','solid');assert.equal(await blur(),'none');
+      await select('finish','frost');
+      if(!reduced)assert.match(await blur(),/blur\(22px\)/);
+      await composite('software');assert.equal(await blur(),'none');
+      assert.equal(await glass(),true);
+      await composite('hardware');
+      if(!reduced)assert.match(await blur(),/blur\(22px\)/);
+      await click('#card-glass');assert.equal(await blur(),'none');
+      assert.equal(await glass(),false);
+    }finally{
+      if(mode)await composite(mode);
+      else await run("delete document.documentElement.dataset.compositing;StudioAppearance.syncFinish()");
+    }
     for(const finish of ['frost','solid','glass']){
       await select('finish',finish);
-      assert.equal(await run("document.documentElement.dataset.finish"),finish);
+      await checkFinish(finish);
     }
     for(const material of ['ceramic','prism','classic']){
       await click('#material-options [data-render="'+material+'"]');
@@ -27,16 +56,18 @@ module.exports=async({run,click,ready,wait,assert,capture})=>{
     // 1. Open theme gallery window, verify filters, light presets, live preview + Cancel rollback
     await click('#theme-browse');
     await ready("!!$('theme-window')?.open");
-    assert.equal(await run("document.querySelectorAll('#theme-choices .theme-tile').length"),15);
+    assert.equal(await run("document.querySelectorAll('#theme-choices .theme-tile').length"),17);
+    await click('#theme-filters [data-filter="classic"]');
+    await ready("document.querySelectorAll('#theme-choices .theme-tile').length===15");
     await click('#theme-filters [data-filter="light"]');
-    await ready("document.querySelectorAll('#theme-choices .theme-tile').length===5");
+    await ready("document.querySelectorAll('#theme-choices .theme-tile').length===6");
     await capture('qa222-theme-window');
     await click('#theme-choices [data-value="mint"]');
     await ready("document.documentElement.dataset.themeId==='mint'");
     await click('#theme-cancel');
     await ready("!$ ('theme-window')");
-    assert.equal(await run("StudioAppearance.inspect().theme"),'orbit');
-    assert.equal(await run("document.documentElement.dataset.themeId"),'orbit');
+    assert.equal(await run("StudioAppearance.inspect().theme"),'night');
+    assert.equal(await run("document.documentElement.dataset.themeId"),'night');
 
     // 2. Apply bright preset mint and inspect rendered page
     await click('#theme-browse');
@@ -110,9 +141,10 @@ module.exports=async({run,click,ready,wait,assert,capture})=>{
     await ready("!$('theme-window')&&StudioAppearance.inspect().users.length===0");
 
     await click('#appearance-reset');
-    assert.ok(await run("view.getMaterial()==='metal' && document.documentElement.dataset.finish==='glass' && document.documentElement.dataset.palette==='orbit'"));
+    assert.ok(await run("view.getMaterial()==='metal' && document.documentElement.dataset.palette==='night'"));
+    await checkFinish('glass');
     assert.deepEqual(await state(),before);
-    assert.ok(await run("!document.documentElement.classList.contains('theme-active')"));
+    assert.ok(await run("document.documentElement.classList.contains('theme-active')"));
     await click('[data-settings=ai]');
     await run("$('setting-protocol').value='codex';$('setting-protocol').dispatchEvent(new Event('change'))");
     assert.ok(await run("!$('setting-apiKey') && !$('setting-url') && $('setting-model').value==='' && $('setting-name').value==='Codex'"));

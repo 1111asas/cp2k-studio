@@ -4,6 +4,9 @@ allowed.push('chatHistory','releaseNotes','structureSources','resourcesInfo','pr
 allowed.push('board');
 allowed.push('cleanWorkflow','modelCompute','analysisExport','portableProject','recoverJob','nativeRestart','terminalDock','remote','steerChat','automationPermissions','updates','workflowAction','automationCatalog','exportPNG','chooseDirectory');
 contextBridge.exposeInMainWorld('studio',{
+ onCompositing:fn=>{ipcRenderer.on('studio-compositing',(_,mode)=>fn(mode));ipcRenderer.send('studio-compositing');},
+ timing:(key,at)=>ipcRenderer.send('studio-timing',key,at),
+ onWake:fn=>ipcRenderer.on('studio-wake',()=>fn()),
  ...Object.fromEntries(allowed.map(method=>[method,(...params)=>ipcRenderer.invoke(method,...params)])),
  zoomLevel:()=>webFrame.getZoomFactor(),
  zoomUI:value=>{if(Number.isFinite(value)&&value>=.8&&value<=1.35&&Math.abs(webFrame.getZoomFactor()-value)>.001)webFrame.setZoomFactor(value);},

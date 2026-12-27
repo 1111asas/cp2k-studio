@@ -3,7 +3,7 @@
 // stay symbolic until the workspace resolves them against the active document.
 (function(root){
   const modes={平面RDF:'planar',平面径向分布:'planar',键长分布:'bondLength',键角分布:'bondAngle',扩散:'diffusion',扩散系数:'diffusion',密度:'density',密度剖面:'density',氢键:'hbond',二维联合分布:'joint',分子数:'molecules',均方位移:'msd',MSD:'msd',RMSD:'rmsd',RMSF:'rmsf',VACF:'vacf',VDOS:'vdos'};
-  const panels={概览指标:'overviewCards',时间轴:'timeline',轨迹导出:'movie',诊断:'diagnostics',异常诊断:'diagnostics',原子分组:'groups',科研绘图:'graphs',比较:'compare',对比:'compare',渲染:'render',布局:'layout',玻璃卡:'cards',显示玻璃卡:'showCards',隐藏玻璃卡:'hideCards',历史轨迹:'trails',关闭历史轨迹:'clearTrails',最高温度:'hottest',最低温度:'coldest',论文图:'paper',可用参数:'available',可用分组:'availableGroups',可用指标:'availableMetrics'};
+  const panels={概览指标:'overviewCards',时间轴:'timeline',轨迹导出:'movie',诊断:'diagnostics',异常诊断:'diagnostics',原子分组:'groups',科研绘图:'graphs',比较:'compare',对比:'compare',渲染:'render',布局:'layout',帧间曲线卡:'cards',显示帧间曲线卡:'showCards',隐藏帧间曲线卡:'hideCards',历史轨迹:'trails',关闭历史轨迹:'clearTrails',最高温度:'hottest',最低温度:'coldest',论文图:'paper',可用参数:'available',可用分组:'availableGroups',可用指标:'availableMetrics'};
   const examples=[
     ['可用参数','查看当前工程的分组、曲线和帧数'],
     ['RDF对比','首尾两段 · 省略帧数时平分轨迹','中心组 邻居组 [帧数]'],
@@ -11,8 +11,9 @@
     ['突出','淡化分组以外的原子','组名 …'],['淡化','调低分组不透明度','组名 [不透明度]'],['样式','设置组颜色与不透明度','组名 颜色 百分比'],
     ['建组','按编号或当前选择建组','组名 编号或已选'],['选组','选择元素或原子组','组名'],
     ['绘图','叠加当前数据中的曲线','指标 …'],['论文图','预览当前结构 · 可选背景和宽度'],
-    ['MD步','按核步定位','步号'],['区间','设置播放区间','起始帧 结束帧'],['配色','切换玻璃配色','预设名'],['最近距离','定位最近原子对','中心组 邻居组'],
+    ['MD步','按核步定位','步号'],['区间','设置播放区间','起始帧 结束帧'],['配色','切换配色','预设名'],['最近距离','定位最近原子对','中心组 邻居组'],
     ...Object.keys(panels).filter(k=>!['最高温度','最低温度','可用参数','论文图','对比','异常诊断'].includes(k)).map(k=>[k,'工作台 · '+k]),...Object.keys(modes).map(k=>[k,'轨迹分析 · '+k])];
+  Object.assign(panels,{玻璃卡:'cards',显示玻璃卡:'showCards',隐藏玻璃卡:'hideCards'});
   const colors={灰:'#959ba3',红:'#e85a54',绿:'#63ba85',蓝:'#5a9ee8',橙:'#f2af58',紫:'#aa80dd',黄:'#ebcc54',白:'#ffffff',黑:'#111111',青:'#57cec5',粉:'#ed93ad'};
   const names=String.raw`[\p{L}\p{N}_+.:·−-]{1,36}?`;
   const compare=new RegExp('^(?:请)?(?:帮我)?(?:画|绘制|对比)(?:出)?(?:最后|末)(\\d+)帧(?:的)?('+names+')(?:和|与|、)('+names+')(?:的)?(?:RDF|径向分布函数),?(?:和|与|跟)前(\\d+)帧(?:进行)?(?:对比|比较)$','iu');

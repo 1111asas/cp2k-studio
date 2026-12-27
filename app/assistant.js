@@ -212,28 +212,33 @@ function previousMessages(canUseWorkspace,doc){
     return {role:m.role,content};
   }).filter(m=>m.content);
 }
-async function ask(text,queuedFiles){
+async function ask(text,providedFiles){
   if(waiting)return api.cancelChat();
   const origin=chatSession;
   await StudioChat.ready();
   if(origin!==chatSession||waiting)return;
   text=String(text||'').trim();
-  const files=queuedFiles||StudioChat.files();
+  // Queued messages and shortcuts supply their own attachments, even when empty.
+  const fromComposer=providedFiles===undefined;
+  const files=fromComposer?StudioChat.files():providedFiles;
   if(!text&&!files.length)return;
   const profile=settings.ai,local=profile.protocol==='local',cli=profile.protocol==='codex';
   if(files.length&&(local||cli)){
-    if(queuedFiles)StudioChat.recover(text,files);
+    if(!fromComposer)StudioChat.recover(text,files);
     return toast('该档案不支持附件。请切换到支持附件的模型，草稿已保留。',5200);
   }
   const location=StudioChat.target(),reasoning=StudioChat.reasoning();
   window.chatHistory?.beforeSend(location.workspace);
+  const session=chatSession;
+  if(fromComposer){$('question').value='';StudioChat.setDraft([]);}
   if(!files.length&&studioPlan(text).length){
-    try{return await routeStudioRequest(text);}finally{await StudioChat.drain(true);}
+    let success=false;
+    try{success=await routeStudioRequest(text);return success;}
+    finally{if(session===chatSession)await StudioChat.drain(success);}
   }
-  const session=chatSession,interactive=!local&&!cli&&attached;
+  const interactive=!local&&!cli&&attached;
   // Legacy snapshot enrichment is optional. Live tools are enabled for any ordinary request, including a blank project.
   const share=cli&&attached&&asksAboutWorkspace(text);
-  if(!queuedFiles){$('question').value='';StudioChat.setDraft([]);}
   const user=addMessage('user',text);
   StudioChat.renderFiles(user.parentElement,files);
   const body=addMessage('assistant',local||share?'正在读取工作台…':'正在处理…');

@@ -1,3 +1,4 @@
+@layer legacy{
 #dialog:has(#render-export){width:min(720px,94vw);max-width:94vw}
 #dialog:has(#render-export) #dialog-body{max-height:calc(100vh - 146px);padding:18px 20px;overflow:auto}
 #render-export{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(201px,1fr);gap:22px;align-items:stretch}
@@ -22,4 +23,5 @@
   #render-export{grid-template-columns:minmax(0,1fr);gap:14px}
   #render-export .render-stage{height:clamp(140px,29vh,225px)}
   #render-export .render-controls{gap:10px}
+}
 }

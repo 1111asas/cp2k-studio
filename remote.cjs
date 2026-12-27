@@ -71,10 +71,15 @@ function createRemote({journal,userDir,resources,allowed,indexes,dialog,owner,co
   // connection and never change that target or invoke the scheduler.
   const sessions=new Map(),opening=new Map(),leases=new Set();
   let disposed=false;
+  function cancelOpening(id){
+    const token=opening.get(id);
+    if(!token)return;
+    opening.delete(id);token.controller.abort();token.shell?.close();
+  }
   function drop(id){
     const s=sessions.get(id);sessions.delete(id);
     if(s){clearTimeout(s.idleTimer);if(current===s)current=null;s.shell.close();}
-    opening.delete(id);
+    cancelOpening(id);
   }
   function idle(s){
     if(!s||s===current||leases.has(s.profile.id)||s.idleTimer)return;
@@ -87,7 +92,8 @@ function createRemote({journal,userDir,resources,allowed,indexes,dialog,owner,co
     if(old&&!leases.has(old.profile.id))drop(old.profile.id);
   }
   function close(){
-    disposed=true;serial++;current=null;opening.clear();
+    disposed=true;serial++;current=null;
+    for(const id of opening.keys())cancelOpening(id);
     for(const id of sessions.keys())drop(id);
   }
   function retain(ids){
@@ -103,19 +109,21 @@ function createRemote({journal,userDir,resources,allowed,indexes,dialog,owner,co
   async function monitorConnect(id,password){
     const p=store.profiles.find(x=>x.id===id);
     if(!p)throw Error('请先保存服务器配置。');
-    const s=await acquire(p,password||'');
+    const s=await acquire(p,password||'',false,true);
     idle(s);return {root:s.root,home:s.home};
   }
   function monitorJobs(id){
     const s=session(id);
     return saved(s).map(j=>localJob(s,j));
   }
-  async function verify(p,hash){
+  async function verify(p,hash,signal){
+    signal.throwIfAborted();
     const id=p.host+':'+(p.port||22),known=store.pins[id];
     if(known&&known!==hash)throw Error('SSH 主机指纹已改变，请向管理员核实。');
     if(known)return true;
     const result=await dialog.showMessageBox(owner(),{type:'question',buttons:['取消','信任并连接'],defaultId:0,cancelId:0,
       message:'首次连接 '+id,detail:'请核对服务器主机指纹\n'+hash});
+    signal.throwIfAborted();
     if(result.response!==1)return false;
     store.pins[id]=hash;persist();return true;
   }
@@ -175,10 +183,13 @@ function createRemote({journal,userDir,resources,allowed,indexes,dialog,owner,co
     const items=fast?saved(s).map(j=>localJob(s,j)):await history(s);check(s);
     return {profiles:store.profiles,active:s.profile,connected:true,aliases:aliasList(),jobs:items,root:s.root,home:s.home,scheduler:s.scheduler};
   }
-  async function createSession(p,password){
-    const shell=await connector(p,String(password||''),verify);
+  async function createSession(p,password,token){
+    const {signal}=token.controller;
+    const shell=await connector(p,String(password||''),(profile,hash)=>verify(profile,hash,signal),signal);
     let s;
     try{
+      token.shell=shell;
+      if(opening.get(p.id)!==token)throw Error('连接请求已取消。');
       const answer=await shell.exec(`printf '%s\\0%s\\0%s' "$HOME" "$(id -un)" "$(if command -v sbatch >/dev/null || command -v squeue >/dev/null; then printf slurm; else printf nohup; fi)"`);
       const [home,login,auto]=answer.split('\0');
       if(!home?.startsWith('/')||!login)throw Error('未识别服务器主目录，请确认远端使用 Linux 与 Bash。');
@@ -190,12 +201,13 @@ function createRemote({journal,userDir,resources,allowed,indexes,dialog,owner,co
       return s;
     }catch(e){shell.close();throw e;}
   }
-  function acquire(p,password,force=false){
+  function acquire(p,password,force=false,monitor=false){
     const key=JSON.stringify(p),old=sessions.get(p.id),pending=opening.get(p.id);
     if(!force&&old?.shell.alive&&JSON.stringify(old.profile)===key)return Promise.resolve(keep(old));
-    if(!force&&pending?.key===key)return pending.promise;
-    const token={key};opening.set(p.id,token);
-    token.promise=createSession(p,password).then(s=>{
+    if(!force&&pending?.key===key){if(monitor)pending.monitor=true;return pending.promise;}
+    if(pending)cancelOpening(p.id);
+    const token={key,monitor,controller:new AbortController()};opening.set(p.id,token);
+    token.promise=createSession(p,password,token).then(s=>{
       if(disposed||opening.get(p.id)!==token){s.shell.close();throw Error('连接请求已取消。');}
       if(old){clearTimeout(old.idleTimer);old.shell.close();}
       sessions.set(p.id,s);if(old&&current===old)current=s;
@@ -215,6 +227,12 @@ function createRemote({journal,userDir,resources,allowed,indexes,dialog,owner,co
     if(key==='state')return state();
     if(key==='summary')return state(true);
     if(key==='connectFast')return open(data,true);
+    if(key==='cancelConnect'){
+      serial++;
+      const token=opening.get(data.id);
+      if(!token?.monitor)cancelOpening(data.id);
+      return state(true);
+    }
     if(key==='key')return (await dialog.showOpenDialog(owner(),{title:'选择 SSH 私钥文件',properties:['openFile']})).filePaths[0]||null;
     if(key==='connect')return open(data);
     if(key==='save'){

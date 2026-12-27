@@ -10,6 +10,25 @@
     if(frame===end)return null;
     return start?frame:frame+(reverse?-1:1);
   }
+  function frameTicks(frames,width,digit){
+    if(!frames||!digit)return [];
+    if(frames===1)return width>=digit?[{frame:1,left:0}]:[];
+    for(let count=Math.min(9,frames);count>=2;count--){
+      const ticks=[];
+      let end=0;
+      for(let j=0;j<count;j++){
+        const i=Math.round((frames-1)*j/(count-1)),size=Math.ceil(String(i+1).length*digit);
+        // The thumb centre travels between the two 7 px insets.
+        const x=7+(width-14)*i/(frames-1);
+        const left=i===0?0:i===frames-1?width-size:x-size/2;
+        if(left<end)break;
+        ticks.push({frame:i+1,left});
+        end=left+size+(count===2?2:6);
+      }
+      if(ticks.length===count)return ticks;
+    }
+    return [];
+  }
   // SCF iteration numbers and saved MD step numbers are separate axes.
   function frameMetrics(record,steps,quantities,frameKeys){
     if(!steps?.length||!record?.series||record.runType&&record.runType!=='MD')return [];
@@ -89,6 +108,6 @@
     }
     return result;
   }
-  const lib={range,next,extreme,diagnose,frameMetrics,findMetric};
+  const lib={range,next,frameTicks,extreme,diagnose,frameMetrics,findMetric};
   if(typeof module==='object'&&module.exports)module.exports=lib;else root.CPTimeline=lib;
 })(globalThis);

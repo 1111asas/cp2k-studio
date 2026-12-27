@@ -10,13 +10,23 @@ async function fixture(t){
  const sender={mainFrame:{},isDestroyed:()=>false,send(){}},profiles=[],sessions=new Map(),records=[];
  const pool={retain(){},listen(fn){detector=fn;},profiles:()=>profiles,jobs:()=>[],session:id=>sessions.get(id),
  async discover(id){const s=sessions.get(id),result={jobs:s.jobs,warnings:[]};detector(result,s);return result;}};
- const board=register({app,root:dir,ipcMain:{handle:(_,cb)=>rpc=cb},main:()=>({webContents:sender,isDestroyed:()=>false}),
+ const popup={...sender,mainFrame:{}};
+ class Card extends EventEmitter{
+   webContents=popup;
+   isDestroyed(){return false;}
+   isAlwaysOnTop(){return false;}
+   async loadFile(){}
+   show(){}
+   destroy(){this.emit('closed');}
+ }
+ const board=register({app,root:dir,BrowserWindow:Card,protect(){},background:()=>'#ffffff',ipcMain:{handle:(_,cb)=>rpc=cb},main:()=>({webContents:sender,isDestroyed:()=>false}),
    remote:{monitor:pool},jobs:()=>records,scanLocal:async()=>{n++;return {jobs:local,warnings};}});
  const api={};
  registerDetected({handler:(k,f)=>api[k]=f,scan:board.scanLocal});
  t.after(async()=>{board.close();await fs.rm(dir,{recursive:true,force:true});});
  return {api,dir,records,board,count:()=>n,local:(rows,w=[])=>{local=rows;warnings=w;},
  remote(id){const s={hostKey:'host-'+id,profile:{id,name:id,connected:true},jobs:[]};profiles.push(s.profile);sessions.set(id,s);return s;},
+ popup:(op,data)=>rpc({sender:popup,senderFrame:popup.mainFrame},op,data),
  call:(op,data)=>rpc({sender,senderFrame:sender.mainFrame},op,data)};
 }
 function job(title,file,extra={}){return {title,pids:[1],logs:[{verified:true,file,remotePath:file}],...extra};}
@@ -58,4 +68,24 @@ test('one calculation with alternate logs and multiple MPI ranks has one automat
  assert.equal(rows.length,1);assert.equal(rows[0].hasXYZ,true);
  f.local([],['scan failed']);await f.call('detect');
  assert.equal((await f.call('detected')).rows[0].status,'unknown');
+});
+test('A detached card can only change its own kind when the source supports it',async t=>{
+ const f=await fixture(t);
+ f.local([job('water',path.join(f.dir,'water.out'))]);
+ await f.call('detect');
+ const {rows:[source]}=await f.call('detected');
+ const item={id:'water',key:source.key,kind:'log',alpha:45,tint:'#6bd9bf'};
+ await f.call('commit',{items:[item,{...item,id:'copy'}]});
+ await f.call('popup',{id:item.id,metrics:{}});
+ await assert.rejects(f.popup('patch',{kind:'structure',alpha:12}),/没有轨迹/);
+ await assert.rejects(f.popup('patch',{kind:'invalid'}),/未知/);
+ await f.popup('patch',{kind:'curve',id:'copy',hidden:true});
+ const {items}=await f.call('init');
+ assert.equal(items[0].kind,'curve');assert.equal(items[1].kind,'log');
+ assert.equal(items[0].hidden,false);assert.equal(items[0].alpha,45);assert.equal(items[0].tint,item.tint);
+ await f.call('patch',{id:item.id,tint:'#619def'});
+ await f.popup('patch',{alpha:32});
+ const {item:edited}=await f.popup('popupInit');
+ assert.equal(edited.alpha,32);assert.equal(edited.tint,'#619def');
+ await assert.rejects(f.call('patch',{id:'missing',alpha:50}),/已关闭/);
 });

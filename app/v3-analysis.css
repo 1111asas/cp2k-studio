@@ -1,0 +1,86 @@
+.v3 #main.analysis>.page:not(.hide){flex:1;min-height:0;height:auto;padding:0;gap:0;display:flex;flex-direction:column;overflow:hidden}
+.v3 :is(#big-view,#big-graph,#big-log,#table-graph):not(.hide){display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
+
+.v3 #structure #big-view{flex:1}
+.v3 #structure #view-card .card-head{border:0}
+.v3 #trajectory-info:not(:empty){padding:7px 18px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--l1);background:var(--panel)}
+.v3 #structure .help-line{display:flex;align-items:center;justify-content:space-between;height:32px;flex:none;margin:0;padding:0 14px 0 8px;border-top:1px solid var(--l1);background:var(--panel);font-size:12px;color:var(--muted)}
+.v3 #structure .help-line .link{height:26px;padding:0 8px;font-size:12px}
+.v3 #gesture-guide{width:360px;padding:0;border:1px solid var(--l2);border-radius:var(--r-dlg);background:var(--raise);color:var(--ink);box-shadow:var(--sh-pop)}
+.v3 #gesture-guide .row{display:flex;align-items:center;height:44px;padding:0 8px 0 18px;border-bottom:1px solid var(--l1)}
+.v3 #gesture-guide h2{font:400 14px/1 var(--sans)}
+.v3 #gesture-guide dl{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;margin:0;padding:14px 18px 8px;font-size:13px}
+.v3 #gesture-guide dt{color:var(--muted)}.v3 #gesture-guide dd{margin:0}
+.v3 #gesture-guide p{margin:0;padding:0 18px 16px;font-size:12px;color:var(--muted)}
+
+.v3 #diagnostics:not(:empty,.hide){display:flex;flex-wrap:wrap;gap:4px 22px;flex:none;margin:0;padding:8px 18px;border:0;border-block:1px solid var(--l1);background:var(--panel);font-size:12px;color:var(--muted)}
+.v3 #diagnostics>span{display:inline-flex;align-items:baseline;gap:6px;padding:0;border:0;background:none;border-radius:0;color:var(--muted)}
+.v3 #diagnostics b{font:400 13px/1.5 var(--sans);color:var(--ink)}
+.v3 #output #big-graph{flex:1}
+.v3 #output #big-log{flex:0 0 clamp(110px,var(--wb-out,30vh),55vh);border-top:1px solid var(--l1)}
+.v3 #output:has(#diagnostics:empty) .headline{border-bottom:1px solid var(--l1)!important}
+.v3 :is(#big-log,#log-home).has-terminal{flex-direction:row}
+
+.v3 #tables #table-tools:not(.hide){display:flex;align-items:center;gap:8px;height:44px;flex:none;padding:0 18px;border-bottom:1px solid var(--l1);background:var(--panel);font-size:13px;color:var(--muted)}
+.v3 #tables #table-tools select{height:28px;max-width:240px}
+.v3 #tables #table-graph:not(.hide){flex:1;min-height:200px}
+.v3 #tables #table-graph .card-head{display:none}
+.v3 #tables #table-content{flex:1;min-height:0;border:0;border-top:1px solid var(--l1);border-radius:0;background:var(--panel);box-shadow:none;overflow:hidden}
+.v3 #tables:has(#table-graph:not(.hide)) #table-content{flex:0 0 clamp(130px,var(--wb-table,36vh),54vh)}
+.v3 .table-scroll{flex:1;min-height:0;overflow:auto}
+.v3 .table-scroll table{border-collapse:collapse;min-width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+.v3 .table-scroll th{position:sticky;top:0;height:32px;padding:0 16px;text-align:left;font-weight:400;color:var(--muted);background:var(--raise);white-space:nowrap}
+.v3 .table-scroll td{height:28px;padding:0 16px;border-bottom:1px solid var(--l1);white-space:nowrap;color:var(--ink)}
+.v3 .table-scroll tr:nth-child(2n){background:none}.v3 .table-scroll tbody tr:hover{background:var(--hover)}
+.v3 .table-footer{display:flex;align-items:center;gap:8px;height:38px;flex:none;padding:0 12px 0 18px;border-top:1px solid var(--l1);font-size:12px;color:var(--muted)}
+.v3 .empty{flex:1;display:grid;place-content:center;justify-items:center;gap:8px;padding:30px;border:0!important;background:none!important;color:var(--muted);font-size:13px;text-align:center;box-shadow:none!important}
+.v3 .empty .lucide{width:26px;height:26px}
+
+.v3 #main.analysis>#science:not(.hide){container-type:normal;flex:0 1 auto;height:100%}
+.v3 #science .sci-cats{height:var(--head);flex:none;flex-wrap:nowrap;gap:2px;padding:0 118px 0 12px;border:0;border-bottom:1px solid var(--l1);border-radius:0;background:var(--sheet);box-shadow:none;box-sizing:border-box}
+.v3 #science .sci-cats .btn{height:var(--ctl);min-height:0;padding:0 12px;border:0;border-radius:var(--r-ctl);background:none;font:400 13px/1 var(--sans);color:var(--copy);box-shadow:none}
+.v3 #science .sci-cats .btn:hover{background:var(--hover)}
+.v3 #science .sci-cats .btn.active{background:var(--sel);color:var(--on-sel)}
+.v3 #science .sci-cat-note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v3 #science :is(#sci-panel-21,#science-traj):not(.hide){gap:0;flex:1;min-height:0;display:flex;flex-direction:column}
+.v3 #science .sci-controls{flex:none;gap:8px;min-height:44px;padding:6px 14px;border:0;border-bottom:1px solid var(--l1);border-radius:0;background:var(--panel);box-shadow:none;}
+.v3 #science .sci-controls .btn{height:28px}
+.v3 #science :is(select,input:not([hidden],[type=checkbox],[type=range])){height:28px;background:var(--field);border:1px solid var(--l2);border-radius:var(--r-ctl);box-shadow:none;font:400 13px/1.4 var(--sans)}
+.v3 #science :is(.sci-body,.sci-detail){border:0;border-radius:0;background:var(--panel);box-shadow:none;}
+.v3 #science .sci-body{padding:0 18px 12px;gap:8px;flex:1 1 0;min-height:220px}
+.v3 #science .sci-head{height:40px;flex:none}
+.v3 #science .sci-stage{border:1px solid var(--l1);border-radius:8px;background:var(--sheet)}
+.v3 #sci-file{font:600 13px/1.4 var(--sans)}
+.v3 #science .sci-detail{padding:0 18px;border-top:1px solid var(--l1)}
+.v3 #science .sci-detail summary{height:38px;line-height:38px;font-size:13px}
+.v3 #sci-data thead th{background:var(--raise)!important;}
+.v3 #sci-data :is(td,th){border-color:var(--l1)}
+.v3 #science .ta-workspace{grid-template-columns:clamp(248px,var(--ta-width,300px),min(46%,500px,100% - 382px)) 1px minmax(0,1fr);gap:0}
+.v3 #science .ta-workspace:is(.ta-collapsed,.ta-focus){grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.v3 #science :is(#ta-form,#ta-inline-result,#ta-placeholder){border:0;border-radius:0;background:var(--panel);box-shadow:none;}
+.v3 #science .ta-vertical{position:relative;background:var(--l1);width:1px}
+.v3 #science .ta-vertical::before{position:absolute;left:-1px;width:3px;height:100%;border-radius:0;background:transparent}
+.v3 #science .ta-vertical::after{content:"";position:absolute;left:-5px;width:11px;top:0;bottom:0;cursor:col-resize}
+.v3 #science .ta-vertical:is(:hover,:active,:focus-visible)::before{background:var(--accent)}
+.v3 #science :is(.ta-params-head,.ta-plot-head){height:40px;min-height:40px;padding:0 8px 0 18px;border-color:var(--l1);box-sizing:border-box}
+.v3 #science :is(.ta-params-head,.ta-plot-head) strong{font:600 13px/1.4 var(--sans)}
+.v3 #science .ta-params-body{padding:14px 18px;gap:14px}
+.v3 #science #ta-form .field{font-size:12px}
+.v3 #science #ta-form .field:has(#ta-mode) select{color:var(--ink)}
+.v3 #science #ta-form #ta-cell{border-color:var(--l1)}
+.v3 #science .ta-run-row{padding:10px 18px;border-color:var(--l1)}
+.v3 #science .ta-results{gap:0}
+.v3 #science .ta-source{height:40px;padding:0 16px 0 8px;border-bottom:1px solid var(--l1);background:var(--panel);box-sizing:border-box}
+.v3 #science #ta-placeholder strong{font:400 var(--f-section)/1.4 var(--sans)}
+.v3 #science #ta-placeholder .lucide{width:26px;height:26px;color:var(--muted)}
+.v3 #science #ta-report{border-color:var(--l1)}.v3 #science #ta-report summary{font-weight:400}
+.v3 #science #ta-inline-result:has(.ta-event-list){background:var(--panel);border:0;box-shadow:none;color:var(--ink)}
+.v3 #science .ta-event-list .row,.v3 #science .ta-rule{border-color:var(--l1)}
+@container trajectory (max-width:630px){
+  .v3 #science .ta-workspace{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(150px,33%) minmax(0,1fr)}
+  .v3 #science .ta-workspace>.ta-vertical{display:none}
+  .v3 #science .ta-params-body{padding:8px 12px}
+  .v3 #science .ta-run-row{padding:6px 12px}
+  .v3 #science .ta-source{gap:7px}
+}
+@container main (max-width:900px){.v3 #structure .headline .btn .lucide{display:none}.v3 #structure .headline .btn.icon .lucide{display:block}}

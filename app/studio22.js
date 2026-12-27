@@ -106,10 +106,15 @@ window.StudioRecovery=(()=>{
     modal('从检查点续算','<div class="flow22-dialog"><code>'+esc(directory)+'</code><label class="field"><span>核重启文件</span><select id="native-pick">'+jobs.map((j,i)=>'<option value="'+i+'">'+esc(j.name+' · '+j.runType+' · '+(j.runType==='MD'?'第 '+j.step+' 步':'优化')+' · '+(j.ready?'可建草稿':'缺少依赖'))+'</option>').join('')+'</select></label>'+
       '<div class="note" id="native-info"></div><label class="field"><span>追加 MD 步数或最大优化步数</span><input min="1" step="1" required type="number" id="native-steps"></label><div class="note">保留原文件，确认运行时使用独立空目录。请核对波函数与核步的对应关系。</div></div>',
       [['取消'],['建立独立草稿',async()=>{
-        const options={scanId,index:+$('native-pick').value,steps:$('native-steps').valueAsNumber};
-        const next=await invoke({operation:'draft',options});closed();acceptStructureDraft(next);return false;
+        const options={scanId,index:+pick.value,steps:steps.valueAsNumber};
+        pick.disabled=steps.disabled=true;
+        let next;
+        try{next=await invoke({operation:'draft',options});}
+        finally{pick.disabled=steps.disabled=false;}
+        if(!pick.isConnected||!$('dialog').open)return false;
+        return acceptStructureDraft(next,pick.closest('.flow22-dialog'));
       },true]]);
-    const pick=$('native-pick'),submit=$('dialog-actions').querySelector('.primary');
+    const pick=$('native-pick'),steps=$('native-steps'),submit=$('dialog-actions').querySelector('.primary');
     pick.onchange=()=>{const j=jobs[+pick.value];$('native-info').textContent=[...j.deps,...j.notes,...j.missing.map(n=>'缺少或需核对 · '+n)].join('　')||'已找到核重启输入。';submit.disabled=!j.ready;};
     pick.onchange();
   }

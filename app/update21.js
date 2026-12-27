@@ -3,7 +3,7 @@
   const button=$('check-updates');
   if(!api.updates){button.hidden=true;return;}
   async function check(action){
-    button.disabled=true;const old=button.innerHTML;button.textContent='正在检查…';
+    button.disabled=true;
     try{
       const info=await api.updates(action);
       if(info?.cancelled)return;
@@ -12,7 +12,7 @@
       modal(info.available?'发现新版 Studio':'当前已是最新版本',body,[['关闭'],['打开发布页',()=>api.updates('open'),true]]);
     }catch(e){
       modal('检查更新失败','<p>'+esc(displayError(e))+'</p>',[['关闭'],['打开发布页',()=>api.updates('open')],['重试',()=>{setTimeout(()=>check(),0);},true]]);
-    }finally{button.innerHTML=old;button.disabled=false;}
+    }finally{button.disabled=false;}
   }
-  button.onclick=()=>check();
+  button.onclick=wrap(()=>check());
 })();

@@ -200,11 +200,11 @@ function runStudioAction(action,command){
 async function routeStudioRequest(text){
   const plan=studioPlan(text);
   if(!plan.length)return false;
-  $('question').value='';
   addMessage('user',text);
   const answer=addMessage('assistant','正在操作工作台…');
   answer.parentElement.querySelector('b').textContent='Studio · 本机操作';
   const session=chatSession;waiting=true;sendState(true);
+  let failed=false;
   try{
     const completed=[];
     for(const [i,action] of plan.entries()){
@@ -216,15 +216,15 @@ async function routeStudioRequest(text){
       if((action.name==='studio_show_current'&&!result.attached&&plan[i+1]?.name!=='studio_attach')||
          action.name==='studio_identify_folder'||action.name==='studio_analysis'||document.querySelector('dialog[open]'))break;
     }
-  }catch(e){answer.textContent=(answer.textContent==='正在操作工作台…'?'':answer.textContent+'\n')+displayError(e);}
+  }catch(e){failed=true;answer.textContent=(answer.textContent==='正在操作工作台…'?'':answer.textContent+'\n')+displayError(e);}
   finally{
     if(chatSession===session){
       const reply=answer.textContent;
-      await saveChatTurn(session,text,reply,answer,true);
+      await saveChatTurn(session,text,reply,answer,true,docIdentity(),failed);
       if(chatSession===session){waiting=false;sendState(false);$('conversation').scrollTop=$('conversation').scrollHeight;}
     }
   }
-  return true;
+  return !failed;
 }
 function mountAgentTools(){
   mountMentionMenu();
@@ -252,7 +252,7 @@ function mountAgentTools(){
   $('dialog-body').addEventListener('click',wrap(async e=>{
     const request=e.target.closest('[data-tool-request]')?.dataset.toolRequest;
     if(!request)return;
-    $('dialog').close();if(!waiting)await ask(request);
+    $('dialog').close();if(!waiting)await ask(request,[]);
   }));
   if(!isPanel)api.listen?.(data=>{if(data.type==='open-agent-settings'){settingsTab='agents';go('settings');}});
   $('question').placeholder='输入消息…';

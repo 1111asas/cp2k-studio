@@ -5,39 +5,23 @@ const StudioAppearance=(()=>{
   const accents=['#9ee7ff','#b2b7ff','#d2f99c','#edb46c','#88c0d0','#cba6f7','#83d5ae','#9cc8ff','#ef9d9f'];
   const lightAccents=['#2563eb','#36589a','#6e42b0','#995120','#346481','#a03979','#08735e','#396440','#a12c3f'];
   const scenes=['#15171a','#303338','#414955','#d9dfe5','#ffffff'];
-  function read(){
-    try{return T.normalize(JSON.parse(localStorage.getItem(key)));}catch{return T.normalize();}
-  }
-  let state=read(),lastBar,lastStage={bg:'#111e34',dark:true,glow:'#385471'},editor=null;
+  let state=StudioBoot.initial,lastStage=null,editor=null;
   // A preview only changes the renderer. Windows receive the final selection in one storage event.
   function apply(s=state,preview=false){
-    const el=document.documentElement,{colors:c,custom,pale}=resolve(s);
-    for(const [name,value] of Object.entries(c))el.style.setProperty('--'+name,value);
-    el.dataset.palette=pale?'frostlight':custom?'custom':s.theme;
-    el.dataset.themeId=s.theme;
-    el.dataset.finish=s.finish;
-    el.classList.toggle('theme-active',s.theme!=='orbit'||!!s.accent);
-    el.classList.toggle('user-theme',!!custom);
-    el.classList.toggle('tinted-theme',!!custom||pale&&s.theme!=='frostlight');
-    const onAccent=T.contrast(c.accent,'#ffffff')>T.contrast(c.accent,'#111724')?'#ffffff':'#111724';
-    el.style.setProperty('--on-accent',onAccent);
-    for(const [k,suffix] of [['alpha','%'],['blur','px'],['power','%']]){
-      if(custom)el.style.setProperty('--studio-glass-'+k,custom[k]+suffix);
-      else el.style.removeProperty('--studio-glass-'+k);
-    }
+    const el=document.documentElement,{colors:c,custom,pale}=StudioBoot.paint(s);
+    requested=s.finish;
     if(preview)return;
     const dark=!T.bright(c.scene);
     el.classList.toggle('scene-flat',!!s.scene||s.theme!=='orbit');
     el.classList.toggle('scene-bright',!dark);
     const glows={orbit:'#385471',iris:'#505264',abyss:'#235e6e',amber:'#5e3d34',nebula:'#493d75',frostlight:'#bfd5f2'};
-    const glow=s.scene||custom?.scene?null:glows[s.theme]||(pale||custom?T.mix(c.scene,c.accent,.22):null);
-    if(lastBar===undefined||lastStage.bg!==c.scene||lastStage.glow!==glow||lastStage.dark!==dark){
+    const glow=s.scene||custom?.scene||T.flagship.includes(s.theme)?null:glows[s.theme]||(pale||custom?T.mix(c.scene,c.accent,.22):null);
+    if(!lastStage||lastStage.bg!==c.scene||lastStage.glow!==glow||lastStage.dark!==dark){
       lastStage={bg:c.scene,dark,glow};
       view?.setBackground(c.scene,dark,glow);samplePreview?.setBackground(c.scene,dark,glow);
       window.StudioModeling?.setTheme?.(c.scene,dark,glow);
     }
-    if(lastBar!==c.bar&&!isPanel)api.themeBar?.(c.bar).catch(()=>{});
-    lastBar=c.bar;
+    if(!isPanel)StudioBoot.syncNative(c);
   }
   function save(patch,strict=false){
     const next=T.normalize({...state,...patch});
@@ -49,7 +33,7 @@ const StudioAppearance=(()=>{
   function sample(s,compact=false){
     const {colors:c,pale,custom}=resolve(s);
     const style=Object.entries(c).map(([k,v])=>'--demo-'+k+':'+v).join(';')+
-      ';--ta-alpha:'+(custom?.alpha??90)+'%;--ta-power:'+(custom?.power??82)+'%;--ta-blur:'+(custom?.blur??18)+'px';
+      ';--ta-alpha:'+(custom?.alpha??90)+'%;--ta-power:'+(custom?.power??82)+'%;--ta-blur:'+(custom?.blur??18)+'%';
     const line='M0 38 8 35 15 41 25 29 33 31 40 23 48 33 57 31 63 35 71 28 79 31 91 16 97 20 105 15 115 23 123 19 132 24 139 18 147 20 154 10 161 12 167 6 176 13 184 9 194 16 200 10';
     return '<div class="theme-mock'+(compact?' mini':'')+(pale?' bright':'')+'" aria-hidden="true" data-surface="'+s.finish+'" style="'+style+'">'+
       '<div class="mock-menu"><i></i><i></i><i></i><b></b></div>'+
@@ -65,6 +49,39 @@ const StudioAppearance=(()=>{
       '<div class="theme-dots" aria-hidden="true">'+[c.light,c.strip,c.line,c.accent,c.ink].map(v=>'<i style="background:'+v+'"></i>').join('')+'</div>';
     $('theme-sample').innerHTML=sample(s);
   }
+  let notified=false,requested=state.finish;
+  function applyFinish(finish){
+    requested=finish;
+    const root=document.documentElement;
+    root.dataset.finish=root.dataset.compositing==='software'?'solid':finish;
+  }
+  const transparency=window.matchMedia?.('(prefers-reduced-transparency: reduce)');
+  transparency?.addEventListener('change',syncFinish);
+  function syncFinish(){
+    applyFinish(requested);
+    const software=document.documentElement.dataset.compositing==='software';
+    const toggle=$('card-glass');
+    if(toggle){
+      toggle.checked=state.cardGlass;
+      const note=$('card-glass-note');
+      note.textContent=!state.cardGlass?'为工程、概览、工作流和监控卡片添加磨砂，高负载时可关闭。':
+        software?'软件渲染中，恢复硬件加速后自动启用。':
+        transparency?.matches?'系统已开启减少透明效果，暂不显示磨砂。':
+        requested==='solid'?'已保存。切换到半透明或柔雾材质后显示。':
+        document.documentElement.dataset.compositing!=='hardware'?'等待硬件加速就绪。':
+        '已开启。可在自定义配色中调节透明度、磨砂与光效。';
+    }
+    const status=$('finish-status');
+    if(status){
+      status.textContent=software?'软件渲染，使用纯色':'';
+      status.hidden=!software;
+    }
+    if(!notified&&software&&state.finish!=='solid'&&document.body.dataset.ready==='yes'&&!isPanel&&!document.hidden){
+      notified=true;toast('软件渲染，浮层暂用纯色。');
+    }
+  }
+  window.addEventListener('studio-compositing',syncFinish);
+  document.addEventListener('visibilitychange',()=>{if(!notified&&!document.hidden)syncFinish();});
   function sync(){
     const root=$('appearance-editor');if(!root)return;
     const {colors:c,pale}=resolve(state);
@@ -74,6 +91,7 @@ const StudioAppearance=(()=>{
       b.setAttribute('aria-pressed',String(state[b.dataset.pref]===b.dataset.value));
       b.onclick=()=>save({[b.dataset.pref]:b.dataset.value});
     }
+    syncFinish();
     for(const b of all('button[data-render]',root))b.setAttribute('aria-pressed',String(b.dataset.render===$('demo-material').value));
     $('scene-picker').value=c.scene;$('scene-hex').value=c.scene.toUpperCase();
     $('scene-hex').setCustomValidity('');
@@ -116,7 +134,7 @@ const StudioAppearance=(()=>{
     }
     function collection(){
       shell('工作区主题','<nav id="theme-filters" aria-label="主题分类">'+
-        [['all','全部'],['dark','深色'],['light','浅色'],['mine','我的主题']].map(([k,label])=>'<button data-filter="'+k+'">'+label+'</button>').join('')+
+        [['all','全部'],['dark','深色'],['light','浅色'],['classic','经典'],['mine','我的主题']].map(([k,label])=>'<button data-filter="'+k+'">'+label+'</button>').join('')+
         '<span class="push"></span>'+button('theme-new',icon('sliders-horizontal')+'自定义配色')+'</nav><div id="theme-choices"></div>'+
         '<div id="theme-manage" hidden></div>',button('theme-cancel','取消')+button('theme-apply','应用主题',true));
       el('theme-cancel').onclick=()=>dlg.close();
@@ -124,6 +142,10 @@ const StudioAppearance=(()=>{
       el('theme-new').onclick=()=>edit(false);
       for(const b of all('[data-filter]',dlg))b.onclick=()=>{filter=b.dataset.filter;grid();};
       grid();preview(staged);
+      if(dlg.open)focusTheme();
+    }
+    function focusTheme(){
+      (el('ct-name')||dlg.querySelector('.theme-tile[aria-pressed=true]')||el('theme-new')).focus();
     }
     function selected(){
       for(const b of all('[data-pref=theme]',dlg))b.setAttribute('aria-pressed',String(b.dataset.value===staged.theme));
@@ -140,7 +162,7 @@ const StudioAppearance=(()=>{
         el('theme-remove').onclick=()=>{
           const users=staged.users.filter(p=>p.id!==custom.id);
           const next={...staged,users};
-          staged=next.theme===custom.id?select(next,users[0]?.id||'orbit'):next;
+          staged=next.theme===custom.id?select(next,users[0]?.id||'night'):next;
           grid();preview(staged);
           el('theme-message').textContent='已标记删除，应用后生效';
         };
@@ -149,14 +171,16 @@ const StudioAppearance=(()=>{
     }
     function grid(){
       for(const b of all('[data-filter]',dlg))b.setAttribute('aria-pressed',String(b.dataset.filter===filter));
-      const cards=names(staged).filter(({id})=>{
+      const cards=names(staged).sort((a,b)=>Number(!!find(b.id))-Number(!!find(a.id))).filter(({id})=>{
         if(filter==='mine')return !!find(id);
+        if(filter==='classic')return Object.hasOwn(presets,id)&&!T.flagship.includes(id);
         return filter==='all'||resolve(select(staged,id)).pale===(filter==='light');
       });
       const host=el('theme-choices');
-      host.innerHTML=cards.map(({id,name})=>{
+      host.innerHTML=cards.map(({id,name},i)=>{
         const s=select(staged,id);
-        return '<button class="theme-tile" data-pref="theme" data-value="'+id+'">'+sample(s,true)+
+        const heading=filter==='all'&&(i===0&&find(id)?'我的主题':i===staged.users.length+T.flagship.length?'经典':'');
+        return (heading?'<h3 class="theme-group">'+heading+'</h3>':'')+'<button class="theme-tile" data-pref="theme" data-value="'+id+'">'+sample(s,true)+
           '<span><i class="theme-indicator" style="background:'+resolve(s).colors.accent+'"></i><b>'+esc(name)+'</b>'+icon('check')+'</span></button>';
       }).join('')||'<div class="theme-empty">'+icon('palette')+'<b>还没有个人主题</b><span>从当前配色开始，保存后就能在这里找到。</span>'+button('theme-first','自定义配色',true)+'</div>';
       if(el('theme-first'))el('theme-first').onclick=()=>edit(false);
@@ -182,7 +206,7 @@ const StudioAppearance=(()=>{
       const slider=(k,label,min,max,unit)=>'<label class="theme-level" for="ct-'+k+'"><span>'+label+'</span><input type="range" data-glass="'+k+'" id="ct-'+k+'" min="'+min+'" max="'+max+'" value="'+v[k]+'"><output id="ct-out-'+k+'">'+v[k]+unit+'</output></label>';
       shell(existing?'编辑我的主题':'自定义配色','<div class="theme-design"><section><label class="theme-name" for="ct-name">主题名称</label><input id="ct-name" type="text" value="'+esc(v.name)+'" maxlength="32" autocomplete="off">'+
         '<div class="theme-tints">'+field('bg','工作区背景')+field('panel','面板底色')+field('accent','强调色')+field('ink','文字颜色')+'</div>'+
-        '<div class="theme-finishes" aria-label="面板材质">'+[['glass','光谱玻璃'],['frost','柔雾'],['solid','纯色']].map(([k,label])=>'<button data-ct-finish="'+k+'">'+label+'</button>').join('')+'</div>'+
+        '<div class="theme-finishes" aria-label="面板材质">'+[['glass','半透明'],['frost','柔雾'],['solid','纯色']].map(([k,label])=>'<button data-ct-finish="'+k+'">'+label+'</button>').join('')+'</div>'+
         slider('alpha','透明度',0,65,'%')+slider('blur','磨砂',0,32,' px')+slider('power','光效强度',0,100,'%')+
         '</section><aside><div id="ct-preview"></div><div class="theme-note">实时预览 · '+(existing?'保存后更新当前主题':'保存为独立主题')+'</div></aside></div>',
         button('theme-cancel','取消')+button('theme-save',existing?'保存修改':'保存并应用',true));
@@ -230,13 +254,14 @@ const StudioAppearance=(()=>{
       };
       el('theme-save').onclick=()=>{update();if(!el('theme-save').disabled)commit(getPreview());};
       update();
+      if(dlg.open)focusTheme();
     }
     dlg.onclose=()=>{
       if(frame)cancelAnimationFrame(frame);dlg.remove();
       if(editor===dlg){editor=null;apply();sync();}
     };
     if(mode==='edit')edit(false);else collection();
-    dlg.showModal();
+    dlg.showModal();focusTheme();
   }
   function render(){
     $('setting-fields').innerHTML=`<section id="appearance-editor">
@@ -253,16 +278,20 @@ const StudioAppearance=(()=>{
         </div>
       </div>
       <div class="appearance-row"><h3>面板材质</h3><div class="finish-options">
-        <button data-pref="finish" data-value="glass">光谱玻璃</button>
+        <button data-pref="finish" data-value="glass">半透明</button>
         <button data-pref="finish" data-value="frost">柔雾</button>
         <button data-pref="finish" data-value="solid">纯色</button>
-      </div></div>
+      </div><small id="finish-status" role="status" hidden></small></div>
+      <div class="appearance-row"><h3><label for="card-glass">卡片玻璃效果</label></h3>
+        <div><input type="checkbox" role="switch" id="card-glass" aria-describedby="card-glass-note">
+          <small id="card-glass-note" role="status"></small></div></div>
       <div class="appearance-row"><h3>强调色</h3><div id="theme-accents"></div></div>
       <div class="appearance-row"><h3>三维视图背景</h3><div>${swatches('scene',scenes)}
         <label class="custom-scene" title="自定义颜色"><input type="color" id="scene-picker" aria-label="自定义视图背景">自定义</label>
         <input id="scene-hex" maxlength="7" aria-label="背景色十六进制值" spellcheck="false"></div></div>
       <div class="appearance-row"><h3>原子材质</h3><div class="finish-options" id="material-options"></div></div>
     </section>`;
+    $('card-glass').onchange=e=>save({cardGlass:e.target.checked});
     $('theme-browse').onclick=()=>openThemes('all');
     $('theme-diy').onclick=()=>openThemes('edit');
     $('theme-mine').onclick=()=>openThemes('mine');
@@ -284,7 +313,7 @@ const StudioAppearance=(()=>{
     edit.onclick=wrap(()=>StudioMaterials.edit());
     options.append(edit);
     $('appearance-reset').onclick=()=>{
-      save({theme:'orbit',scene:'',accent:'',finish:'glass'});
+      save({theme:'night',scene:'',accent:'',finish:'glass',cardGlass:false});
       selector.value='metal';selector.dispatchEvent(new Event('change',{bubbles:true}));
     };
     $('scene-picker').oninput=e=>save({scene:e.target.value});
@@ -299,10 +328,10 @@ const StudioAppearance=(()=>{
     sync();icons();
   }
 
-  window.addEventListener('storage',e=>{if(e.key===key){state=read();apply();sync();}});
+  window.addEventListener('storage',e=>{if(e.key===key){state=StudioBoot.read();apply();sync();}});
   document.addEventListener('change',e=>{if(e.target.closest('.material-picker'))sync();});
   window.addEventListener('storage',e=>{if(e.key==='cp2k.viewer.material.v1')queueMicrotask(sync);});
-  return {apply,render,openThemes,stageTheme:()=>({...lastStage}),inspect:()=>({...state,themes:Object.fromEntries(names(state).map(p=>[p.id,p.name]))}),update:patch=>{
+  return {apply,render,openThemes,syncFinish,stageTheme:()=>({...lastStage}),inspect:()=>({...state,themes:Object.fromEntries(names(state).map(p=>[p.id,p.name]))}),update:patch=>{
     if(patch.theme&&!Object.hasOwn(presets,patch.theme)&&!state.users.some(u=>u.id===patch.theme))throw Error('未知主题。');
     if([patch.accent,patch.scene].some(c=>c&&!valid(c)))throw Error('颜色格式应为 #RRGGBB。');
     save(patch);

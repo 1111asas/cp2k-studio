@@ -23,6 +23,8 @@ function renderSettings(){
   if(!formSettings)formSettings=aiForm();
   $('version').textContent='CP2K Studio '+settings.version+'   ·   Windows x64';
   all('[data-settings]').forEach(b=>b.classList.toggle('active',b.dataset.settings===settingsTab));
+  show($('save-settings'),!['appearance','agents'].includes(settingsTab));
+  show($('settings-applied'),settingsTab==='appearance');
   if(settingsTab==='agents')return renderAgentSettings();
   if(settingsTab==='appearance')return StudioAppearance.render();
   const ai=settingsTab==='ai',c=ai?formSettings.ai:formSettings;
@@ -168,7 +170,8 @@ api.listen?.(wrap(async data=>{
 function updateAssistantDoc(){
   window.StudioChat?.refreshWorkspace?.();
   const node=$('assistant-doc');if(!node)return;
-  node.textContent=page==='input'?displayedInput().config.project+'  /  INP':page==='tables'?sheet?.file.name||'未载入数表':page==='project'?project.title:page==='structure'?trajectory?.name||'未载入结构':source?.project||project.title;
+  const text=page==='input'?displayedInput().config.project+'  /  INP':page==='tables'?sheet?.file.name||'未载入数表':page==='project'?project.title:page==='structure'?trajectory?.name||'未载入结构':source?.project||project.title;
+  if(node.textContent!==text)node.textContent=text;
 }
 function switchChatService(){
   // An unsent draft is never sent merely because the provider changed.
@@ -187,7 +190,7 @@ function welcome(){
       <details><summary>更多操作${icon('chevron-down')}</summary>${buttons.slice(3).join('')}</details>
     </div></div>`;
   updateAssistantDoc();
-  for(const b of all('[data-ask]'))b.onclick=wrap(()=>{return ask(b.dataset.ask);});
+  for(const b of all('[data-ask]'))b.onclick=wrap(()=>ask(b.dataset.ask,[]));
   icons();
 }
 function summary(){
@@ -276,7 +279,7 @@ function suggestionButton(answer,reply){
   const btn=document.createElement('button');btn.className='btn';btn.style.cssText='margin-top:9px;display:flex';btn.textContent='预览参数建议';
   btn.onclick=wrap(()=>previewSuggestion(changes));answer.parentElement.append(btn);
 }
-on('send',()=>ask($('question').value));
+on('send',()=>ask($('question').value),{busy:false});
 on('clear-chat',welcome);on('context',()=>setAssistantContext(!attached));
 $('question').onkeydown=wrap(async e=>{
   if(e.key!=='Enter'||e.shiftKey||e.isComposing||e.defaultPrevented)return;

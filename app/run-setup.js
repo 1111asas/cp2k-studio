@@ -22,7 +22,23 @@ function newCalculation(){
     return openStructureSetup(k);
   });
 }
-function acceptStructureDraft({text,name,dir,warnings=[],resumeRemoteId}){
+async function confirmStructureDraft(form,title,message,replace){
+  const dialog=$('draft-confirm');
+  $('draft-confirm-title').textContent=title;
+  $('draft-confirm-body').textContent=message;
+  dialog.returnValue='cancel';
+  await new Promise(resolve=>{
+    dialog.addEventListener('close',resolve,{once:true});
+    dialog.showModal();
+  });
+  if(!form.isConnected||!$('dialog').open)return false;
+  if(dialog.returnValue!=='replace'){
+    form.querySelector('input:not(:disabled),select:not(:disabled)').focus({preventScroll:true});
+    return false;
+  }
+  replace();
+}
+function acceptStructureDraft({text,name,dir,warnings=[],resumeRemoteId},form){
   const apply=()=>{
     group='任务';
     const next=CPInputs.parse(text),known=new Set(CPInputs.render(next,text).warnings);
@@ -31,8 +47,17 @@ function acceptStructureDraft({text,name,dir,warnings=[],resumeRemoteId}){
     go('input');
     toast('已建立计算草稿。请核对电子结构、计算类型与并行设置。',4700);
   };
-  if(draft.dirty)return modal('替换未保存的输入草稿？','已有结果和后台任务会保留。当前编辑器内未保存的改动将被替换。',[['取消'],['替换草稿',apply,true]]);
-  apply();
+  if(!draft.dirty)return apply();
+  const title='替换未保存的输入草稿？',message='已有结果和后台任务会保留。当前编辑器内未保存的改动将被替换。';
+  const original=draft,task=taskDocument();
+  const snapshot=()=>JSON.stringify([draft,draft.rawChanged&&$('raw').value]);
+  const before=snapshot();
+  const replace=()=>{
+    if(draft!==original||taskDocument()!==task||snapshot()!==before)throw Error('草稿或任务输入已更改，请重新核对后再替换。');
+    apply();
+  };
+  if(form)return confirmStructureDraft(form,title,message,replace);
+  modal(title,message,[['取消'],['替换草稿',replace,true]]);
 }
 function hardwareLine(r){
   if(!r)return '';

@@ -1,0 +1,51 @@
+.v3 #main>#modeling:not(.hide){display:flex;flex-direction:column;gap:0;height:100%;padding:0}
+.v3 #modeling .m21-head{height:var(--head);flex:none;flex-wrap:nowrap;gap:12px;padding:0 118px 0 12px;border:0;border-bottom:1px solid var(--l1);border-radius:0;background:var(--sheet);box-shadow:none;box-sizing:border-box;overflow:auto hidden;scrollbar-width:none}
+.v3 #modeling .m21-head .m21-line{flex-wrap:nowrap;gap:3px;flex:none}
+.v3 #modeling .m21-head .btn:where(:not(.primary)){border-color:transparent;background:none}
+.v3 #modeling :is(.m21-head,.m21-stagehead) .btn{height:var(--ctl);min-height:0;padding:0 10px;font-size:13px}
+.v3 #modeling .m21-head .btn .lucide{color:var(--muted)}.v3 #modeling .m21-head .btn.primary .lucide{color:inherit}
+.v3 #modeling .btn:hover{background-color:var(--hover)}
+.v3 #modeling .m21-head [data-m21=undo]{margin-left:7px}
+.v3 #modeling .m21-grid{flex:1;gap:0;min-height:0;grid-template-columns:clamp(236px,var(--wb-modelLeft,300px),max(236px,100% - 320px)) minmax(0,1fr)}
+.v3 #main #modeling:not(.m21-collapsed) .m21-grid{grid-template-columns:clamp(236px,var(--wb-modelLeft,300px),max(236px,100% - 320px)) minmax(0,1fr)}
+.v3 #modeling :is(.m21-editor,.m21-stage){border:0;border-radius:0;background:var(--panel);box-shadow:none;}
+.v3 #modeling .m21-editor{padding:0;border-right:1px solid var(--l1)}
+.v3 #main #modeling .pn-tools-title{height:40px;min-height:40px;padding:0 6px 0 16px;border-bottom:1px solid var(--l1);position:sticky;top:0;z-index:2;background:var(--panel)}
+.v3 #main #modeling .pn-tools-title strong{font:600 13px/1 var(--sans);color:var(--ink)}
+.v3 #modeling .m21-editor details{border-bottom:1px solid var(--l1);padding:0}
+.v3 #modeling .m21-editor details>summary,.v3 #modeling .m21-editor details[open]>summary{display:flex;align-items:center;height:38px;margin:0;padding:0 16px;border:0;border-radius:0;background:none;box-shadow:none;font:400 13px/1 var(--sans);color:var(--ink);list-style:none;box-sizing:border-box}
+.v3 #modeling .m21-editor details>summary::after{content:"";margin-left:auto;width:6px;height:6px;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:rotate(-45deg)}
+.v3 #modeling .m21-editor details[open]>summary::after{transform:rotate(45deg)}
+.v3 #modeling .m21-editor summary:hover{background:var(--hover)}
+.v3 #modeling .m21-body{gap:8px;padding:2px 16px 16px}
+.v3 #modeling :is(input:not([type=range],[type=checkbox]),select){height:28px;min-height:0;padding:0 8px;font-size:13px;background:var(--field);border:1px solid var(--l2);border-radius:var(--r-ctl);box-shadow:none}
+.v3 #modeling textarea{background:var(--field);border:1px solid var(--l2);border-radius:var(--r-ctl);box-shadow:none;font:400 12px/1.6 var(--mono)}
+.v3 #modeling .m21-body .btn{height:28px;min-height:0;padding:0 9px;font-size:12px}
+.v3 #modeling .m21-muted{font-size:12px;line-height:1.55}
+.v3 #modeling .m21-stagehead{height:40px;min-height:40px;padding:0 6px 0 8px;border:0;background:none;flex-wrap:nowrap;box-sizing:border-box}
+.v3 #modeling .m21-stagehead strong{font:600 13px/1 var(--sans)}
+.v3 #modeling .m21-stagehead .btn{height:28px;border-color:transparent;background:none}
+.v3 #modeling .m21-stagehead select{border-color:transparent;background:none}
+.v3 #modeling .m23-tools{height:40px;padding:0 8px;gap:2px;border:solid var(--l1);border-width:1px 0;background:none;flex-wrap:nowrap;box-sizing:border-box}
+.v3 #modeling .m23-tools .btn{height:28px;padding:0 9px;border:0;border-radius:var(--r-ctl);color:var(--copy);font-size:13px}
+.v3 #modeling .m23-tools .btn[aria-pressed=true]{background:var(--sel);color:var(--on-sel);box-shadow:none}
+.v3 #modeling .m23-tools .m222-h-trigger{color:var(--copy)}
+.v3 #modeling .m21-view{border-radius:0;background:var(--scene)}
+.v3 #modeling #m21-gesture{font-size:12px;top:10px;left:14px}
+.v3 #modeling #m21-empty svg{border:0;background:none;box-shadow:none;width:32px;height:32px;padding:0;color:var(--muted)}
+.v3 #modeling .m21-geo-bar{border:1px solid var(--l2);border-radius:var(--r-card);background:var(--raise);box-shadow:var(--sh-pop);padding:6px 8px 6px 12px}
+.v3 #modeling .m21-geo-bar .btn{border-radius:var(--r-ctl);height:28px}
+.v3 #modeling .m21-foot{min-height:30px;padding:0 14px;border-top:1px solid var(--l1);background:none;font:400 12px/1.5 var(--sans)}
+.v3 .m21-pt-cell{border-radius:var(--r-ctl);background:var(--field)}.v3 .m21-pt-cell small{font-size:11px}
+
+@container drawstage (max-width:680px){.v3 #modeling .m23-tools{height:auto;min-height:40px;flex-wrap:wrap;padding-block:5px}
+  .v3 #modeling .m23-tools .btn span,.v3 #modeling .m23-tools .btn:not([aria-pressed=true]):not(.m222-h-trigger) span{display:inline}.v3 #modeling .m23-tools .btn svg{display:none}}
+@container main (max-width:900px){.v3 #modeling .m21-head .btn .lucide{display:none}}
+.v3 #modeling .m21-stagehead .m21-line{flex-wrap:nowrap}
+.v3 #modeling .m21-stagehead>.m21-line:first-child{flex:1 1 60px;min-width:0;overflow:hidden}
+.v3 #modeling .m21-stagehead>.m21-line+.m21-line{flex:none}
+
+@container main (max-width:900px){.v3 #modeling .m21-head{height:auto;min-height:var(--head);flex-wrap:wrap;gap:2px 8px;padding-block:8px;overflow:visible}}
+.v3 #main #modeling .pn-fold>.pn-heading{height:auto;min-height:0;padding:0;border:0;position:static}
+.v3 #modeling .m21-stagehead>.m21-line:first-child .btn{flex:none}
+@container drawstage (max-width:460px){.v3 #modeling .m21-stagehead{height:auto;flex-wrap:wrap;padding-block:4px}.v3 #modeling .m21-stagehead>.m21-line:first-child{flex-basis:100%}}

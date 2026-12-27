@@ -2,7 +2,7 @@
 window.StudioBoard=(()=>{
   const {kinds}=WatchViews,call=(op,data)=>api.board(op,data);
   const visible=()=>active&&!document.hidden&&!nativeHidden;
-  let ui={items:[],sources:[],layout:'quad',detached:[]},active=false,nativeHidden=false,init,focus='',drawn='',scheduled=0;
+  let ui={items:[],sources:[],layout:'quad',detached:[]},active=false,nativeHidden=false,init,focus='',drawn='',scheduled=0,subscription;
   const hosts=new Map(),feeds=new Map(),pending=new Set();
   const grid=()=>$('board-grid'),meta=c=>ui.sources.find(s=>s.key===c.key)||{};
   const label=c=>c.title||meta(c).title||kinds[c.kind];
@@ -23,54 +23,108 @@ window.StudioBoard=(()=>{
     const t=performance.now();
     for(const id of pending){
       pending.delete(id);const a=hosts.get(id);
-      if(a)WatchViews.render(a.body,feeds.get(a.c.key),a.c,quantities);
+      if(a){
+        const data=feeds.get(a.c.key);
+        if(!Object.hasOwn(a,'painted')||a.painted!==data){
+          WatchViews.render(a.body,data,a.c,quantities);
+          a.painted=data;
+        }
+      }
       if(performance.now()-t>7)break;
     }
     if(pending.size)scheduled=requestAnimationFrame(paint);
   }
   function updateVisibility(){
-    if(init)init.then(()=>call('visible',{value:visible(),focused:focus})).catch(e=>toast(displayError(e)));
-    if(visible()){draw();for(const id of hosts.keys())queue(id);}else pending.clear();
+    if(!init)return;
+    const value=visible(),next=value?focus:null;
+    if(next===subscription)return;
+    const check=value&&subscription===null;
+    subscription=next;
+    const update=init.then(()=>call('visible',{value,focused:next,check}));
+    if(check)window.StudioPerf?.track(update);
+    update.catch(e=>toast(displayError(e)));
+    if(value){draw();for(const id of hosts.keys())queue(id);}
+    else{pending.clear();cancelAnimationFrame(scheduled);scheduled=0;}
+  }
+  async function removeViews(remaining){
+    const before=ui.items;
+    await save(remaining);
+    toast('已移除视图',6000,{label:'撤销',run:()=>{
+      const items=ui.items.slice();
+      before.forEach((c,i)=>{if(!remaining.some(x=>x.id===c.id)&&!items.some(x=>x.id===c.id))items.splice(i,0,c);});
+      return save(items);
+    }});
   }
   function maximize(c){
     focus=focus===c.id?'':c.id;draw();updateVisibility();
   }
   function style(c){
     const colors=['#86a7ff','#6bd9bf','#b196f4','#fbad76','#ea8aaf','#65cee7','#adb9cc'];
-    modal('玻璃配色','<div class="mb-settings"><div class="mb-swatches">'+colors.map(k=>'<button data-tone="'+k+'" style="background:'+k+'" aria-label="'+k+'"></button>').join('')+'</div>'+
-      '<label>自定义颜色 <input type="color" id="mb-color" value="'+(c.tint||colors[0])+'"></label><label>着色强度 <input type="range" min="0" max="100" id="mb-alpha" value="'+c.alpha+'"></label></div>',
-      [['取消'],['恢复默认',()=>patch(c,{tint:'',alpha:30})],['应用',()=>patch(c,{tint:$('mb-color').value,alpha:+$('mb-alpha').value}),true]]);
-    for(const b of all('[data-tone]',$('dialog-body')))b.onclick=()=>$('mb-color').value=b.dataset.tone;
+    const changes={};
+    function apply(values){
+      const delta=WatchViews.changedFields(c,values);
+      if(Object.keys(delta).length)return call('patch',{id:c.id,...delta});
+    }
+    modal('卡片配色','<div class="mb-settings"><div class="mb-swatches">'+colors.map(k=>'<button data-tone="'+k+'" style="background:'+k+'" aria-label="'+k+'"></button>').join('')+'</div>'+
+      '<label>自定义颜色 <input type="color" id="mb-color" value="'+(c.tint||'#83aaff')+'"></label><label>着色强度 <input type="range" min="0" max="100" id="mb-alpha" value="'+c.alpha+'"></label></div>',
+      [['取消'],['恢复默认',()=>apply({tint:'',alpha:30})],['应用',()=>apply(changes),true]]);
+    $('mb-color').oninput=e=>changes.tint=e.target.value;
+    $('mb-alpha').oninput=e=>changes.alpha=+e.target.value;
+    for(const b of all('[data-tone]',$('dialog-body')))b.onclick=()=>changes.tint=$('mb-color').value=b.dataset.tone;
+  }
+  function kindChoices(c){
+    const src=meta(c),glyphs={summary:'layout-list',curve:'chart-spline',log:'file-text',structure:'box',status:'activity'};
+    return Object.entries(kinds).map(([kind,name])=>{
+      const disabled=kind==='structure'?!src.hasXYZ&&'来源没有轨迹':!src.hasLog&&'来源没有日志';
+      return [glyphs[kind],name,()=>kind!==c.kind&&patch(c,{kind}),{checked:kind===c.kind,disabled}];
+    });
   }
   function menu(c,x,y){
-    const opts=[['settings-2','编辑来源和视图',()=>edit(c)],['palette','玻璃配色与强度',()=>style(c)],
+    const opts=[{choices:kindChoices(c)},['settings-2','编辑来源和视图',()=>edit(c)],['palette','配色与强度',()=>style(c)],
       ['copy','复制视图',()=>save([...ui.items,{...c,id:idOf()}])],['refresh-cw','立即刷新',()=>call('refresh',{id:c.id})],
-      null,['maximize-2',focus?'还原布局':'放大查看',()=>maximize(c)],['panels-top-left','弹出独立窗口',()=>popup(c)],
-      ['eye-off','隐藏',()=>patch(c,{hidden:true})],['x','移除视图',()=>save(ui.items.filter(x=>x.id!==c.id))]];
-    StudioWorkbench.menu(x,y,opts);
+      null,[focus?'minimize-2':'maximize-2',focus?'还原':'放大',()=>maximize(c)],['external-link','弹出独立窗口',()=>popup(c)],
+      ['eye-off','隐藏',()=>patch(c,{hidden:true})],['x','移除视图',()=>removeViews(ui.items.filter(x=>x.id!==c.id)),{danger:true}]];
+    StudioWorkbench.menu(x,y,opts,{title:label(c),target:hosts.get(c.id).el});
   }
-  function tile(c){
-    const el=document.createElement('article'),s=meta(c);
+  function tile(c,signature){
+    const el=document.createElement('article'),s=meta(c),location=s.sample?'内置示例':s.location;
     el.className='watch-card';el.dataset.id=c.id;el.dataset.kind=c.kind;
-    el.innerHTML='<header class="watch-card-head" draggable="true"><strong>'+esc(label(c))+'</strong><span class="watch-kind">'+(label(c)===kinds[c.kind]?'':kinds[c.kind])+'</span><span class="push"></span>'+
-      btn('pop','弹出独立窗口','panels-top-left')+btn('max',focus?'还原布局':'放大查看',focus?'minimize-2':'maximize-2')+btn('more','视图设置','ellipsis')+'</header>'+
-      '<div class="watch-source" title="'+esc(s.name)+'"><span>'+esc(s.sample?'内置示例':s.location)+'</span>'+esc(s.sample?'':s.name?.split(/[\\/]/).at(-1))+'</div>'+
+    const name=s.sample?'':s.name?.split(/[\\/]/).at(-1);
+    const metric=['curve','summary'].includes(c.kind);
+    el.innerHTML='<header class="watch-card-head" draggable="true"><strong>'+esc(label(c))+'</strong>'+
+      '<span class="watch-source"><span>'+esc(location)+'</span>'+esc(name)+'</span><span class="push"></span>'+
+      '<button type="button" class="v3-kind" aria-haspopup="menu" title="切换这个视图显示的内容">'+kinds[c.kind]+icon('chevron-down')+'</button>'+
+      (metric?'<select class="v3-metric" aria-label="曲线指标">'+WatchViews.options(quantities,c.metric,feeds.get(c.key)?.available)+'</select>':'')+
+      btn('pop','弹出独立窗口','external-link')+btn('max',focus?'还原':'放大',focus?'minimize-2':'maximize-2')+btn('more','视图设置','ellipsis')+'</header>'+
       '<div class="watch-card-body"></div><footer class="watch-card-foot"></footer><span class="watch-resize" title="拖动调整大小"></span>';
     const q=k=>el.querySelector('.watch-'+k),h=q('card-head');
+    h.title=[label(c),location,s.name].filter(Boolean).join(' · ');
+    h.querySelector('.v3-kind').onclick=e=>{
+      const r=e.currentTarget.getBoundingClientRect();
+      StudioWorkbench.menu(r.left,r.bottom+4,kindChoices(c),{target:el});
+    };
+    if(metric)h.querySelector('.v3-metric').onchange=wrap(e=>patch(c,{metric:e.target.value}));
     q('pop').onclick=wrap(()=>popup(c));q('max').onclick=()=>maximize(c);
     q('more').onclick=e=>menu(c,e.clientX,e.clientY);
     el.oncontextmenu=e=>{e.preventDefault();menu(c,e.clientX,e.clientY);};
-    el.ondblclick=e=>{if(!e.target.closest('button,canvas,pre,.watch-resize'))maximize(c);};
+    el.ondblclick=e=>{if(!e.target.closest('button,select,canvas,pre,.watch-resize'))maximize(c);};
     h.ondragstart=e=>{e.dataTransfer.setData('application/x-studio-card',c.id);e.dataTransfer.effectAllowed='move';};
-    el.ondragover=e=>{if(e.dataTransfer.types.includes('application/x-studio-card')){e.preventDefault();el.classList.add('drag-over');}};
-    el.ondragleave=()=>el.classList.remove('drag-over');
+    const after=e=>{const r=el.getBoundingClientRect();return e.clientX>r.left+r.width/2;};
+    const clearDrop=()=>el.classList.remove('drag-over','drop-after');
+    el.ondragover=e=>{
+      if(!e.dataTransfer.types.includes('application/x-studio-card'))return;
+      e.preventDefault();el.classList.add('drag-over');el.classList.toggle('drop-after',after(e));
+    };
+    el.ondragleave=e=>{if(!el.contains(e.relatedTarget))clearDrop();};
     el.ondrop=wrap(e=>{
-      const from=e.dataTransfer.getData('application/x-studio-card');el.classList.remove('drag-over');
+      const from=e.dataTransfer.getData('application/x-studio-card');clearDrop();
       if(!from)return;
       e.preventDefault();e.stopPropagation();
       const a=ui.items.slice(),i=a.findIndex(v=>v.id===from),j=a.findIndex(v=>v.id===c.id);
       if(i<0||i===j)return;
-      [a[i],a[j]]=[a[j],a[i]];return save(a);
+      const at=j+Number(after(e))-Number(i<j);
+      if(at===i)return;
+      a.splice(at,0,...a.splice(i,1));return save(a);
     });
     const grip=q('resize');let drag;
     grip.onpointerdown=e=>{
@@ -91,28 +145,75 @@ window.StudioBoard=(()=>{
       p.h=Math.max(4,Math.min(24,Math.round((e.clientY-drag.y+12)/drag.row)));size(p);
     };
     grip.onlostpointercapture=wrap(()=>{if(!drag)return;const a=drag.items;drag=null;return save(a,'custom');});
-    const body=q('card-body');hosts.set(c.id,{el,body,c});grid().append(el);size(c);WatchViews.tint(el,c);queue(c.id);
+    const body=q('card-body');hosts.set(c.id,{el,body,c,signature});grid().append(el);size(c);WatchViews.tint(el,c);queue(c.id);
   }
   function size(c){
     const el=hosts.get(c.id)?.el;if(!el)return;
     el.style.gridColumn='span '+c.w;el.style.gridRow='span '+c.h;
   }
+  function clearFocus(){
+    if(focus){focus='';updateVisibility();}
+  }
+  async function restoreAll(){
+    clearFocus();
+    const detached=ui.detached.slice();
+    if(ui.items.some(c=>c.hidden))await save(ui.items.map(c=>({...c,hidden:false})));
+    for(const id of detached)await call('dock',{id});
+  }
+  function tray(cards){
+    const host=$('v3-tray'),toggle=$('board-hide-all'),shown=cards.length>0;
+    const off=ui.items.filter(c=>c.hidden||ui.detached.includes(c.id));
+    $('board-manage').lastChild.textContent='管理'+(off.length?' ('+off.length+')':'');
+    toggle.disabled=!ui.items.length;
+    toggle.title=shown?'隐藏所有视图，可从底部恢复':'恢复所有视图';
+    toggle.innerHTML=icon(shown?'eye-off':'eye')+'<span class="t">'+(shown?'全部隐藏':'全部显示')+'</span>';
+    toggle.onclick=wrap(shown?()=>save(ui.items.map(c=>ui.detached.includes(c.id)?c:{...c,hidden:true})):restoreAll);
+    show($('v3-back'),!shown&&!!off.length);
+    $('board-add-first').classList.toggle('primary',!off.length);
+    host.replaceChildren();
+    if(!off.length)return;
+    host.append('已收起');
+    for(const c of off){
+      const out=ui.detached.includes(c.id),b=document.createElement('button');
+      b.title=(out?'停靠回监控台':'恢复显示')+' · '+meta(c).location;
+      b.innerHTML=icon(out?'external-link':'eye');
+      b.append(label(c)+' · '+kinds[c.kind]+(out?'（独立窗口）':''));
+      b.onclick=wrap(()=>{
+        clearFocus();
+        return out?call('dock',{id:c.id}):patch(c,{hidden:false});
+      });
+      host.append(b);
+    }
+    const all=document.createElement('button');all.className='all';all.textContent='全部恢复';
+    all.onclick=wrap(restoreAll);host.append(all);
+  }
   function draw(){
     if(!visible())return;
     const cards=ui.items.filter(c=>!c.hidden&&!ui.detached.includes(c.id));
     if(!cards.some(c=>c.id===focus))focus='';
-    const rows=focus?cards.filter(c=>c.id===focus):cards;
-    $('board-manage').lastChild.textContent='管理'+(ui.items.length>cards.length?' ('+(ui.items.length-cards.length)+')':'');
-    $('board-layout').value=ui.layout;$('board-layout').disabled=!!focus;
-    const key=JSON.stringify([rows,ui.layout,focus,ui.sources]);
+    const key=JSON.stringify([ui.items,ui.layout,focus,ui.sources,ui.detached]);
     if(key===drawn)return;drawn=key;
-    for(const a of hosts.values())WatchViews.release(a.body);
-    hosts.clear();pending.clear();grid().replaceChildren();
-    grid().className='board-grid layout-'+(focus?'focus':ui.layout);
-    show($('board-empty'),!rows.length);show(grid(),!!rows.length);
+    tray(cards);
+    $('board-layout').value=ui.layout;$('board-layout').disabled=!!focus;
+    for(const b of $('board-layouts').children){
+      b.setAttribute('aria-pressed',String(b.dataset.v===ui.layout));b.disabled=!!focus;
+    }
+    const rows=focus?cards.filter(c=>c.id===focus):cards;
+    const signatures=new Map(rows.map(c=>[c.id,JSON.stringify([c,meta(c),focus===c.id])]));
+    for(const [id,a] of hosts){
+      if(signatures.get(id)===a.signature)continue;
+      WatchViews.release(a.body);a.el.remove();pending.delete(id);hosts.delete(id);
+    }
+    const root=grid();
+    root.className='board-grid layout-'+(focus?'focus':ui.layout);
+    show($('board-empty'),!rows.length);show(root,!!rows.length);
     $('board-empty').querySelector('h2').textContent=ui.items.length?'当前视图已隐藏或弹出':'添加第一个视图';
-    $('board-empty').querySelector('p').textContent=ui.items.length?'在「管理」中重新显示或停靠视图。':'可以选择本机文件、任务记录或已保存的服务器。';
-    for(const c of rows)tile(c);
+    $('board-empty').querySelector('p').textContent=ui.items.length?'':'可以选择本机文件、任务记录或已保存的服务器。';
+    rows.forEach((c,i)=>{
+      if(!hosts.has(c.id))tile(c,signatures.get(c.id));
+      const {el}=hosts.get(c.id);
+      if(root.children[i]!==el)root.insertBefore(el,root.children[i]);
+    });
     icons();
   }
   function apply(next){
@@ -124,20 +225,21 @@ window.StudioBoard=(()=>{
     const rows=ui.items.map(c=>'<div class="mb-manager"><b>'+esc(label(c))+'</b><small>'+esc(meta(c).location)+' · '+kinds[c.kind]+'</small>'+
       (ui.detached.includes(c.id)?'<button class="link" data-dock="'+c.id+'">停靠</button>':'<label><input type="checkbox" data-show="'+c.id+'" '+(c.hidden?'':'checked')+'> 显示</label>')+
       '<button class="link" data-remove="'+c.id+'">移除</button></div>').join('');
-    modal('管理视图','<div id="mb-manager">'+(rows||'还没有视图')+'</div>',[['取消'],['全部显示',()=>save(ui.items.map(c=>({...c,hidden:false})))],['应用',()=>{
-      const a=ui.items.filter(c=>document.querySelector('[data-remove="'+c.id+'"]')).map(c=>{
+    modal('管理视图','<div id="mb-manager">'+(rows||'还没有视图')+'</div>',[['取消'],['全部显示',restoreAll],['应用',()=>{
+      const a=ui.items.filter(c=>$('mb-manager').querySelector('[data-remove="'+c.id+'"]')).map(c=>{
         const b=document.querySelector('[data-show="'+c.id+'"]');return b?{...c,hidden:!b.checked}:c;
-      });return save(a);
+      });return a.length===ui.items.length?save(a):removeViews(a);
     },true]]);
-    for(const b of all('[data-remove]'))b.onclick=()=>b.closest('.mb-manager').remove();
+    for(const b of all('[data-remove]',$('mb-manager')))b.onclick=()=>b.closest('.mb-manager').remove();
     for(const b of all('[data-dock]'))b.onclick=wrap(async()=>{await call('dock',{id:b.dataset.dock});$('dialog').close();});
   }
   const tabs=mode=>'<nav class="mb-tabs" aria-label="视图来源">'+['已识别计算','检测计算','任务记录','文件或目录'].map((s,i)=>'<button type="button" data-source-tab="'+i+'" aria-pressed="'+(i===mode)+'">'+s+'</button>').join('')+'</nav>';
   function wireTabs(change){
     for(const b of all('[data-source-tab]',$('dialog-body')))b.onclick=wrap(()=>change(+b.dataset.sourceTab));
   }
-  async function pick(mode=0){
+  async function pick(mode){
     let catalog=await call('detected'),history=[],picked=new Set(),busy=false;
+    mode??=catalog.rows.length?0:1;
     const field=(label,body)=>'<label class="field"><span>'+label+'</span>'+body+'</label>';
     const selector=(id,a)=>'<select id="mb-'+id+'">'+choices(a)+'</select>';
     const stateNames={running:'运行中',pending:'排队中',missing:'本次未检出',failed:'异常退出',stopped:'已停止',completed:'已完成',unknown:'待确认',candidate:'候选日志',unlinked:'未关联日志'};
@@ -360,12 +462,13 @@ window.StudioBoard=(()=>{
     $('board-detect').onclick=wrap(()=>pick(1));
     $('board-manage').onclick=wrap(manage);
     $('board-layout').onchange=wrap(e=>save(ui.items,e.target.value));
-    $('board-hide-all').onclick=wrap(()=>save(ui.items.map(c=>ui.detached.includes(c.id)?c:{...c,hidden:true})));
-    document.addEventListener('keydown',e=>{if(active&&e.key==='Escape'&&focus&&!$('dialog').open){focus='';updateVisibility();}});
+    for(const b of $('board-layouts').children)b.onclick=wrap(()=>save(ui.items,b.dataset.v));
+    $('v3-back').onclick=wrap(restoreAll);
+    document.addEventListener('keydown',e=>{if(active&&e.key==='Escape'&&!document.querySelector('.wb-menu')&&!$('dialog').open)clearFocus();});
     document.addEventListener('visibilitychange',updateVisibility);
     api.onBoard(d=>{
       if(d.type==='layout')apply(d.value);
-      if(d.type==='dock'){focus='';go('board');}
+      if(d.type==='dock'){clearFocus();go('board');}
       if(d.type==='feed'){feeds.set(d.key,d.value);for(const [id,h] of hosts)if(h.c.key===d.key)queue(id);}
     });
     return call('init').then(apply);
@@ -377,5 +480,8 @@ window.StudioBoard=(()=>{
   }
   function hidden(v){nativeHidden=v;if(active)updateVisibility();}
   async function addSource(src){go('board');await init;await edit(null,src);}
-  return {page,current,hidden,addSource};
+  function wake(){
+    if(visible())window.StudioPerf.track(call('visible',{value:true,focused:focus,check:true}));
+  }
+  return {page,current,hidden,addSource,wake,get painting(){return pending.size>0;}};
 })();

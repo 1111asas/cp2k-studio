@@ -1,3 +1,4 @@
+@layer legacy{
 #modeling{height:100%;min-height:0;display:flex;flex-direction:column;gap:10px;padding:12px 16px;container-type:inline-size}
 #modeling.hide,#modeling [hidden]{display:none!important}
 #modeling .m21-head,#modeling .m21-stagehead,#modeling .m21-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}
@@ -30,7 +31,7 @@
 #modeling #m21-canvas,#modeling #m21-empty{position:absolute;inset:0}
 #modeling #m21-empty{display:grid;place-content:center;justify-items:center;gap:14px;color:var(--muted);pointer-events:none;font-size:13px}
 #modeling #m21-empty svg{height:54px;width:54px;stroke-width:1.1;opacity:.82;padding:12px;border-radius:16px;background:color-mix(in srgb,var(--accent) 12%,transparent);border:1px solid color-mix(in srgb,var(--accent) 28%,transparent);box-shadow:0 8px 26px #050a1840}
-#modeling .m21-geo-bar{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;border:1px solid var(--glass-stroke,var(--line));background:color-mix(in srgb,var(--dock) 84%,transparent);backdrop-filter:blur(22px) saturate(140%);box-shadow:inset 0 1px #ffffff24,0 8px 24px #0206124d;font-size:12px;max-width:calc(100% - 24px)}
+#modeling .m21-geo-bar{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;border:1px solid var(--glass-stroke,var(--line));background:color-mix(in srgb,var(--dock) 84%,transparent);box-shadow:inset 0 1px #ffffff24,0 8px 24px #0206124d;font-size:12px;max-width:calc(100% - 24px)}
 #modeling .m21-geo-bar span{white-space:nowrap;color:var(--copy);font-weight:500}
 #modeling .m21-geo-bar input[type=range]{width:96px;min-height:0;padding:0;accent-color:var(--accent)}
 #modeling .m21-geo-bar input[type=number]{width:66px;min-height:26px;padding:2px 6px;text-align:right}
@@ -42,13 +43,13 @@
 .m21-pt-cell:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
 :root[data-finish=glass] #modeling .m21-head{
   border-color:color-mix(in srgb,var(--glass-stroke,var(--line)) 85%,transparent);
-  backdrop-filter:blur(24px) saturate(140%);
+
   background:radial-gradient(ellipse 46% 180% at 96% 0%,color-mix(in srgb,var(--accent) 20%,transparent),transparent 84%),linear-gradient(120deg,color-mix(in srgb,var(--dock) 86%,transparent),color-mix(in srgb,var(--bar) 90%,transparent));
   box-shadow:inset 0 1px #ffffff20,0 6px 22px #02061233;
 }
 :root[data-finish=glass] #modeling :is(.m21-editor,.m21-stage){
   border-color:color-mix(in srgb,var(--glass-stroke,var(--line)) 85%,transparent);
-  backdrop-filter:blur(24px) saturate(140%);
+
   background:
     radial-gradient(ellipse 56% 36% at 100% 0%,color-mix(in srgb,var(--accent) 22%,transparent),transparent 86%),
     radial-gradient(ellipse 48% 36% at 0% 100%,color-mix(in srgb,var(--accent) 14%,transparent),transparent 85%),
@@ -67,8 +68,8 @@
 :root[data-palette=frostlight][data-finish=glass] #modeling :is(.m21-head,.m21-editor,.m21-stage,.m21-geo-bar){
   box-shadow:inset 0 1px #ffffff,0 10px 28px #3c588418;
 }
-:root[data-finish=frost] #modeling :is(.m21-head,.m21-editor,.m21-stage,.m21-geo-bar){background:linear-gradient(125deg,#ffffff0a,transparent 65%),var(--dock);backdrop-filter:blur(16px)}
-:root[data-finish=solid] #modeling :is(.m21-head,.m21-editor,.m21-stage,.m21-geo-bar){backdrop-filter:none;box-shadow:none}
+:root[data-finish=frost] #modeling :is(.m21-head,.m21-editor,.m21-stage,.m21-geo-bar){background:linear-gradient(125deg,#ffffff0a,transparent 65%),var(--dock);}
+:root[data-finish=solid] #modeling :is(.m21-head,.m21-editor,.m21-stage,.m21-geo-bar){box-shadow:none}
 @container (max-width:700px){#modeling .m21-head .btn svg{display:none}#modeling .m21-head .btn{padding:5px 8px}#modeling .m21-head{justify-content:flex-start}#modeling .m21-stagehead strong{max-width:100%}}
 @container (max-width:480px){#modeling .m21-grid{grid-template-columns:1fr;grid-template-rows:minmax(210px,1fr) minmax(230px,1fr);overflow:auto}#modeling .m21-stage{grid-row:1}#modeling .m21-stagehead{padding:5px 10px}#modeling .m21-view{min-height:120px}}
 @media(prefers-reduced-motion:reduce){#modeling .m21-editor summary{transition:none!important}}
@@ -117,11 +118,9 @@
 @container drawstage (max-width:600px){
   #modeling .m23-tools .btn{padding:0 7px;min-width:29px}
   #modeling .m23-tools{padding:6px 9px;gap:3px}
-  #modeling .m23-tools .btn span{display:none}
-  #modeling .m23-tools .btn[aria-pressed=true] span{display:inline}
 }
 @container drawstage (max-width:410px){
-  #modeling .m23-tools .btn[aria-pressed=true] span,#modeling .m23-divider{display:none}
+  #modeling .m23-divider{display:none}
   #modeling .m23-tools .btn{min-width:25px;padding:0 4px}
   #modeling .m21-stagehead,#modeling .m21-foot{padding:6px 9px}
 }
@@ -136,7 +135,4 @@
 .m222-hydrogen summary{cursor:pointer;list-style-position:inside}
 .m222-hydrogen .m21-proposal{max-height:125px}
 #modeling .m23-tools .m222-h-trigger{color:var(--accent)}
-@container drawstage (max-width:680px){
-  #modeling .m23-tools .btn:not([aria-pressed=true]):not(.m222-h-trigger) span{display:none}
-  #modeling .m23-tools .m222-h-trigger span{display:inline}
 }

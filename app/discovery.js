@@ -11,6 +11,7 @@ function scanLabel(job){
   return name&&name!==job.title?job.title+' · '+name:job.title;
 }
 function paintDetected(){
+  paintStatus();
   const list=$('detected-list'),warn=$('scan-warning'),status=$('scan-state');
   const {jobs,warnings}=scanResult;
   const {main,workers}=scanCounts(jobs);
@@ -71,7 +72,7 @@ function displayDetectedModel(model,detected,live){
 }
 async function connectDetected(job,choice){
   let file;
-  const initial=watchId,pidKey=detectedPids(job),previousPage=page;
+  const initial=watchId,pidKey=detectedPids(job),previousPage=page,locationRev=StudioRemote.revision();
   const rescan=choice&&source?.file===choice.file&&!source.disconnected&&source.detected?.pidKey===pidKey;
   if(choice){
     file=await api.attachLog(choice.file,job.scanKey);
@@ -79,7 +80,7 @@ async function connectDetected(job,choice){
     file=StudioRemote.active()?await StudioRemote.file('log'):await api.open('log');
     if(!file)return;
   }
-  if(initial!==watchId||previousPage!==page)return;
+  if(initial!==watchId||previousPage!==page||locationRev!==StudioRemote.revision())return;
   const {model,related,inputSnapshot,...opened}=file;
   if(rescan){
     // Keep the existing parser, selected frame, camera and any manual link.
@@ -147,7 +148,7 @@ function refreshDetectedFiles(){
 }
 async function detectComputations(){
   if(detecting)return;
-  detecting=true;
+  detecting=true;paintStatus();
   const initial=watchId,previousPage=page,locationRev=StudioRemote.revision();
   const controls=[$('detect-jobs'),$('detect-top')];
   for(const el of controls){el.disabled=true;el.querySelector('span').textContent='检测中…';}
@@ -178,21 +179,33 @@ async function detectComputations(){
     $('scan-warning').textContent=displayError(e)+'  可重新检测或手动打开日志。';
     show($('scan-warning'),true);
   }finally{
-    detecting=false;
+    detecting=false;paintStatus();
     for(const el of controls){el.disabled=false;el.querySelector('span').textContent='检测计算';}
   }
 }
 
+function paintNoScan(){
+  const where=StudioRemote.active()?'服务器上当前账户的作业':'本机 Windows 和 WSL 里正在运行的计算';
+  const list=$('detected-list');
+  list.innerHTML='<div class="v3-empty"><h3>还没有检测过计算</h3><p>检测会查找'+where+'，只读取信息，不影响它们运行。</p><div class="row"></div></div>';
+  for(const [glyph,title,id] of [['radar','检测计算','detect-jobs'],['history','恢复中心','recovery-center'],['plus','新建计算']]){
+    const b=document.createElement('button');b.className=id==='detect-jobs'?'btn primary':'btn';
+    b.innerHTML=icon(glyph)+title;b.onclick=wrap(()=>id?$(id).click():newCalculation());
+    list.querySelector('.row').append(b);
+  }
+  icons();
+}
 function mountDiscovery(){
   if(api.browserPreview){
     $('scan-scope').textContent='请使用桌面版检测本机计算。网页预览支持手动打开日志。';
     return;
   }
+  paintNoScan();
   if($('detected-files'))on('detected-files',showDetectedFiles);
   on('detect-top',detectComputations);on('detect-jobs',detectComputations);
   $('detected-list').onclick=wrap(async e=>{
     const button=e.target.closest('button');
-    if(!button||detecting)return;
+    if(!button||detecting||!scanResult)return;
     const job=scanResult.jobs[Number(button.closest('[data-scan]').dataset.scan)];
     button.disabled=true;
     try{

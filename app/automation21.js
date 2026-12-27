@@ -37,7 +37,7 @@ window.StudioAPI=(()=>{
     if(text){delete draft.resumeToken;delete draft.resumeRemoteId;delete draft.remotePath;delete draft.file;}
     group='任务';
     older.push({before:saved,after:revision(readDraft().text)});if(older.length>30)older.shift();
-    if(reveal)go('input');else if(page==='input')paintEditor();
+    if(reveal)go('input');else if(page==='input')paintEditor();else paintStatus();
     draftSignal();return input();
   }
   function preferences(){
@@ -212,7 +212,7 @@ window.StudioAPI=(()=>{
       case 'studio_input_undo':{
         const last=older.at(-1);
         if(!last||last.after!==input().revision)throw Error('没有可安全回退的草稿版本。');
-        draft=older.pop().before;group='任务';if(page==='input')paintEditor();return input();
+        draft=older.pop().before;group='任务';if(page==='input')paintEditor();else paintStatus();return input();
       }
       case 'studio_data':{
         if(workflowContext?.artifact&&['log','series'].includes(a.kind))

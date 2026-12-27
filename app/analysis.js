@@ -373,7 +373,7 @@ window.StudioScience=(()=>{
     target.innerHTML='<div class="ta-plot-head"><strong title="'+esc(title)+'">'+esc(title)+'</strong>'+
       '<button class="link" id="ta-data">数据表</button>'+
       (r.joint?'':tools('reset','scan','恢复全图')+tools('edit-plot','sliders-horizontal','科研绘图与导出')+
-        (window.StudioPanes?.detach?tools('pop','panels-top-left','在独立窗口查看'):'')+tools('focus','maximize-2','放大绘图区'))+'</div>'+
+        (window.StudioPanes?.detach?tools('pop','external-link','在独立窗口查看'):'')+tools('focus','maximize-2','放大'))+'</div>'+
       (r.joint?'<button class="btn" id="ta-map">查看二维热图</button>':
         '<div id="ta-plot" tabindex="0" aria-label="分析曲线，拖动框选放大，双击恢复，右键编辑和导出"></div>'+
         '<div class="ta-plot-foot"><span id="ta-readout"></span>'+(isRdf?'<button type="button" class="link" data-smooth aria-pressed="false">平滑显示</button>':'')+'</div>')+
@@ -399,7 +399,7 @@ window.StudioScience=(()=>{
       const focus=()=>{
         const expanded=target.closest('.ta-workspace').classList.toggle('ta-focus');
         const b=$('ta-focus');b.innerHTML=icon(expanded?'minimize-2':'maximize-2');
-        b.title=expanded?'还原绘图区':'放大绘图区';b.setAttribute('aria-label',b.title);icons();
+        b.title=expanded?'还原':'放大';b.setAttribute('aria-label',b.title);icons();
       };
       $('ta-focus').onclick=focus;
       target.querySelector('.ta-plot-head').ondblclick=e=>{if(!e.target.closest('button'))focus();};

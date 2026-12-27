@@ -5,12 +5,21 @@ const kinds=['summary','curve','log','structure','status'];
 const isXYZ=f=>/\.(ext)?xyz$/i.test(f||'');
 const isLog=f=>/\.(out|ener|log|txt|err|output|stdout)(\.\d+)?$/i.test(f||'');
 const short=(s,n=100)=>String(s||'').slice(0,n);
-function register({app,root,ipcMain,BrowserWindow,main,protect,allowed,remote,jobs,choose,scanLocal}){
+function register({app,root,ipcMain,BrowserWindow,main,background,protect,allowed,remote,jobs,choose,scanLocal}){
   const file=path.join(app.getPath('userData'),'monitor-board.json');
   const pool=remote.monitor,known=new Map(),windows=new Map();
   let persisted,items=[],focused='',visible=false,layout='quad',loading,writeQueue=Promise.resolve(),closed=false;
   const valid=w=>w&&!w.isDestroyed()&&!w.webContents.isDestroyed();
   const send=(w,data)=>{if(valid(w))w.webContents.send('board-update',data);};
+  let delivered=new WeakMap();
+  function deliver(w,key,data,views){
+    if(!valid(w))return;
+    let sent=delivered.get(w);
+    if(!sent)delivered.set(w,sent=new Map());
+    const signature=JSON.stringify([data.revision,views.map(c=>[c.kind,c.metric])]);
+    if(sent.get(key)===signature)return;
+    send(w,forScreen(key,data,views));sent.set(key,signature);
+  }
   function add(s){
     if(!s.log&&!s.xyz&&!s.sample)return;
     const key=createHash('sha256').update(JSON.stringify([s.remoteId||'',s.identity||'',s.log||s.xyz||'sample'])).digest('hex').slice(0,32);
@@ -110,10 +119,10 @@ function register({app,root,ipcMain,BrowserWindow,main,protect,allowed,remote,jo
     send(key,data){
       detected.update(key,data.snap);
       const selected=items.filter(c=>c.key===key),primary=selected.filter(shown);
-      if(primary.length)send(main(),forScreen(key,data,primary));
+      if(primary.length)deliver(main(),key,data,primary);
       for(const c of selected){
         const p=windows.get(c.id);
-        if(p?.visible)send(p.w,forScreen(key,data,[c]));
+        if(p?.visible&&!p.occluded)deliver(p.w,key,data,[c]);
       }
     }
   });
@@ -162,7 +171,7 @@ function register({app,root,ipcMain,BrowserWindow,main,protect,allowed,remote,jo
     const old=windows.get(c.id);
     if(old){old.w.restore();old.w.focus();return;}
     const w=new BrowserWindow({width:c.kind==='status'?418:720,height:c.kind==='status'?285:465,minWidth:300,minHeight:192,
-      autoHideMenuBar:true,show:false,backgroundColor:'#101721',title:(c.title||describe(c.key).title)+' · 监控台',icon:path.join(root,'assets/mark.ico'),
+      autoHideMenuBar:true,show:false,backgroundColor:background(),title:(c.title||describe(c.key).title)+' · 监控台',icon:path.join(root,'assets/mark.ico'),
       webPreferences:{preload:path.join(root,'watch-preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:true}});
     const p={w,id:c.id,visible:false,metrics};windows.set(c.id,p);protect(w);sync();
     w.on('page-title-updated',e=>e.preventDefault());
@@ -178,6 +187,7 @@ function register({app,root,ipcMain,BrowserWindow,main,protect,allowed,remote,jo
     return item&&{item,source:describe(item.key),metrics:p.metrics,pinned:p.w.isAlwaysOnTop()};
   };
   async function commit(){
+    delivered=new WeakMap();
     const batch=save();retain();sync();
     for(const p of windows.values()){
       const info=metadata(p);
@@ -196,17 +206,27 @@ function register({app,root,ipcMain,BrowserWindow,main,protect,allowed,remote,jo
     if(!p&&(!valid(m)||e.sender!==m.webContents))throw Error('不支持的窗口');
     await load();
     const c=items.find(c=>c.id===(p?.id||data.id));
+    if(!c&&(p||op==='patch'))throw Error('监控视图已关闭');
+    if(op==='patch'){
+      if(Object.hasOwn(data,'kind')){
+        const src=describe(c.key);
+        if(!kinds.includes(data.kind))throw Error('未知的监控视图类型。');
+        if(data.kind==='structure'?!src.hasXYZ:!src.hasLog)throw Error(data.kind==='structure'?'来源没有轨迹。':'来源没有日志。');
+      }
+      for(const k of ['kind','metric','tint','alpha'])if(Object.hasOwn(data,k))c[k]=data[k];
+      items=normalize(items);await commit();return true;
+    }
     if(p){
-      if(!c)throw Error('监控视图已关闭');
       if(op==='popupInit')return metadata(p);
+      if(op==='screen'){
+        p.occluded=!data.value;
+        if(!p.occluded)return hub.check([c.key]);
+        return;
+      }
       if(op==='pin'){p.w.setAlwaysOnTop(!!data.value);return p.w.isAlwaysOnTop();}
       if(op==='dock'){
         send(m,{type:'dock',id:p.id});
         setImmediate(()=>{if(valid(p.w))p.w.close();if(valid(m)){m.show();m.focus();}});return true;
-      }
-      if(op==='patch'){
-        for(const k of ['metric','tint','alpha'])if(Object.hasOwn(data,k))c[k]=data[k];
-        items=normalize(items);await commit();return true;
       }
       if(op==='refresh'){hub.refresh(c.key);return true;}
       throw Error('该操作需要在主窗口完成。');
@@ -216,7 +236,9 @@ function register({app,root,ipcMain,BrowserWindow,main,protect,allowed,remote,jo
     if(op==='detect')return detected.scan(data.id||'');
     if(op==='visible'){
       visible=!!data.value;focused=visible&&items.some(c=>c.id===data.focused)?data.focused:'';
-      sync();return;
+      sync();
+      if(visible&&data.check)return hub.check(items.filter(shown).map(c=>c.key));
+      return;
     }
     if(op==='commit'){
       items=normalize(data.items);layout=['single','dual','quad','six','custom'].includes(data.layout)?data.layout:'quad';

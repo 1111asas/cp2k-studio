@@ -21,7 +21,7 @@ const StudioRemote=(()=>{
     const server=active(),remote=!!server,changed=prior?.id!==server?.id||prior?.host!==server?.host||prior?.port!==server?.port||prior?.user!==server?.user;
     if(changed){
       revision++;lastPath='';scanResult=null;jobId=(jobId||0)+1;
-      $('scan-state').textContent='尚未检测';$('detected-list').replaceChildren();show($('scan-warning'),false);
+      $('scan-state').textContent='尚未检测';paintNoScan();show($('scan-warning'),false);
       if(source?.remoteId&&!source.disconnected){
         ++watchId;source.disconnected=true;refresh();publishContext(true);
       }
@@ -40,7 +40,7 @@ const StudioRemote=(()=>{
     $('save-input').lastChild.textContent=remote?'保存到本机':'保存 INP';
     $('run').lastChild.textContent=remote?'准备远程运行':'准备运行';
     if(changed&&page==='project')paintLibrary();
-    renderMenu();icons();
+    renderMenu();icons();paintStatus();
   }
   function showMenu(open){
     show($('remote-menu'),open);$('remote-switch').setAttribute('aria-expanded',String(open));
@@ -84,7 +84,7 @@ const StudioRemote=(()=>{
   }
   async function connect(profile){
     const token=++switchId,button=$('remote-switch'),prior=page,doc=source;
-    connecting=true;button.setAttribute('aria-busy','true');
+    connecting=true;paintStatus();button.setAttribute('aria-busy','true');
     button.querySelector('span').textContent='连接中…';
     try{
       const next=await call('connectFast',profile);
@@ -98,14 +98,14 @@ const StudioRemote=(()=>{
       }),0);
     }catch(e){if(token===switchId)throw e;}
     finally{
-      if(token===switchId){connecting=false;button.removeAttribute('aria-busy');button.querySelector('span').textContent=name(active());}
+      if(token===switchId){connecting=false;paintStatus();button.removeAttribute('aria-busy');button.querySelector('span').textContent=name(active());}
     }
   }
   async function choose(e){
     const b=e.target.closest('button');if(!b)return;showMenu(false);
     if(b.id==='remote-local'){
       if(active()||connecting){
-        const token=++switchId;connecting=false;$('remote-switch').removeAttribute('aria-busy');
+        const token=++switchId;connecting=false;paintStatus();$('remote-switch').removeAttribute('aria-busy');
         const next=await call('disconnect');if(token!==switchId)return;
         setState(next);toast('已切回本机，远程任务继续运行。');
       }
@@ -168,7 +168,7 @@ const StudioRemote=(()=>{
     if(saved&&auth==='password')get('password').focus();else get('host').focus();
     async function removeProfile(){
       modal('删除 '+name(profile)+'？','只移除本机保存的连接配置，保留服务器上的文件与计算。',[
-        ['返回',()=>configure(profile)],['删除配置',async()=>setState(await call('remove',{id:profile.id})),true]]);
+        ['返回',()=>configure(profile)],['删除配置',async()=>setState(await call('remove',{id:profile.id})),'danger']]);
       return false;
     }
     async function submit(now){
@@ -177,19 +177,33 @@ const StudioRemote=(()=>{
       if(!value('host'))throw Error('请输入主机地址或 SSH 别名。');
       if(a==='key'&&!value('key'))throw Error('请选择密钥文件。');
       if(now&&a==='password'&&!get('password').value)throw Error('请输入本次连接的密码。');
-      const profileData={id:profile.id,auth:a};
+      const profileData={id:profile.id||crypto.randomUUID(),auth:a};
       for(const key of ['name','host','user','port','root','scheduler','executable','mpiExe','dataDir','partition','account','walltime','extraArgs','env'])profileData[key]=value(key);
       profileData.key=a==='key'?value('key'):'';
       if(a!=='auto'&&now)profileData.password=get('password').value;
-      const controls=all('button,input,select,textarea',$('dialog')),hold=e=>e.preventDefault();
+      const dlg=$('dialog'),controls=all('button,input,select,textarea',dlg);
+      const cancel=connectBtn.previousElementSibling.previousElementSibling;
+      const events=new AbortController();
+      const stop=()=>{
+        if(!connecting)return;
+        events.abort();
+        const token=++switchId;
+        connecting=false;paintStatus();$('remote-switch').removeAttribute('aria-busy');
+        $('remote-switch').querySelector('span').textContent=name(active());
+        call('cancelConnect',{id:profileData.id}).then(next=>{if(token===switchId)setState(next);}).catch(e=>toast(displayError(e)));
+      };
       const progress=get('progress');$('dialog-error')?.remove();
-      $('dialog').addEventListener('cancel',hold);controls.forEach(b=>b.disabled=true);
+      const {signal}=events;
+      dlg.addEventListener('cancel',now?stop:e=>e.preventDefault(),{signal});
+      if(now){cancel.addEventListener('click',stop,{signal});$('dismiss').addEventListener('click',stop,{signal});}
+      controls.forEach(b=>b.disabled=!now||b!==cancel&&b!==$('dismiss'));
       progress.textContent=now?'正在建立 SSH 连接…':'正在保存…';
       try{
         if(now)await connect(profileData);
         else{setState(await call('save',profileData));toast('已保存服务器配置。');}
       }finally{
-        $('dialog').removeEventListener('cancel',hold);controls.forEach(b=>b.disabled=false);progress.textContent='';
+        if(!signal.aborted)controls.forEach(b=>b.disabled=false);
+        events.abort();progress.textContent='';
         if(body.isConnected)get('password').value='';
       }
     }
@@ -217,7 +231,9 @@ const StudioRemote=(()=>{
         if(e.key.toLowerCase()==='s'&&dlg.classList.contains('remote-text-editor'))dlg.querySelector('[data-ok]').click();
       }
     });
-    icons();dlg.showModal();return dlg;
+    icons();dlg.showModal();
+    dlg.querySelector('input:not([type=hidden]),textarea,select')?.focus();
+    return dlg;
   }
   function guarded(dlg,fn){
     return async(...args)=>{
@@ -423,7 +439,7 @@ const StudioRemote=(()=>{
       }
       toast('已保存 '+target.path);
     };
-    if(target.overwrite)modal('覆盖服务器上的输入？','<code>'+esc(target.path)+'</code>',[['取消'],['覆盖保存',write,true]]);
+    if(target.overwrite)modal('覆盖服务器上的输入？','<code>'+esc(target.path)+'</code>',[['取消'],['覆盖保存',write,'danger']]);
     else await write();
   }
   async function follow(record,job,workflowContext,valid){
@@ -460,7 +476,7 @@ const StudioRemote=(()=>{
       [['取消'],['停止计算',async()=>{
         if(id!==active()?.id)throw Error('服务器已切换，请重新选择作业。');
         await api.stop(job.file);toast('已发送远程停止请求。');await loadJobs();
-      },true]]);
+      },'danger']]);
   }
   function normalized(base,file){
     const result=[];
@@ -531,7 +547,7 @@ const StudioRemote=(()=>{
       window.CPWorkflow?.transfer(owner,project);window.StudioModeling?.transfer(owner,project);
       draft.dirty=false;draft.newStandalone=false;paintLibrary();toast('工程已保存到 '+target.path);
     };
-    if(!direct&&target.overwrite)return modal('覆盖服务器上的工程？','<code>'+esc(target.path)+'</code>',[['取消'],['覆盖保存',save,true]]);
+    if(!direct&&target.overwrite)return modal('覆盖服务器上的工程？','<code>'+esc(target.path)+'</code>',[['取消'],['覆盖保存',save,'danger']]);
     await save();return target.path;
   }
   async function visual(){
@@ -553,6 +569,6 @@ const StudioRemote=(()=>{
     document.addEventListener('keydown',e=>{if(e.key==='Escape')showMenu(false);});
     const token=switchId;return call('summary').then(data=>{if(token===switchId)setState(data);}).catch(e=>toast(displayError(e),5000));
   }
-  return {mount,mirror,readProject,saveProjectFile,visual,configure,setState,active,launchDir,browse,pick,file,structures,getStructure,scan,saveInput,follow,stop,validFile,
+  return {connecting:()=>connecting,mount,mirror,readProject,saveProjectFile,visual,configure,setState,active,launchDir,browse,pick,file,structures,getStructure,scan,saveInput,follow,stop,validFile,
     scheduler,root,revision:()=>revision,name:()=>name(active()),terminal:()=>TerminalDock.create('ssh',source?.remoteId===active()?.id&&source?.remoteDir||lastPath||root())};
 })();
