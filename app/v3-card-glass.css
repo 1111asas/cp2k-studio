@@ -1,0 +1,58 @@
+/* Keep the layout and the user's colour overrides. Only small readouts and
+   headers get a compositor surface. Log, WebGL and plot areas stay opaque. */
+.v3 #appearance-editor #card-glass {
+  appearance:none; position:relative; flex:none; box-sizing:border-box;
+  width:36px; height:21px; margin:0; border:1px solid var(--l3); border-radius:12px;
+  background:var(--field); color:var(--muted); cursor:pointer;
+}
+.v3 #card-glass::before {
+  content:""; position:absolute; inset:2px auto auto 2px;
+  width:15px; height:15px; border-radius:50%; background:currentColor;
+}
+.v3 #appearance-editor #card-glass:checked {
+  background:var(--accent); border-color:var(--accent); color:var(--on-accent);
+}
+.v3 #card-glass:checked::before {transform:translateX(15px)}
+.v3 #card-glass:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+.v3 #card-glass-note {flex:1 1 220px;color:var(--copy);line-height:1.5}
+@media(forced-colors:active){
+  .v3 #appearance-editor #card-glass {appearance:auto;width:20px}
+  .v3 #card-glass::before {display:none}
+}
+
+@media (prefers-reduced-transparency: no-preference) {
+  :root[data-card-glass=on][data-compositing=hardware]:is([data-finish=glass],[data-finish=frost]) {
+    --cg-alpha:var(--studio-glass-alpha,72%);
+    --cg-radius:var(--studio-glass-blur,14px);
+    --cg-power:var(--studio-glass-power,80%);
+    --cg-sheen:linear-gradient(116deg,#ffffff0d,transparent 52%,#ffffff08);
+    --cg-light:radial-gradient(ellipse 44% 135% at 84% 0%,
+      color-mix(in srgb,var(--accent) calc(var(--cg-power)*.38),transparent),transparent);
+    --cg-strip:var(--cg-light),linear-gradient(117deg,
+      color-mix(in srgb,var(--accent) 21%,var(--sheet)),var(--sheet) 40%,
+      color-mix(in srgb,var(--d-geo) 13%,var(--sheet)));
+    &[data-finish=frost] {
+      --cg-radius:var(--studio-glass-blur,22px);
+      --cg-alpha:calc(45% + var(--studio-glass-alpha,76%)*.55);
+    }
+    & .v3 :is(#frame-cards,#metrics,.wf-summary) {background:var(--cg-strip)}
+    & .v3 :is(#frame-cards > .frame-card,#metrics > .metric,
+          .wf-summary > .wf-kpi:not(.pn-max),#dialog #pn-preview.wf-kpi,
+          #dialog #wb-sample > .frame-card,.watch-card > .watch-card-head) {
+      --glass-underlay:transparent;
+      --cg-local:var(--cg-radius);
+      --cg-base:var(--panel);
+      backdrop-filter:blur(var(--cg-local)) saturate(calc(100% + var(--cg-power)*.5));
+      &:not(.wb-custom,.pn-painted,.wb-metric) {
+        background:var(--cg-sheen),var(--cg-light),
+          color-mix(in srgb,var(--cg-base) var(--cg-alpha),transparent);
+        box-shadow:inset 0 1px #ffffff24,inset 0 -1px #0000000a;
+      }
+      &.wb-custom {--cg-local:var(--wb-blur-px,var(--cg-radius))}
+      &.pn-painted {--cg-local:var(--pn-blur-px,var(--cg-radius))}
+      &.wb-metric {background:var(--cg-sheen),color-mix(in srgb,var(--wash) var(--cg-alpha),transparent)!important}
+      &.watch-card-head {--cg-base:color-mix(in srgb,var(--c) 12%,var(--panel))}
+      &.frame-card:hover {outline:1px solid var(--sel-line);outline-offset:-1px}
+    }
+  }
+}

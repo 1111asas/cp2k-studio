@@ -12,6 +12,7 @@ const StudioBoot=(()=>{
     for(const [name,value] of Object.entries(c))root.style.setProperty('--'+name,value);
     root.dataset.palette=pale?'frostlight':custom?'custom':s.theme;
     root.dataset.themeId=s.theme;
+    root.dataset.cardGlass=s.cardGlass?'on':'off';
     root.dataset.finish=root.dataset.compositing==='software'?'solid':s.finish;
     root.classList.toggle('theme-active',s.theme!=='orbit'||!!s.accent);
     root.classList.toggle('user-theme',!!custom);

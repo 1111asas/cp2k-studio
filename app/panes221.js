@@ -64,6 +64,8 @@ window.StudioPanes=(()=>{
   }
   function paint(el,style){
     el.classList.toggle('pn-painted',!!style);
+    if(style)el.style.setProperty('--pn-blur-px',style.blur+'px');
+    else el.style.removeProperty('--pn-blur-px');
     for(const c in colors)if(style)el.style.setProperty('--pn-'+c,style[c]);else el.style.removeProperty('--pn-'+c);
     for(const c in scales)if(style)el.style.setProperty('--pn-'+c,style[c]+'%');else el.style.removeProperty('--pn-'+c);
   }

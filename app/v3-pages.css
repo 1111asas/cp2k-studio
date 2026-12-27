@@ -136,7 +136,7 @@
 .v3 .frame-line path{stroke:currentColor;stroke-width:1.75;stroke-linejoin:round}
 .v3 .frame-line::before{content:"";position:absolute;left:var(--cx);top:0;bottom:0;width:1px;background:var(--l3)}
 .v3 .frame-line::after{content:"";position:absolute;left:var(--cx);top:var(--cy);width:8px;height:8px;margin:-4px;border-radius:50%;background:currentColor;box-shadow:0 0 0 2px var(--panel)}
-.v3 :is(#project,#dialog) .frame-card.wb-custom{background:radial-gradient(ellipse calc(var(--wb-size) + var(--wb-blur)) 120% at var(--wb-x) var(--wb-y),color-mix(in srgb,var(--wb-light) calc(var(--wb-power)*.45),transparent),color-mix(in srgb,var(--wb-main) calc(var(--wb-power)*.4),transparent) 42%,transparent),color-mix(in srgb,var(--wb-base) var(--wb-alpha),var(--panel));color:var(--wb-ink)}
+.v3 :is(#project,#dialog) .frame-card.wb-custom{background:radial-gradient(ellipse calc(var(--wb-size) + var(--wb-blur)) 120% at var(--wb-x) var(--wb-y),color-mix(in srgb,var(--wb-light) calc(var(--wb-power)*.45),transparent),color-mix(in srgb,var(--wb-main) calc(var(--wb-power)*.4),transparent) 42%,transparent),color-mix(in srgb,var(--wb-base) var(--wb-alpha),var(--glass-underlay,var(--panel)));color:var(--wb-ink)}
 :root[data-finish=solid] .v3 :is(#project,#dialog) .frame-card.wb-custom{background:color-mix(in srgb,var(--wb-base) 75%,var(--wb-main))}
 .v3 .frame-card.wb-custom :is(.frame-label,small){color:inherit;opacity:.85}.v3 .frame-card.wb-custom .frame-line{color:var(--wb-line)}
 .v3 .frame-card.wb-custom .frame-line path{stroke-width:var(--wb-width);stroke-dasharray:var(--wb-dash)}

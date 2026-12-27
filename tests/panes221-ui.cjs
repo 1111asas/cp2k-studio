@@ -80,6 +80,27 @@ module.exports=async({win,run,click,wait,ready,assert,capture,checkFinish})=>{
   }
   await click('#dialog-actions .primary');assert.deepEqual(await material('wf-sum-card-op'),preview);
   await capture('qa222-glass-custom');
+  // Check the actual workflow card, its context-menu preview and the hardware fallback.
+  const mode=await run("document.documentElement.dataset.compositing");
+  try{
+    await run("document.documentElement.dataset.compositing='hardware';StudioAppearance.update({cardGlass:true})");
+    const reduced=await run("matchMedia('(prefers-reduced-transparency: reduce)').matches");
+    const custom=await material('wf-sum-card-op');
+    if(reduced)assert.equal(custom.blur,'none');
+    else{
+      assert.match(custom.blur,/blur\(16px\)/);
+      assert.match((await material('wf-sum-card')).blur,/blur\(14px\)/);
+      assert.match((await material('temperature')).blur,/blur\(14px\)/);
+    }
+    await capture('qa232-card-glass');
+    await menu('#wf-sum-card-op');await choose('编辑外观');
+    assert.deepEqual(await material('pn-preview'),custom);
+    await click('#dialog-actions .primary');
+    await run("document.documentElement.dataset.compositing='software';StudioAppearance.syncFinish()");
+    assert.equal((await material('wf-sum-card-op')).blur,'none');
+  }finally{
+    await run((mode?"document.documentElement.dataset.compositing="+JSON.stringify(mode):"delete document.documentElement.dataset.compositing")+";StudioAppearance.update({cardGlass:false})");
+  }
   const original=await material('wf-sum-card');
   const originalGlass=await run("['alpha','power','blur'].map(k=>document.documentElement.style.getPropertyValue('--studio-glass-'+k))");
   await run("(()=>{const root=document.documentElement.style;root.setProperty('--studio-glass-alpha','67%');root.setProperty('--studio-glass-power','41%');root.setProperty('--studio-glass-blur','9px')})()");

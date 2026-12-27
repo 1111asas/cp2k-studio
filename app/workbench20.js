@@ -62,6 +62,7 @@ window.StudioWorkbench=(()=>{
   function paint(card,s){
     card.classList.toggle('wb-custom',!!s);
     if(!s)return;
+    card.style.setProperty('--wb-blur-px',s.blur+'px');
     for(const key in fields)card.style.setProperty('--wb-'+key,s[key]);
     for(const k of ['x','y','size'])card.style.setProperty('--wb-'+k,s[k]+'%');
     card.style.setProperty('--wb-alpha',s.alpha+'%');

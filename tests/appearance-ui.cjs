@@ -4,6 +4,7 @@ module.exports=async({run,click,ready,wait,assert,capture,checkFinish})=>{
   const before=await state();
   const prefix='cp2k';
   assert.ok(await run("$('brand-version').textContent===settings.version && document.title.includes(settings.version)"));
+  await click('[data-page=workflow]');await ready("!!$('wf-sum-card')");
   await click('[data-page=settings]');await click('[data-settings=appearance]');
   await ready("!!$('appearance-editor')&&!!$('theme-card')");
   const select=(key,value)=>click('#appearance-editor [data-pref="'+key+'"][data-value="'+value+'"]');
@@ -13,6 +14,33 @@ module.exports=async({run,click,ready,wait,assert,capture,checkFinish})=>{
     assert.equal(await run("document.querySelectorAll('#appearance-editor [data-pref=theme]').length"),0);
     await capture('qa222-appearance-settings');
 
+    // Exercise real CSS in Electron, including the fallback even on GPU-less CI.
+    const glass=()=>run("StudioBoot.read().cardGlass && $('card-glass').checked");
+    const blur=()=>run("getComputedStyle($('wf-sum-card')).backdropFilter");
+    const mode=await run("document.documentElement.dataset.compositing");
+    const reduced=await run("matchMedia('(prefers-reduced-transparency: reduce)').matches");
+    assert.equal(await glass(),false);
+    assert.equal(await blur(),'none');
+    await click('#card-glass');
+    assert.equal(await glass(),true);
+    const composite=m=>run("document.documentElement.dataset.compositing="+JSON.stringify(m)+";window.dispatchEvent(new Event('studio-compositing'));true");
+    try{
+      await composite('hardware');
+      if(reduced)assert.equal(await blur(),'none');
+      else assert.match(await blur(),/blur\(14px\)/);
+      await select('finish','solid');assert.equal(await blur(),'none');
+      await select('finish','frost');
+      if(!reduced)assert.match(await blur(),/blur\(22px\)/);
+      await composite('software');assert.equal(await blur(),'none');
+      assert.equal(await glass(),true);
+      await composite('hardware');
+      if(!reduced)assert.match(await blur(),/blur\(22px\)/);
+      await click('#card-glass');assert.equal(await blur(),'none');
+      assert.equal(await glass(),false);
+    }finally{
+      if(mode)await composite(mode);
+      else await run("delete document.documentElement.dataset.compositing;StudioAppearance.syncFinish()");
+    }
     for(const finish of ['frost','solid','glass']){
       await select('finish',finish);
       await checkFinish(finish);

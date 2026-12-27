@@ -55,7 +55,7 @@ const StudioThemeData=(()=>{
     }
     const theme=typeof raw?.theme==='string'&&(Object.hasOwn(presets,raw.theme)||seen.has(raw.theme))?raw.theme:'night';
     return {theme,users,scene:valid(raw?.scene)?raw.scene:'',accent:valid(raw?.accent)?raw.accent:'',
-      finish:finishes.includes(raw?.finish)?raw.finish:'glass'};
+      finish:finishes.includes(raw?.finish)?raw.finish:'glass',cardGlass:raw?.cardGlass===true};
   }
   function customColors(p){
     const {bg,panel,accent}=p,ink=p.ink||autoInk(panel),pale=bright(panel);

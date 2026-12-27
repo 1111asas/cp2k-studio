@@ -55,9 +55,22 @@ const StudioAppearance=(()=>{
     const root=document.documentElement;
     root.dataset.finish=root.dataset.compositing==='software'?'solid':finish;
   }
+  const transparency=window.matchMedia?.('(prefers-reduced-transparency: reduce)');
+  transparency?.addEventListener('change',syncFinish);
   function syncFinish(){
     applyFinish(requested);
     const software=document.documentElement.dataset.compositing==='software';
+    const toggle=$('card-glass');
+    if(toggle){
+      toggle.checked=state.cardGlass;
+      const note=$('card-glass-note');
+      note.textContent=!state.cardGlass?'为工程、概览、工作流和监控卡片添加磨砂，高负载时可关闭。':
+        software?'软件渲染中，恢复硬件加速后自动启用。':
+        transparency?.matches?'系统已开启减少透明效果，暂不显示磨砂。':
+        requested==='solid'?'已保存。切换到半透明或柔雾材质后显示。':
+        document.documentElement.dataset.compositing!=='hardware'?'等待硬件加速就绪。':
+        '已开启。可在自定义配色中调节透明度、磨砂与光效。';
+    }
     const status=$('finish-status');
     if(status){
       status.textContent=software?'软件渲染，使用纯色':'';
@@ -269,12 +282,16 @@ const StudioAppearance=(()=>{
         <button data-pref="finish" data-value="frost">柔雾</button>
         <button data-pref="finish" data-value="solid">纯色</button>
       </div><small id="finish-status" role="status" hidden></small></div>
+      <div class="appearance-row"><h3><label for="card-glass">卡片玻璃效果</label></h3>
+        <div><input type="checkbox" role="switch" id="card-glass" aria-describedby="card-glass-note">
+          <small id="card-glass-note" role="status"></small></div></div>
       <div class="appearance-row"><h3>强调色</h3><div id="theme-accents"></div></div>
       <div class="appearance-row"><h3>三维视图背景</h3><div>${swatches('scene',scenes)}
         <label class="custom-scene" title="自定义颜色"><input type="color" id="scene-picker" aria-label="自定义视图背景">自定义</label>
         <input id="scene-hex" maxlength="7" aria-label="背景色十六进制值" spellcheck="false"></div></div>
       <div class="appearance-row"><h3>原子材质</h3><div class="finish-options" id="material-options"></div></div>
     </section>`;
+    $('card-glass').onchange=e=>save({cardGlass:e.target.checked});
     $('theme-browse').onclick=()=>openThemes('all');
     $('theme-diy').onclick=()=>openThemes('edit');
     $('theme-mine').onclick=()=>openThemes('mine');
@@ -296,7 +313,7 @@ const StudioAppearance=(()=>{
     edit.onclick=wrap(()=>StudioMaterials.edit());
     options.append(edit);
     $('appearance-reset').onclick=()=>{
-      save({theme:'night',scene:'',accent:'',finish:'glass'});
+      save({theme:'night',scene:'',accent:'',finish:'glass',cardGlass:false});
       selector.value='metal';selector.dispatchEvent(new Event('change',{bubbles:true}));
     };
     $('scene-picker').oninput=e=>save({scene:e.target.value});

@@ -233,3 +233,13 @@ test('Workflow undo restores the original step and does not overwrite a newer wo
   assert.deepEqual(c.steps,[draft,steps[2]]);
   c.chosen=0;c.busy=true;c.remove();assert.deepEqual(c.steps,[draft,steps[2]]);
 });
+
+test('card blur is opt-in, survives theme changes and starts in every renderer from the same preference',()=>{
+  const pref='cp2k.appearance.v1';
+  const saved=T.normalize({theme:'orbit',cardGlass:true,finish:'solid'});
+  assert.equal(boot(1280,{}).dataset.cardGlass,'off');
+  assert.equal(boot(1280,{[pref]:'{"finish":"glass","cardGlass":"false"}'}).dataset.cardGlass,'off');
+  const next=T.select(saved,'day');
+  assert.equal(boot(1280,{[pref]:JSON.stringify(next)}).dataset.cardGlass,'on');
+  assert.equal(T.normalize(next).finish,'solid');
+});
